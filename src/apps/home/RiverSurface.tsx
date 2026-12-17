@@ -55,9 +55,9 @@ export function RiverSurface() {
   const hintRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const cv = canvasRef.current;
-    const nav = navRef.current;
-    if (!cv || !nav) return;
+    if (!canvasRef.current || !navRef.current) return;
+    const canvas: HTMLCanvasElement = canvasRef.current;
+    const nav: HTMLElement = navRef.current;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const rips: Rip[] = [];
@@ -154,7 +154,7 @@ export function RiverSurface() {
       return h * 0.012;
     }
 
-    gl = cv.getContext("webgl", { antialias: false, alpha: false });
+    gl = canvas.getContext("webgl", { antialias: false, alpha: false });
     if (gl) {
       const mk = (type: number, src: string) => {
         const o = gl!.createShader(type)!;
@@ -191,9 +191,9 @@ export function RiverSurface() {
     function resize() {
       layout();
       const r = Math.min(devicePixelRatio || 1, 1.5) * 0.75;
-      cv.width = Math.round(W * r);
-      cv.height = Math.round(H * r);
-      if (gl && prog) gl.viewport(0, 0, cv.width, cv.height);
+      canvas.width = Math.round(W * r);
+      canvas.height = Math.round(H * r);
+      if (gl && prog) gl.viewport(0, 0, canvas.width, canvas.height);
     }
 
     const toPt = (e: PointerEvent) => [e.clientX / H, e.clientY / H] as const;
@@ -235,7 +235,7 @@ export function RiverSurface() {
         addRip(V ? b : a, V ? a : b, 0.35);
       }
       if (gl && prog) {
-        gl.uniform2f(U.uRes, cv.width, cv.height);
+        gl.uniform2f(U.uRes, canvas.width, canvas.height);
         gl.uniform1f(U.uT, T);
         gl.uniform1f(U.uV, V);
         gl.uniform1f(U.uS, S);
