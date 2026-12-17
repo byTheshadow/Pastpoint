@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# 仅本地看的计划和调研，不进仓库
+语擦 App 产品计划书｜《下一班车》（暂名）.md
+语擦圈文化与社交调研.md
+视觉参考/
+icon/

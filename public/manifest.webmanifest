@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "过点星",
+  "short_name": "过点星",
+  "description": "Pastpoint. 单真人语C 社区。扩列、约戏、1v1 对戏各自独立。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#02040a",
+  "theme_color": "#02040a",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icons/pwa.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/pwa.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+import { db } from "@kernel/storage";
+import type { PlayRoom, RoomMessage, RoomSave } from "@kernel/models";
+
+const APP = "xifang" as const;
+
+export const xifangData = {
+  listRooms: () => db.getAll<PlayRoom>("xifang_rooms"),
+  listMessages: () => db.getAll<RoomMessage>("xifang_messages"),
+  listSaves: () => db.getAll<RoomSave>("xifang_saves"),
+  putRoom: (room: PlayRoom) => {
+    if (room.kind !== "play") {
+      throw new Error("首版只允许 1v1 对戏");
+    }
+    return db.put(APP, "xifang_rooms", room);
+  },
+  putMessage: (message: RoomMessage) => db.put(APP, "xifang_messages", message),
+  putSave: (save: RoomSave) => db.put(APP, "xifang_saves", save),
+};

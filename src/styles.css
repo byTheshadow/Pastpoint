@@ -1,0 +1,363 @@
+:root {
+  --void: #02040a;
+  --ice: #9fd8ff;
+  --deep: #2f7fc0;
+  --bone: #eaf6ff;
+  --muted: rgba(234, 246, 255, 0.62);
+  --crash: #8f4a4a;
+  --s: 76px;
+  --top: env(safe-area-inset-top, 0px);
+  --bot: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+
+html {
+  background: var(--void);
+  height: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: transparent;
+  color: var(--bone);
+  font-family: "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+}
+
+.river {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.river canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: -2;
+  background: radial-gradient(60vw 40vw at 50% 50%, #0b2a4a, var(--void));
+}
+
+.river h1 {
+  position: fixed;
+  left: max(22px, 4vw);
+  top: calc(var(--top) + 22px);
+  margin: 0;
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: 200;
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 16px rgba(159, 216, 255, 0.6), 0 0 50px rgba(47, 127, 192, 0.5);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.it {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  z-index: 3;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+
+.it.on {
+  opacity: 1;
+}
+
+.rg,
+.rg::after {
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  border: 1px solid rgba(159, 216, 255, 0.4);
+  pointer-events: none;
+  animation: rg 4.2s ease-out infinite;
+  animation-delay: calc(var(--i) * -0.6s);
+}
+
+.rg::after {
+  content: "";
+  inset: -4%;
+  animation-delay: calc(var(--i) * -0.6s - 2.1s);
+}
+
+@keyframes rg {
+  from {
+    transform: scale(0.9);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  color: var(--bone);
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s;
+}
+
+.disc:hover,
+.disc:focus-visible {
+  transform: scale(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 34px rgba(159, 216, 255, 0.45),
+    0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.disc:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 4px;
+}
+
+.disc:active {
+  transform: scale(0.95);
+}
+
+.disc svg {
+  width: 46%;
+  height: 46%;
+  fill: rgba(159, 216, 255, 0.14);
+  stroke: var(--bone);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgba(159, 216, 255, 0.8));
+}
+
+.disc.art {
+  inset: -18%;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.disc-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(80, 160, 255, 0.45));
+}
+
+.cap {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  padding: 2px 11px;
+  border-radius: 999px;
+  color: rgba(234, 246, 255, 0.85);
+  pointer-events: none;
+}
+
+.it.art .cap {
+  top: calc(100% + 18px);
+}
+
+.flake {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  z-index: 2;
+  color: rgba(234, 246, 255, 0.78);
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  filter: drop-shadow(0 0 6px rgba(159, 216, 255, 0.7));
+}
+
+.flake svg {
+  width: 100%;
+  height: 100%;
+  fill: rgba(159, 216, 255, 0.35);
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.flake:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 3px;
+}
+
+.river-chrome {
+  position: fixed;
+  top: calc(var(--top) + 18px);
+  right: max(16px, 4vw);
+  width: 44px;
+  height: 44px;
+  z-index: 6;
+}
+
+.river-chrome img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(80, 160, 255, 0.45));
+}
+
+.hint {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--bot) + 26px);
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: rgba(234, 246, 255, 0.8);
+  z-index: 6;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+
+.nogl .hint {
+  display: none;
+}
+
+.app-frame {
+  min-height: 100%;
+  padding: calc(var(--top) + 16px) 18px calc(var(--bot) + 40px);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.app-chrome {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.back-river {
+  color: var(--ice);
+  text-decoration: none;
+  letter-spacing: 0.12em;
+  font-size: 13px;
+}
+
+.app-chrome-title {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+}
+
+.app-pane h1,
+.app-pane h2,
+.app-pane h3 {
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.app-pane-own,
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lede {
+  line-height: 1.7;
+  font-size: 16px;
+}
+
+.card {
+  background: rgba(10, 28, 48, 0.72);
+  padding: 14px 16px;
+  margin: 12px 0;
+  border: 1px solid rgba(159, 216, 255, 0.18);
+}
+
+.card pre {
+  white-space: pre-wrap;
+  font-family: inherit;
+  margin: 0;
+}
+
+.card a,
+.action-list a {
+  color: var(--ice);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button {
+  font: inherit;
+  background: transparent;
+  color: var(--bone);
+  border: 1px solid rgba(159, 216, 255, 0.45);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ice);
+}
+
+.warn,
+.sandbox-crash {
+  color: #ecc8c8;
+  background: #2a1818;
+  padding: 16px;
+  border-left: 2px solid var(--crash);
+}
+
+.sandbox-crash-detail,
+.log {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}

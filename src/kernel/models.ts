@@ -1,0 +1,185 @@
+import type { AppId } from "./apps";
+import type {
+  ApplicationId,
+  CircleEventId,
+  FriendshipId,
+  InboxItemId,
+  MessageId,
+  PostId,
+  RecordId,
+  RoomId,
+  SaveId,
+  SkinId,
+  TrialId,
+  WorldbookEntryId,
+  WriterId,
+} from "./ids";
+
+export type WriterKind = "human" | "simulated";
+
+export type Writer = {
+  id: WriterId;
+  kind: WriterKind;
+  cn: string;
+  bio: string;
+  style: string;
+  boundaries: string[];
+  onlineHint: string;
+  createdAt: string;
+};
+
+export type Skin = {
+  id: SkinId;
+  writerId: WriterId;
+  name: string;
+  summary: string;
+  voice: string;
+  isMain: boolean;
+};
+
+export type WorldbookScope =
+  | { kind: "global" }
+  | { kind: "kuolie" }
+  | { kind: "yuexi" }
+  | { kind: "skin"; skinId: SkinId }
+  | { kind: "room"; roomId: RoomId };
+
+export type WorldbookTrigger = "always" | "keyword";
+
+export type WorldbookEntry = {
+  id: WorldbookEntryId;
+  title: string;
+  content: string;
+  enabled: boolean;
+  scope: WorldbookScope;
+  trigger: WorldbookTrigger;
+  keywords: string[];
+};
+
+export type KuoliePost = {
+  id: PostId;
+  writerId: WriterId;
+  body: string;
+  want: string;
+  createdAt: string;
+};
+
+export type TrialStatus = "pending" | "active" | "expired" | "converted";
+
+export type KuolieApplication = {
+  id: ApplicationId;
+  fromWriterId: WriterId;
+  toWriterId: WriterId;
+  postId: PostId | null;
+  reason: string;
+  status: TrialStatus;
+  createdAt: string;
+};
+
+export type KuolieTrial = {
+  id: TrialId;
+  applicationId: ApplicationId;
+  writerA: WriterId;
+  writerB: WriterId;
+  status: "active" | "expired" | "converted";
+  startedAt: string;
+  endsAt: string;
+};
+
+export type Friendship = {
+  id: FriendshipId;
+  writerA: WriterId;
+  writerB: WriterId;
+  formedAt: string;
+};
+
+export type YuexiPost = {
+  id: PostId;
+  writerId: WriterId;
+  skinId: SkinId;
+  title: string;
+  premise: string;
+  relationWanted: string;
+  style: string;
+  slots: 1;
+  filled: boolean;
+  createdAt: string;
+};
+
+export type YuexiApplication = {
+  id: ApplicationId;
+  postId: PostId;
+  fromWriterId: WriterId;
+  fromSkinId: SkinId;
+  status: "pending" | "trying" | "formal" | "declined";
+  createdAt: string;
+};
+
+export type RoomKind = "play";
+
+export type PlayRoom = {
+  id: RoomId;
+  kind: RoomKind;
+  /** 先试戏，双方愿意再转正式场。 */
+  stage: "try" | "formal";
+  leftSkinId: SkinId;
+  rightSkinId: SkinId;
+  relation: string;
+  status: "open" | "archived";
+  fromPostId: PostId | null;
+  createdAt: string;
+};
+
+export type RoomMessageLayer = "in-character" | "out-of-character";
+
+export type RoomMessage = {
+  id: MessageId;
+  roomId: RoomId;
+  skinId: SkinId | null;
+  writerId: WriterId;
+  layer: RoomMessageLayer;
+  body: string;
+  createdAt: string;
+};
+
+export type RoomSave = {
+  id: SaveId;
+  roomId: RoomId;
+  summary: string;
+  returned: boolean;
+  createdAt: string;
+};
+
+export type PlayRecord = {
+  id: RecordId;
+  roomId: RoomId;
+  title: string;
+  excerpt: string;
+  published: boolean;
+  createdAt: string;
+};
+
+export type InboxKind = "kuolie-apply" | "yuexi-invite" | "card";
+
+export type InboxItem = {
+  id: InboxItemId;
+  kind: InboxKind;
+  title: string;
+  body: string;
+  read: boolean;
+  refApp: AppId;
+  refId: string;
+  createdAt: string;
+};
+
+export type CircleEvent = {
+  id: CircleEventId;
+  title: string;
+  body: string;
+  occurredAt: string;
+};
+
+export type KvPair = {
+  key: string;
+  value: string;
+};
