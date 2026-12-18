@@ -6,6 +6,7 @@ import type { PostId, RoomId, SkinId } from "@kernel/ids";
 
 export function registerXifangListeners(bus: EventBus) {
   bus.subscribe("yuexi.application.accepted", (event) => {
+    if (event.type !== "yuexi.application.accepted") return;
     void openTryRoom(event.payload, bus);
   });
 }
