@@ -29,7 +29,12 @@ const SCOPE_LABEL: Record<WorldbookScope["kind"], string> = {
 };
 
 const PIPES: WorldbookPipe[] = ["play", "trial", "kuolie-feed", "yuexi-feed"];
-const SCOPES: WorldbookScope["kind"][] = ["global", "kuolie", "yuexi"];
+type PickableScope = "global" | "kuolie" | "yuexi";
+const SCOPES: PickableScope[] = ["global", "kuolie", "yuexi"];
+
+function asPickableScope(kind: WorldbookScope["kind"]): PickableScope {
+  return kind === "kuolie" || kind === "yuexi" ? kind : "global";
+}
 
 const SWATCHES = ["#0e1a3d", "#2f6bff", "#0a2a8f", "#4d7cff", "#38bdf8"];
 
@@ -429,7 +434,9 @@ function EntryEditor({
   const [title, setTitle] = useState(initial?.title ?? "");
   const [content, setContent] = useState(initial?.content ?? "");
   const [enabled, setEnabled] = useState(initial?.enabled ?? true);
-  const [scopeKind, setScopeKind] = useState<WorldbookScope["kind"]>(initial?.scope.kind ?? "global");
+  const [scopeKind, setScopeKind] = useState<PickableScope>(
+    asPickableScope(initial?.scope.kind ?? "global"),
+  );
   const [trigger, setTrigger] = useState<WorldbookTrigger>(initial?.trigger ?? "always");
   const [keywords, setKeywords] = useState((initial?.keywords ?? []).join("、"));
   const [pipes, setPipes] = useState<WorldbookPipe[]>(
@@ -444,8 +451,7 @@ function EntryEditor({
   async function save() {
     if (!title.trim() || !content.trim() || pipes.length === 0) return;
     setBusy(true);
-    const scope: WorldbookScope =
-      scopeKind === "skin" || scopeKind === "room" ? { kind: "global" } : { kind: scopeKind };
+    const scope: WorldbookScope = { kind: scopeKind };
     const entry: WorldbookEntry = {
       id: initial?.id ?? createId<WorldbookEntryId>("wbe"),
       title: title.trim(),
