@@ -35,7 +35,20 @@ export type Skin = {
   summary: string;
   voice: string;
   isMain: boolean;
+  /** 镜中我：皮上人设。约戏生成时就有；扩列要到正式好友才按需生成。 */
+  mirror?: string;
+  /** 皮的头像，data URL。 */
+  avatar?: string;
 };
+
+export type MeProfile = {
+  id: "self";
+  nick: string;
+  signature: string;
+  photos: [string | null, string | null, string | null];
+};
+
+export type WorldbookScopeKind = "global" | "kuolie" | "yuexi" | "skin" | "room";
 
 export type WorldbookScope =
   | { kind: "global" }
@@ -46,6 +59,9 @@ export type WorldbookScope =
 
 export type WorldbookTrigger = "always" | "keyword";
 
+/** 这条说明会进哪些生成。 */
+export type WorldbookPipe = "play" | "trial" | "kuolie-feed" | "yuexi-feed";
+
 export type WorldbookEntry = {
   id: WorldbookEntryId;
   title: string;
@@ -54,6 +70,7 @@ export type WorldbookEntry = {
   scope: WorldbookScope;
   trigger: WorldbookTrigger;
   keywords: string[];
+  pipes?: WorldbookPipe[];
 };
 
 export type IntroFace =

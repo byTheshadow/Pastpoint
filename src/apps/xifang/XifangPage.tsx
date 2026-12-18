@@ -6,7 +6,7 @@ import { LlmError } from "@kernel/llm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { kernel } from "@kernel/context";
 import { xifangData } from "./data";
-import { messagesForRoom, sendInCharacter, sendOutOfCharacter } from "./play";
+import { messagesForRoom, rerollLastInCharacter, sendInCharacter, sendOutOfCharacter } from "./play";
 import { SEED_IDS } from "@kernel/seed";
 import { Berry } from "../../ui/Berry";
 import { trackGlassLight } from "../../ui/GlassIcon";
@@ -222,7 +222,26 @@ function RoomScreen({ roomId }: { roomId: string }) {
           ) : null}
           <div ref={endRef} />
         </div>
-        {error ? <p className="warn">{error}</p> : null}
+        {error ? (
+          <p className="warn">
+            {error}{" "}
+            <button
+              type="button"
+              className="pill"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                setError(null);
+                void rerollLastInCharacter(room)
+                  .then(() => reloadMessages())
+                  .catch((err) => setError(err instanceof LlmError ? err.message : String(err)))
+                  .finally(() => setBusy(false));
+              }}
+            >
+              重来
+            </button>
+          </p>
+        ) : null}
       </div>
       <form
         className="compose"
@@ -247,6 +266,21 @@ function RoomScreen({ roomId }: { roomId: string }) {
           onClick={() => setOoc((value) => !value)}
         >
           皮下
+        </button>
+        <button
+          type="button"
+          className="pill"
+          disabled={busy || ooc}
+          onClick={() => {
+            setBusy(true);
+            setError(null);
+            void rerollLastInCharacter(room)
+              .then(() => reloadMessages())
+              .catch((err) => setError(err instanceof LlmError ? err.message : String(err)))
+              .finally(() => setBusy(false));
+          }}
+        >
+          重来
         </button>
         <button className="pill pri" type="submit" disabled={busy || !draft.trim()}>
           {busy && !ooc ? "对方正在写…" : "发送"}

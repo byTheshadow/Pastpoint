@@ -1,7 +1,11 @@
-export type LlmConfig = {
+export type LlmEndpoint = {
   baseUrl: string;
   apiKey: string;
   model: string;
+};
+
+export type LlmConfig = LlmEndpoint & {
+  fallback?: LlmEndpoint | null;
 };
 
 export class LlmError extends Error {
@@ -61,18 +65,18 @@ export async function listModels(config: Pick<LlmConfig, "baseUrl" | "apiKey">) 
 
 export type ChatTurn = { role: "system" | "user" | "assistant"; content: string };
 
-export async function chatCompletions(config: LlmConfig, messages: ChatTurn[]) {
-  const base = normalizeBaseUrl(config.baseUrl);
-  if (!base || !config.apiKey || !config.model) {
+async function chatOnce(endpoint: LlmEndpoint, messages: ChatTurn[]) {
+  const base = normalizeBaseUrl(endpoint.baseUrl);
+  if (!base || !endpoint.apiKey || !endpoint.model) {
     throw new LlmError("先在设置里选好地址、密钥和模型。", "config");
   }
   let res: Response;
   try {
     res = await fetch(`${base}/chat/completions`, {
       method: "POST",
-      headers: headers(config.apiKey),
+      headers: headers(endpoint.apiKey),
       body: JSON.stringify({
-        model: config.model,
+        model: endpoint.model,
         messages,
         temperature: 0.8,
       }),
@@ -94,4 +98,18 @@ export async function chatCompletions(config: LlmConfig, messages: ChatTurn[]) {
     throw new LlmError("模型没有返回正文。", "empty");
   }
   return text;
+}
+
+function fallbackReady(config: LlmConfig) {
+  const fb = config.fallback;
+  return Boolean(fb && normalizeBaseUrl(fb.baseUrl) && fb.apiKey && fb.model);
+}
+
+export async function chatCompletions(config: LlmConfig, messages: ChatTurn[]) {
+  try {
+    return await chatOnce(config, messages);
+  } catch (error) {
+    if (!fallbackReady(config) || !config.fallback) throw error;
+    return await chatOnce(config.fallback, messages);
+  }
 }

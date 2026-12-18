@@ -21,14 +21,16 @@ import type {
   Writer,
 } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
+import { LlmError } from "@kernel/llm";
 import { CardActions } from "../../ui/CardActions";
-import { GlassIcon } from "../../ui/GlassIcon";
+import { FramePortal } from "../../ui/FramePortal";
 import { Modal, PaperToast, type ModalSpec } from "../../ui/Modal";
 import { PaperHeader } from "../../ui/PaperHeader";
 import { Planet } from "../../ui/Planet";
 import { Sheet } from "../../ui/Sheet";
 import { kuolieData } from "./data";
 import { FACE_IDS, FACE_REGISTRY, resolveFace, type FaceLayout } from "./faces";
+import { capKuolieFeed, generateKuolieBatch, replyToTrial, rerollTrialReply } from "./generate";
 import {
   acceptApplication,
   autoAcceptIfSimulated,
@@ -62,6 +64,8 @@ export function KuoliePage() {
   const [openTrialId, setOpenTrialId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [composeOpen, setComposeOpen] = useState(false);
+  const [cardPostId, setCardPostId] = useState<string | null>(null);
+  const [feedError, setFeedError] = useState<string | null>(null);
 
   const ordered = [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const writerOf = (id: string) => writers.rows.find((row) => row.id === id);
@@ -75,7 +79,11 @@ export function KuoliePage() {
       applications.reload();
       trials.reload();
     });
-    // 只在进扩列时扫一次到期。
+    void capKuolieFeed().then(() => {
+      posts.reload();
+      writers.reload();
+    });
+    // 只在进扩列时扫一次到期，并按 50 条封顶。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -147,25 +155,28 @@ export function KuoliePage() {
   }
 
   function openProfile(post: KuoliePost) {
-    const writer = writerOf(post.writerId);
-    const card = present(post, writer);
-    const summary = [
-      writer?.bio ?? card.blurb,
-      writer ? `文风 ${writer.style}` : "",
-      writer?.onlineHint ? `在线 ${writer.onlineHint}` : "",
-      `想扩 ${post.want}`,
-      card.tags.join(" / "),
-    ]
-      .filter(Boolean)
-      .join("　");
-    setModal({
-      icon: "mail",
-      title: card.cn,
-      summary,
-      confirmLabel: "知道了",
-      cancelLabel: null,
-      onConfirm: () => undefined,
-    });
+    setCardPostId(post.id);
+  }
+
+  async function refreshFeed() {
+    setBusy(true);
+    setFeedError(null);
+    try {
+      await generateKuolieBatch();
+      posts.reload();
+      writers.reload();
+      ping("已写入新的自介");
+    } catch (err) {
+      const message =
+        err instanceof LlmError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : String(err);
+      setFeedError(message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function accept(row: KuolieApplication) {
@@ -223,11 +234,28 @@ export function KuoliePage() {
       createdAt: new Date().toISOString(),
     };
     try {
-      await kuolieData.putTrial({
+      const withMine: KuolieTrial = {
         ...openTrial,
         lines: [...(openTrial.lines ?? []), line],
-      });
+      };
+      await kuolieData.putTrial(withMine);
       setDraft("");
+      trials.reload();
+      await replyToTrial(withMine, writers.rows);
+      trials.reload();
+    } catch (err) {
+      ping(err instanceof Error ? err.message : String(err));
+      trials.reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rerollChat() {
+    if (!openTrial || busy) return;
+    setBusy(true);
+    try {
+      await rerollTrialReply(openTrial, writers.rows);
       trials.reload();
     } catch (err) {
       ping(err instanceof Error ? err.message : String(err));
@@ -253,14 +281,24 @@ export function KuoliePage() {
         tool={
           <div className="paper-tools">
             {ties ? null : (
-              <button
-                type="button"
-                className="paper-entry plus"
-                aria-label="发一条自介"
-                onClick={() => setComposeOpen(true)}
-              >
-                +
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="paper-entry plus"
+                  aria-label="发一条自介"
+                  onClick={() => setComposeOpen(true)}
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  className="paper-entry"
+                  disabled={busy}
+                  onClick={() => void refreshFeed()}
+                >
+                  {busy ? "生成中" : "更新"}
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -273,6 +311,7 @@ export function KuoliePage() {
         }
       />
       {problem ? <p className="warn">{problem}</p> : null}
+      {feedError ? <p className="warn paper-err">{feedError}</p> : null}
       {!ties ? (
         <TiesTicker applications={applications.rows} trials={trials.rows} nameOf={nameOf} />
       ) : null}
@@ -324,71 +363,85 @@ export function KuoliePage() {
             : "还没有成为好友。试聊三天，双方愿意才算。"}
         </p>
       ) : null}
-      <Sheet open={Boolean(openTrial)}>
+      <Sheet open={Boolean(openTrial)} variant="trial">
         {openTrial ? (
           <>
-            <button type="button" className="quiet-back" onClick={() => setOpenTrialId(null)}>
-              <span className="icw quiet">
-                <GlassIcon name="chat" size={22} />
-              </span>
-              <span>关闭</span>
-            </button>
-            <div className="chat">
-              <div className="ttl">
-                <h2>试聊 · {nameOf(otherWriter(openTrial))}</h2>
+            <header className="trial-head">
+              <div>
+                <h2>{nameOf(otherWriter(openTrial))}</h2>
                 <p>
                   {openTrial.status === "converted"
                     ? "已经是好友。好友不等于戏里的关系。"
                     : trialOpen
-                      ? "这是试聊，对方不会因此成为好友。试聊不调用对戏模型。"
-                      : "试聊已关窗。旧内容还可以看，不能再发。"}
+                      ? `试聊至 ${dayLabel(openTrial.endsAt)}。不是好友，也不进对戏。`
+                      : "试聊已关窗。旧内容还可以看。"}
                 </p>
+              </div>
+              <div className="trial-head-actions">
                 {trialOpen ? (
                   <button
                     type="button"
-                    className="pill pri"
+                    className="pill"
                     disabled={busy}
                     onClick={() => void becomeFriends(openTrial)}
                   >
                     成为好友
                   </button>
                 ) : null}
+                <button type="button" className="pill" onClick={() => setOpenTrialId(null)}>
+                  关闭
+                </button>
               </div>
-              <div>
-                {(openTrial.lines ?? []).length === 0 ? (
-                  <p className="empty">试聊已打开。先写一句。</p>
-                ) : (
-                  (openTrial.lines ?? []).map((line) => (
-                    <div
-                      key={line.id}
-                      className={line.writerId === SEED_IDS.humanWriter ? "m me" : "m"}
-                    >
-                      <div className="bubble">{line.body}</div>
-                    </div>
-                  ))
-                )}
-              </div>
+            </header>
+            <div className="trial-msgs">
+              {(openTrial.lines ?? []).length === 0 ? (
+                <p className="empty">试聊已打开。先写一句。</p>
+              ) : (
+                (openTrial.lines ?? []).map((line) => (
+                  <div
+                    key={line.id}
+                    className={line.writerId === SEED_IDS.humanWriter ? "m me" : "m"}
+                  >
+                    <div className="bubble">{line.body}</div>
+                  </div>
+                ))
+              )}
             </div>
             {trialOpen ? (
-              <form className="compose" onSubmit={(event) => void sendTrial(event)}>
+              <form className="trial-compose" onSubmit={(event) => void sendTrial(event)}>
                 <input
                   value={draft}
                   maxLength={500}
-                  placeholder="写一句，对方暂时不会自动回"
+                  placeholder={busy ? "对方正在写…" : "写一句皮下的话"}
                   aria-label="试聊"
                   onChange={(event) => setDraft(event.target.value)}
                 />
+                <button
+                  type="button"
+                  className="pill"
+                  disabled={busy}
+                  onClick={() => void rerollChat()}
+                >
+                  重来
+                </button>
                 <button className="pill pri" type="submit" disabled={busy || !draft.trim()}>
-                  发送
+                  {busy ? "…" : "发送"}
                 </button>
               </form>
             ) : (
-              <p className="empty">不能再发了。</p>
+              <p className="empty trial-closed">不能再发了。</p>
             )}
           </>
         ) : null}
       </Sheet>
       {modal ? <Modal spec={modal} busy={busy} onClose={() => setModal(null)} /> : null}
+      {cardPostId ? (
+        <NameCard
+          post={ordered.find((row) => row.id === cardPostId)}
+          writer={writerOf(ordered.find((row) => row.id === cardPostId)?.writerId ?? "")}
+          onClose={() => setCardPostId(null)}
+        />
+      ) : null}
       {composeOpen ? (
         <ComposeIntro
           writer={writerOf(SEED_IDS.humanWriter)}
@@ -398,7 +451,9 @@ export function KuoliePage() {
             setBusy(true);
             try {
               await kuolieData.putPost(draftPost);
+              await capKuolieFeed();
               posts.reload();
+              writers.reload();
               setComposeOpen(false);
               ping("已写进扩列");
             } finally {
@@ -719,6 +774,7 @@ function ComposeIntro({
   }
 
   return (
+    <FramePortal>
     <div
       className="scrim"
       onClick={(event) => {
@@ -787,6 +843,55 @@ function ComposeIntro({
         </div>
       </div>
     </div>
+    </FramePortal>
+  );
+}
+
+function NameCard({
+  post,
+  writer,
+  onClose,
+}: {
+  post?: KuoliePost;
+  writer?: Writer;
+  onClose: () => void;
+}) {
+  if (!post) return null;
+  const card = present(post, writer);
+  const tags = (writer?.boundaries?.length ? writer.boundaries : card.tags).slice(0, 3);
+  return (
+    <FramePortal>
+      <div
+        className="scrim"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <article className="name-card" role="dialog" aria-modal="true" aria-labelledby="name-card-title">
+          <p className="name-card-mark">扩列名片</p>
+          <h3 id="name-card-title">{card.cn}</h3>
+          <p className="name-card-bio">{writer?.bio ?? card.blurb}</p>
+          <dl className="name-card-meta">
+            <div>
+              <dt>文风</dt>
+              <dd>{writer?.style ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>在线</dt>
+              <dd>{writer?.onlineHint ?? "未写"}</dd>
+            </div>
+          </dl>
+          <div className="name-card-tags">
+            {tags.map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+          </div>
+          <button type="button" className="pill" onClick={onClose}>
+            收起
+          </button>
+        </article>
+      </div>
+    </FramePortal>
   );
 }
 
@@ -827,7 +932,7 @@ function TieColumn({
   onDecline?: (row: KuolieApplication) => void;
 }) {
   return (
-    <div>
+    <div className="tie-col">
       <h3>{title}</h3>
       {rows.length === 0 ? <p className="empty">{empty}</p> : null}
       {GROUPS.map((status) => {
@@ -840,7 +945,10 @@ function TieColumn({
               const trial = trials.find((item) => item.applicationId === row.id);
               const writable = trial ? isTrialWritable(trial) : false;
               return (
-                <article key={row.id} className="tie-row">
+                <article key={row.id} className="tie-card">
+                  <span className={`stamp stamp-${status}`} aria-hidden="true">
+                    {GROUP_LABEL[status]}
+                  </span>
                   <b>{nameOf(row)}</b>
                   <p className="bio">{row.reason}</p>
                   {trial && writable ? <p className="bio">试聊至 {dayLabel(trial.endsAt)}</p> : null}

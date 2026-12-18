@@ -9,9 +9,11 @@ import type { ApplicationId } from "@kernel/ids";
 import type { Skin, YuexiApplication, YuexiPost } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
 import { CardActions } from "../../ui/CardActions";
+import { FramePortal } from "../../ui/FramePortal";
 import { Modal, type ModalSpec } from "../../ui/Modal";
 import { PaperHeader } from "../../ui/PaperHeader";
 import { yuexiData } from "./data";
+import { generateYuexiBatch } from "./generate";
 
 export function YuexiPage() {
   const navigate = useNavigate();
@@ -22,6 +24,7 @@ export function YuexiPage() {
   const [modal, setModal] = useState<ModalSpec | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notebook, setNotebook] = useState<YuexiPost | null>(null);
 
   const ordered = [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
@@ -99,15 +102,7 @@ export function YuexiPage() {
   }
 
   function onSkin(post: YuexiPost) {
-    const skin = skins.rows.find((row) => row.id === post.skinId);
-    setModal({
-      icon: "play",
-      title: skin?.name ?? "皮",
-      summary: `${skin?.summary ?? post.premise}　口吻 ${skin?.voice ?? "—"}。想要的关系：${post.relationWanted}。${post.premise}`,
-      confirmLabel: "知道了",
-      cancelLabel: null,
-      onConfirm: () => undefined,
-    });
+    setNotebook(post);
   }
 
   return (
@@ -115,7 +110,24 @@ export function YuexiPage() {
       <PaperHeader
         title="约戏"
         rotate={20}
-        lede="一张帖子就是一出戏的开头。应戏只是递出一句话，不会自动成为好友。守灯人接下之后，试戏开在对戏里。"
+        lede="一张帖子就是一出戏的开头。应戏只是递出一句话，不会自动成为好友。守灯人接下之后，试戏开在对戏里。看人设只看见镜中我。"
+        tool={
+          <button
+            type="button"
+            className="paper-entry"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              setError(null);
+              void generateYuexiBatch()
+                .then(() => posts.reload())
+                .catch((err) => setError(err instanceof Error ? err.message : String(err)))
+                .finally(() => setBusy(false));
+            }}
+          >
+            {busy ? "生成中" : "更新"}
+          </button>
+        }
       />
       {error ? <p className="warn">{error}</p> : null}
       <div className="tape-archive">
@@ -167,7 +179,7 @@ export function YuexiPage() {
               </div>
               <CardActions
                 primary={{ label: joined ? "进入这一场" : "应戏", onClick: () => onReply(post) }}
-                secondary={{ label: "看皮页", onClick: () => onSkin(post) }}
+                secondary={{ label: "看人设", onClick: () => onSkin(post) }}
               />
             </article>
           );
@@ -183,7 +195,67 @@ export function YuexiPage() {
         </div>
       ) : null}
       {modal ? <Modal spec={modal} busy={busy} onClose={() => setModal(null)} /> : null}
+      {notebook ? (
+        <SkinNotebook
+          post={notebook}
+          skin={skins.rows.find((row) => row.id === notebook.skinId)}
+          onClose={() => setNotebook(null)}
+        />
+      ) : null}
     </AppPane>
+  );
+}
+
+function SkinNotebook({
+  post,
+  skin,
+  onClose,
+}: {
+  post: YuexiPost;
+  skin?: Skin;
+  onClose: () => void;
+}) {
+  return (
+    <FramePortal>
+      <div
+        className="scrim"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <article className="notebook" role="dialog" aria-modal="true" aria-labelledby="nb-title">
+          <div className="notebook-body">
+            <p className="notebook-kicker">人设笔记</p>
+            <h3 id="nb-title">{skin?.name ?? "未署名的皮"}</h3>
+            <p className="notebook-line">
+              <span>镜中我</span>
+              {skin?.mirror ?? skin?.summary ?? post.premise}
+            </p>
+            <p className="notebook-line">
+              <span>口吻</span>
+              {skin?.voice ?? "—"}
+            </p>
+            <p className="notebook-line">
+              <span>想要的关系</span>
+              {post.relationWanted}
+            </p>
+            <p className="notebook-line">
+              <span>场次</span>
+              {post.title}
+            </p>
+            <p className="notebook-line">
+              <span>前提</span>
+              {post.premise}
+            </p>
+          </div>
+          <div className="r">
+            <button type="button" className="pill" onClick={onClose}>
+              合上
+            </button>
+          </div>
+        </article>
+      </div>
+    </FramePortal>
   );
 }
 

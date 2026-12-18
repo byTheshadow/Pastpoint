@@ -1,10 +1,16 @@
 import { db } from "@kernel/storage";
-import type { LlmConfig } from "@kernel/llm";
+import type { LlmConfig, LlmEndpoint } from "@kernel/llm";
 
 const IDS = {
   base: "api_base",
   key: "api_key",
   model: "api_model",
+  fbBase: "fb_api_base",
+  fbKey: "fb_api_key",
+  fbModel: "fb_api_model",
+  gistToken: "gh_gist_token",
+  gistId: "gh_gist_id",
+  keepAlive: "keep_alive",
 } as const;
 
 type Row = { id: string; value: string };
@@ -14,13 +20,28 @@ async function get(id: string) {
   return row?.value ?? "";
 }
 
+async function set(id: string, value: string) {
+  await db.put("settings", "settings_kv", { id, value });
+}
+
+function endpoint(baseUrl: string, apiKey: string, model: string): LlmEndpoint {
+  return { baseUrl, apiKey, model };
+}
+
 export async function loadLlmConfig(): Promise<LlmConfig> {
-  const [baseUrl, apiKey, model] = await Promise.all([
+  const [baseUrl, apiKey, model, fbBase, fbKey, fbModel] = await Promise.all([
     get(IDS.base),
     get(IDS.key),
     get(IDS.model),
+    get(IDS.fbBase),
+    get(IDS.fbKey),
+    get(IDS.fbModel),
   ]);
-  return { baseUrl, apiKey, model };
+  const fallback =
+    fbBase.trim() && fbKey && fbModel.trim()
+      ? endpoint(fbBase, fbKey, fbModel)
+      : null;
+  return { ...endpoint(baseUrl, apiKey, model), fallback };
 }
 
 export async function saveLlmConfig(partial: {
@@ -28,18 +49,46 @@ export async function saveLlmConfig(partial: {
   apiKey?: string;
   model?: string;
 }) {
-  if (partial.baseUrl !== undefined) {
-    await db.put("settings", "settings_kv", { id: IDS.base, value: partial.baseUrl.trim() });
-  }
-  if (partial.apiKey !== undefined && partial.apiKey.length > 0) {
-    await db.put("settings", "settings_kv", { id: IDS.key, value: partial.apiKey });
-  }
-  if (partial.model !== undefined) {
-    await db.put("settings", "settings_kv", { id: IDS.model, value: partial.model });
-  }
+  if (partial.baseUrl !== undefined) await set(IDS.base, partial.baseUrl.trim());
+  if (partial.apiKey !== undefined && partial.apiKey.length > 0) await set(IDS.key, partial.apiKey);
+  if (partial.model !== undefined) await set(IDS.model, partial.model);
+}
+
+export async function saveFallbackConfig(partial: {
+  baseUrl?: string;
+  apiKey?: string;
+  model?: string;
+}) {
+  if (partial.baseUrl !== undefined) await set(IDS.fbBase, partial.baseUrl.trim());
+  if (partial.apiKey !== undefined && partial.apiKey.length > 0) await set(IDS.fbKey, partial.apiKey);
+  if (partial.model !== undefined) await set(IDS.fbModel, partial.model);
+}
+
+export async function loadFallbackFields() {
+  const [baseUrl, model] = await Promise.all([get(IDS.fbBase), get(IDS.fbModel)]);
+  return { baseUrl, model, keySaved: (await get(IDS.fbKey)).length > 0 };
 }
 
 export async function hasStoredKey() {
-  const key = await get(IDS.key);
-  return key.length > 0;
+  return (await get(IDS.key)).length > 0;
+}
+
+export async function loadGithubFields() {
+  return {
+    gistId: await get(IDS.gistId),
+    tokenSaved: (await get(IDS.gistToken)).length > 0,
+  };
+}
+
+export async function saveGithubFields(partial: { gistId?: string; token?: string }) {
+  if (partial.gistId !== undefined) await set(IDS.gistId, partial.gistId.trim());
+  if (partial.token !== undefined && partial.token.length > 0) await set(IDS.gistToken, partial.token);
+}
+
+export async function loadKeepAlive() {
+  return (await get(IDS.keepAlive)) === "1";
+}
+
+export async function saveKeepAlive(on: boolean) {
+  await set(IDS.keepAlive, on ? "1" : "0");
 }

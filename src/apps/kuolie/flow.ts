@@ -3,7 +3,9 @@ import { createId } from "@kernel/ids";
 import type { FriendshipId, TrialId } from "@kernel/ids";
 import type { Friendship, KuolieApplication, KuolieTrial, Writer } from "@kernel/models";
 import { trialEndsAt } from "@kernel/rules";
+import { SEED_IDS } from "@kernel/seed";
 import { kuolieData } from "./data";
+import { ensureMirrorForFriend } from "./generate";
 
 export function isTrialWritable(trial: KuolieTrial) {
   if (trial.status !== "active") return false;
@@ -103,5 +105,11 @@ export async function convertToFriend(trial: KuolieTrial) {
   const application = applications.find((row) => row.id === trial.applicationId);
   if (application && application.status !== "converted") {
     await kuolieData.putApplication({ ...application, status: "converted" });
+  }
+  const other = trial.writerA === SEED_IDS.humanWriter ? trial.writerB : trial.writerA;
+  try {
+    await ensureMirrorForFriend(other);
+  } catch {
+    // 没配接口时好友关系仍成立，镜中我下次再生成。
   }
 }

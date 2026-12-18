@@ -18,6 +18,7 @@ export const STORE_OWNERS = {
   worldbook_entries: "worldbook",
   settings_kv: "settings",
   home_circle_events: "home",
+  me_profile: "me",
 } as const;
 
 export type StoreName = keyof typeof STORE_OWNERS;
@@ -33,7 +34,7 @@ export class StorageGuardError extends Error {
 
 function openRaw(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("pastpoint", 1);
+    const req = indexedDB.open("pastpoint", 2);
     req.onupgradeneeded = () => {
       const db = req.result;
       for (const name of ALL_STORES) {
@@ -99,6 +100,17 @@ export class SandboxDB {
     const tx = db.transaction(store, "readonly");
     const value = await reqToPromise(tx.objectStore(store).getAll());
     return value as T[];
+  }
+
+  async clearStore(app: AppId | "kernel", store: StoreName) {
+    this.assertWrite(app, store);
+    const db = await this.open();
+    const tx = db.transaction(store, "readwrite");
+    tx.objectStore(store).clear();
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
   }
 
   async delete(app: AppId | "kernel", store: StoreName, id: string) {

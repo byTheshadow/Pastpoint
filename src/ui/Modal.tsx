@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FramePortal } from "./FramePortal";
 import { GlassIcon, type GlassIconName } from "./GlassIcon";
 
 export type ModalSpec = {
@@ -58,6 +59,7 @@ export function Modal({
   const cancel = spec.cancelLabel === null ? null : (spec.cancelLabel ?? "取消");
 
   return (
+    <FramePortal>
     <div
       className="scrim"
       onClick={(event) => {
@@ -100,6 +102,7 @@ export function Modal({
         </div>
       </div>
     </div>
+    </FramePortal>
   );
 }
 

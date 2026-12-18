@@ -1,16 +1,6 @@
-import type {
-  IntroFace,
-  KuolieApplication,
-  KuoliePost,
-  KuolieTrial,
-  Skin,
-  TrialStatus,
-  Writer,
-  YuexiPost,
-} from "./models";
+import type { IntroFace, KuoliePost, Skin, Writer, YuexiPost } from "./models";
 import { db } from "./storage";
-import type { ApplicationId, PostId, SkinId, TrialId, WriterId } from "./ids";
-import { trialEndsAt } from "./rules";
+import type { PostId, SkinId, WriterId } from "./ids";
 
 const HUMAN_WRITER: Writer = {
   id: "wtr_human" as WriterId,
@@ -50,6 +40,7 @@ const LAMP_SKIN: Skin = {
   summary: "码头信号灯的看守，记得每一班没来的船。",
   voice: "短句，像报时。",
   isMain: true,
+  mirror: "码头信号灯的看守。记得每一班没来的船。短句，像报时。本人的事不要一次说完。",
 };
 
 const YUEXI_POST: YuexiPost = {
@@ -86,7 +77,7 @@ export async function seedIfNeeded() {
   if (!meta?.seeded) {
     await writeCoreSeed();
   }
-  await ensureInteriorCast();
+  await polishCoreSeed();
 }
 
 async function writeCoreSeed() {
@@ -126,133 +117,24 @@ export const SEED_IDS = {
   lastBoatOldPost: YUEXI_POST_OLD.id,
 };
 
-type CastCard = {
-  id: string;
-  cn: string;
-  bio: string;
-  blurb: string;
-  style: string;
-  boundaries: string[];
-  tags: string[];
-  want: string;
-  onlineHint: string;
-  face: IntroFace;
-};
-
-const INTRO_CAST: CastCard[] = [
-  {
-    id: "wtr_shen",
-    cn: "沈未眠",
-    bio: "写雪夜里的灯，和不肯回头的人。想找一个会留白的搭档。",
-    blurb: "写雪夜里的灯，和不肯回头的人。想找一个会留白的搭档。",
-    style: "长篇",
-    boundaries: ["古风", "慢热"],
-    tags: ["长篇", "古风", "慢热"],
-    want: "会留白的搭档",
-    onlineHint: "雪夜在",
-    face: "berry",
-  },
-  {
-    id: "wtr_ache",
-    cn: "阿澈",
-    bio: "不要热闹，要有人把句子接住。",
-    blurb: "“我不要热闹，我要有人把我的句子接住。”",
-    style: "短打",
-    boundaries: ["现代"],
-    tags: ["短打", "现代"],
-    want: "接句的人",
-    onlineHint: "随缘在",
-    face: "letter",
-  },
-  {
-    id: "wtr_youzi",
-    cn: "柚子汽水",
-    bio: "慢回，爱写天气。",
-    blurb: "慢回，爱写天气。",
-    style: "治愈",
-    boundaries: ["治愈"],
-    tags: ["治愈"],
-    want: "慢慢写信的人",
-    onlineHint: "白天偶尔在",
-    face: "os",
-  },
-  {
-    id: "wtr_lin",
-    cn: "Lin",
-    bio: "悬疑，克制的感情线。周更两千字，不鸽。",
-    blurb: "悬疑，克制的感情线。周更两千字，不鸽。",
-    style: "悬疑",
-    boundaries: ["双向"],
-    tags: ["悬疑", "双向"],
-    want: "周更搭档",
-    onlineHint: "周末在",
-    face: "strip",
-  },
-  {
-    id: "wtr_jin",
-    cn: "烬",
-    bio: "火灭之后才开始讲的故事。",
-    blurb: "火灭之后才开始讲的故事。",
-    style: "群像",
-    boundaries: ["暗线"],
-    tags: ["群像", "暗线"],
-    want: "能收暗线的人",
-    onlineHint: "深夜在",
-    face: "ticket",
-  },
-  {
-    id: "wtr_baiyu",
-    cn: "白榆",
-    bio: "一周三天在线，夜里更活跃。",
-    blurb: "一周三天在线，夜里更活跃。",
-    style: "现代",
-    boundaries: ["日常"],
-    tags: ["现代", "日常"],
-    want: "节奏接近的人",
-    onlineHint: "夜里更活跃",
-    face: "box",
-  },
-  {
-    id: "wtr_yun",
-    cn: "云舟",
-    bio: "比起剧情，更在意下一句怎么接。",
-    blurb: "“比起剧情，我更在意他们下一句会怎么说。”",
-    style: "对话流",
-    boundaries: ["对话流"],
-    tags: ["对话流"],
-    want: "对话流搭档",
-    onlineHint: "晚上在",
-    face: "quote",
-  },
-  {
-    id: "wtr_k",
-    cn: "K",
-    bio: "只写一对一。设定可以先聊，名字最后再定。",
-    blurb: "只写一对一。设定可以先聊，名字最后再定。",
-    style: "一对一",
-    boundaries: ["设定控"],
-    tags: ["一对一", "设定控"],
-    want: "一对一",
-    onlineHint: "不定期在",
-    face: "editorial",
-  },
+const DEMO_FEED_POSTS = [
+  "pst_intro_shen",
+  "pst_intro_ache",
+  "pst_intro_youzi",
+  "pst_intro_lin",
+  "pst_intro_jin",
+  "pst_intro_baiyu",
+  "pst_intro_yun",
+  "pst_intro_k",
 ];
 
-async function putIfMissing<T extends { id: string }>(
-  store:
-    | "kernel_writers"
-    | "kuolie_posts"
-    | "kuolie_applications"
-    | "kuolie_trials"
-    | "yuexi_posts",
-  value: T,
-) {
+async function putIfMissing<T extends { id: string }>(store: "yuexi_posts", value: T) {
   const existing = await db.get<T>(store, value.id);
   if (existing) return;
   await db.put("kernel", store, value);
 }
 
-async function ensureInteriorCast() {
+async function polishCoreSeed() {
   await putIfMissing("yuexi_posts", YUEXI_POST_OLD);
   const lamp = await db.get<KuoliePost>("kuolie_posts", "pst_intro_lamp");
   if (lamp && !lamp.face) {
@@ -264,119 +146,8 @@ async function ensureInteriorCast() {
       blurb: "在末班船码头守信号灯。扩列慢，约戏认真。",
     });
   }
-
-  for (const [index, card] of INTRO_CAST.entries()) {
-    const writer: Writer = {
-      id: card.id as WriterId,
-      kind: "simulated",
-      cn: card.cn,
-      bio: card.bio,
-      style: card.style,
-      boundaries: card.boundaries,
-      onlineHint: card.onlineHint,
-      createdAt: `2026-12-17T0${index + 1}:00:00.000Z`,
-    };
-    await putIfMissing("kernel_writers", writer);
-    const post: KuoliePost = {
-      id: `pst_intro_${card.id.slice(4)}` as PostId,
-      writerId: writer.id,
-      body: card.blurb,
-      want: card.want,
-      createdAt: `2026-12-17T0${index + 1}:10:00.000Z`,
-      blurb: card.blurb,
-      cn: card.cn,
-      tags: card.tags,
-      face: card.face,
-    };
-    await putIfMissing("kuolie_posts", post);
+  for (const id of DEMO_FEED_POSTS) {
+    const row = await db.get("kuolie_posts", id);
+    if (row) await db.delete("kernel", "kuolie_posts", id);
   }
-
-  const incoming: Array<{
-    id: string;
-    from: string;
-    reason: string;
-    status: TrialStatus;
-    createdAt: string;
-  }> = [
-    {
-      id: "kap_yun_in",
-      from: "wtr_yun",
-      reason: "看到你的自介，想一起写短打。",
-      status: "pending",
-      createdAt: "2026-12-17T09:00:00.000Z",
-    },
-    {
-      id: "kap_baiyu_in",
-      from: "wtr_baiyu",
-      reason: "你的节奏很舒服。",
-      status: "active",
-      createdAt: "2026-12-17T09:10:00.000Z",
-    },
-    {
-      id: "kap_k_in",
-      from: "wtr_k",
-      reason: "设定可能不太合。",
-      status: "declined",
-      createdAt: "2026-12-17T09:20:00.000Z",
-    },
-    {
-      id: "kap_youzi_in",
-      from: "wtr_youzi",
-      reason: "天气适合慢慢写。",
-      status: "expired",
-      createdAt: "2026-12-10T09:00:00.000Z",
-    },
-  ];
-
-  for (const row of incoming) {
-    const application: KuolieApplication = {
-      id: row.id as ApplicationId,
-      fromWriterId: row.from as WriterId,
-      toWriterId: SEED_IDS.humanWriter,
-      postId: null,
-      reason: row.reason,
-      status: row.status,
-      createdAt: row.createdAt,
-    };
-    await putIfMissing("kuolie_applications", application);
-  }
-
-  const started = "2026-12-17T09:10:00.000Z";
-  const trial: KuolieTrial = {
-    id: "trl_baiyu" as TrialId,
-    applicationId: "kap_baiyu_in" as ApplicationId,
-    writerA: "wtr_baiyu" as WriterId,
-    writerB: SEED_IDS.humanWriter,
-    status: "active",
-    startedAt: started,
-    endsAt: trialEndsAt(new Date(started)),
-    lines: [
-      {
-        id: "tln_baiyu_1",
-        writerId: "wtr_baiyu" as WriterId,
-        body: "先随便聊聊，合拍再决定要不要开一场。",
-        createdAt: started,
-      },
-    ],
-  };
-  await putIfMissing("kuolie_trials", trial);
-
-  const expiredStart = "2026-12-10T09:00:00.000Z";
-  await putIfMissing("kuolie_trials", {
-    id: "trl_youzi" as TrialId,
-    applicationId: "kap_youzi_in" as ApplicationId,
-    writerA: "wtr_youzi" as WriterId,
-    writerB: SEED_IDS.humanWriter,
-    status: "expired",
-    startedAt: expiredStart,
-    endsAt: trialEndsAt(new Date(expiredStart)),
-    lines: [
-      {
-        id: "tln_youzi_1",
-        writerId: "wtr_youzi" as WriterId,
-        body: "那天雾很大。这句留着，窗已经关了。",
-        createdAt: expiredStart,
-      },
-    ],
-  });
 }

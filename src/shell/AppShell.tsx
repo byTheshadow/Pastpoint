@@ -37,7 +37,7 @@ export function AppShell() {
   const icon = BACK_ICON[id];
 
   return (
-    <div className="app-frame" data-theme="paper">
+    <div className="app-frame" data-theme="paper" data-frame="phone">
       <PaperDefs />
       <Link className="quiet-back" to="/" aria-label="回河面">
         {icon ? (

@@ -15,5 +15,6 @@ export const xifangData = {
     return db.put(APP, "xifang_rooms", room);
   },
   putMessage: (message: RoomMessage) => db.put(APP, "xifang_messages", message),
+  deleteMessage: (id: string) => db.delete(APP, "xifang_messages", id),
   putSave: (save: RoomSave) => db.put(APP, "xifang_saves", save),
 };
