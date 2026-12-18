@@ -1,7 +1,7 @@
 import { useId, type CSSProperties } from "react";
 
 const PLANET = {
-  card: 132,
+  card: 72,
 };
 
 export function Planet({
@@ -34,20 +34,20 @@ export function Planet({
           <stop offset="100%" stopColor="rgba(47, 107, 255, 0)" />
         </radialGradient>
       </defs>
-      <circle className="planet-glow" cx="60" cy="60" r="54" fill={`url(#${glow})`} />
+      <circle className="planet-glow" cx="60" cy="60" r="48" fill={`url(#${glow})`} />
       <ellipse
         className="planet-ring"
         cx="60"
         cy="62"
-        rx="48"
-        ry="16"
+        rx="40"
+        ry="13"
         fill="none"
-        stroke="rgba(47, 107, 255, 0.45)"
-        strokeWidth="1.25"
+        stroke="rgba(0, 102, 255, 0.35)"
+        strokeWidth="1.5"
       />
-      <circle className="planet-core" cx="60" cy="58" r="22" fill={`url(#${core})`} />
-      <circle className="planet-speck" cx="52" cy="50" r="4" fill="rgba(255, 255, 255, 0.55)" />
-      <circle className="planet-moon" cx="96" cy="40" r="4.5" fill="#b7c9ff" />
+      <circle className="planet-core" cx="60" cy="58" r="20" fill={`url(#${core})`} />
+      <ellipse cx="52" cy="50" rx="8" ry="4" fill="rgba(255, 255, 255, 0.55)" transform="rotate(-28 52 50)" />
+      <circle className="planet-moon" cx="92" cy="42" r="3.5" fill="#b7c9ff" />
     </svg>
   );
 }

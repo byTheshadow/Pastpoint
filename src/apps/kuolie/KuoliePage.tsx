@@ -273,6 +273,9 @@ export function KuoliePage() {
         }
       />
       {problem ? <p className="warn">{problem}</p> : null}
+      {!ties ? (
+        <TiesTicker applications={applications.rows} trials={trials.rows} nameOf={nameOf} />
+      ) : null}
       {ties ? (
         <div className="cols">
           <TieColumn
@@ -493,7 +496,7 @@ function FaceBody({
     return (
       <>
         <div className="bw">
-          <Planet size={132} delay={index * 180} />
+          <Planet size={72} delay={index * 180} />
           {card.tags.slice(0, 3).map((tag, tagIndex) => (
             <span key={tag} className={`oc o${tagIndex}`} style={{ transitionDelay: `${tagIndex * 70}ms` }}>
               {tag}
@@ -563,6 +566,98 @@ function FaceBody({
           <QuoteText text={card.blurb} />
         </p>
         <h3>{card.cn}</h3>
+        <div className="act-pad" />
+        {actions}
+      </>
+    );
+  }
+
+  if (layout === "os") {
+    return (
+      <>
+        <div className="os-bar">
+          <span className="os-lights" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="os-path">{card.tags[0] ?? "扩列"}</span>
+        </div>
+        <div className="os-body">
+          <span className="os-folder" aria-hidden="true" />
+          <div>
+            <h3>{card.cn}</h3>
+            <p className="bio">{card.blurb}</p>
+          </div>
+        </div>
+        <div className="act-pad" />
+        {actions}
+      </>
+    );
+  }
+
+  if (layout === "strip") {
+    return (
+      <>
+        <div className="strip-grid">
+          <div className="photo-strip" aria-hidden="true">
+            {card.tags.slice(0, 3).map((tag) => (
+              <span key={tag} className="strip-cell">
+                {tag.slice(0, 1)}
+              </span>
+            ))}
+          </div>
+          <div>
+            <h3>{card.cn}</h3>
+            <p className="bio">{card.blurb}</p>
+            <div className="tags">
+              {card.tags.map((tag) => (
+                <span key={tag}>{tag}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="act-pad" />
+        {actions}
+      </>
+    );
+  }
+
+  if (layout === "box") {
+    return (
+      <>
+        <div className="bound">
+          <i className="anchor tl" />
+          <i className="anchor tr" />
+          <i className="anchor bl" />
+          <i className="anchor br" />
+          <div className="glass-3d-row">
+            <span className="glass-pill" aria-hidden="true" />
+            <div>
+              <h3>{card.cn}</h3>
+              <p className="bio">{card.blurb}</p>
+            </div>
+          </div>
+          <div className="barcode" aria-hidden="true" />
+        </div>
+        <div className="act-pad" />
+        {actions}
+      </>
+    );
+  }
+
+  if (layout === "editorial") {
+    const lines = [card.blurb, ...card.tags].slice(0, 3);
+    return (
+      <>
+        <h3 className="edit-name">{card.cn}</h3>
+        <div className="deck">
+          {lines.map((line, i) => (
+            <p key={line} className={i === 0 ? "deck-line on" : "deck-line"}>
+              {line}
+            </p>
+          ))}
+        </div>
         <div className="act-pad" />
         {actions}
       </>
@@ -778,6 +873,53 @@ function TieColumn({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function TiesTicker({
+  applications,
+  trials,
+  nameOf,
+}: {
+  applications: KuolieApplication[];
+  trials: KuolieTrial[];
+  nameOf: (id: string) => string;
+}) {
+  const items = applications
+    .slice()
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 6)
+    .map((row) => {
+      const trial = trials.find((item) => item.applicationId === row.id);
+      const label =
+        row.status === "pending"
+          ? "待回应"
+          : row.status === "active"
+            ? "试聊中"
+            : row.status === "converted"
+              ? "好友"
+              : row.status === "declined"
+                ? "已婉拒"
+                : "关窗";
+      return {
+        id: row.id,
+        who: nameOf(row.fromWriterId === SEED_IDS.humanWriter ? row.toWriterId : row.fromWriterId),
+        label: trial?.status === "expired" ? "关窗" : label,
+      };
+    });
+  if (items.length === 0) return null;
+  const loop = items.length === 1 ? items : items;
+  return (
+    <div className={`paper-ticker${items.length < 2 ? " is-static" : ""}`} aria-label="往来摘要">
+      <div className="paper-ticker-track">
+        {loop.map((item) => (
+          <div key={item.id} className="paper-ticker-item">
+            <span>{item.who}</span>
+            <span className="status-dot">{item.label}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

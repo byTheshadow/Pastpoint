@@ -118,7 +118,7 @@ export function YuexiPage() {
         lede="一张帖子就是一出戏的开头。应戏只是递出一句话，不会自动成为好友。守灯人接下之后，试戏开在对戏里。"
       />
       {error ? <p className="warn">{error}</p> : null}
-      <div className="cast-rail">
+      <div className="tape-archive">
         {ordered.map((post, index) => {
           const skin = skins.rows.find((row) => row.id === post.skinId);
           const joined = apps.rows.some(
@@ -127,10 +127,11 @@ export function YuexiPage() {
               row.fromWriterId === SEED_IDS.humanWriter &&
               (row.status === "trying" || row.status === "formal"),
           );
+          const tint = index % 2 === 0 ? "cyan" : "lime";
           return (
             <article
               key={post.id}
-              className={`card gl play-card${selected === post.id ? " sel" : ""}`}
+              className={`tape${selected === post.id ? " sel" : ""} tape-${tint}`}
               style={{ animationDelay: `${index * 90}ms` } as CSSProperties}
               tabIndex={0}
               onClick={() => setSelected((cur) => (cur === post.id ? null : post.id))}
@@ -142,15 +143,28 @@ export function YuexiPage() {
                 }
               }}
             >
-              <span className="cast-mark" aria-hidden="true" />
-              <h3>{post.title}</h3>
-              <div className="rel">{post.relationWanted}</div>
-              <p className="skin">
-                {skin?.name ?? "皮"} · {skin?.voice ?? post.style}
-                {post.filled || joined ? " · 已有人应" : ""}
-              </p>
-              <p className="bio">{post.premise}</p>
-              <div className="act-pad" />
+              <div className="tape-shell">
+                <span className="screw tl" aria-hidden="true" />
+                <span className="screw tr" aria-hidden="true" />
+                <span className="screw bl" aria-hidden="true" />
+                <span className="screw br" aria-hidden="true" />
+                <span className="tape-sheen" aria-hidden="true" />
+                <div className="tape-label">
+                  <div className="tape-top">
+                    <span className="tape-meta">
+                      {skin?.name ?? "皮"} · {post.style}
+                      {post.filled || joined ? " · 已有人应" : ""}
+                    </span>
+                    <h3>{post.title}</h3>
+                  </div>
+                  <div className="tape-mid">
+                    <span className="reel" aria-hidden="true" />
+                    <p className="rel">{post.relationWanted}</p>
+                    <span className="reel" aria-hidden="true" />
+                  </div>
+                  <p className="bio">{post.premise}</p>
+                </div>
+              </div>
               <CardActions
                 primary={{ label: joined ? "进入这一场" : "应戏", onClick: () => onReply(post) }}
                 secondary={{ label: "看皮页", onClick: () => onSkin(post) }}

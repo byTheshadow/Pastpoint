@@ -174,7 +174,7 @@ const INTRO_CAST: CastCard[] = [
     tags: ["治愈"],
     want: "慢慢写信的人",
     onlineHint: "白天偶尔在",
-    face: "chip",
+    face: "os",
   },
   {
     id: "wtr_lin",
@@ -186,7 +186,7 @@ const INTRO_CAST: CastCard[] = [
     tags: ["悬疑", "双向"],
     want: "周更搭档",
     onlineHint: "周末在",
-    face: "bubble",
+    face: "strip",
   },
   {
     id: "wtr_jin",
@@ -210,7 +210,7 @@ const INTRO_CAST: CastCard[] = [
     tags: ["现代", "日常"],
     want: "节奏接近的人",
     onlineHint: "夜里更活跃",
-    face: "bubble",
+    face: "box",
   },
   {
     id: "wtr_yun",
@@ -234,7 +234,7 @@ const INTRO_CAST: CastCard[] = [
     tags: ["一对一", "设定控"],
     want: "一对一",
     onlineHint: "不定期在",
-    face: "berry",
+    face: "editorial",
   },
 ];
 

@@ -56,7 +56,17 @@ export type WorldbookEntry = {
   keywords: string[];
 };
 
-export type IntroFace = "berry" | "letter" | "chip" | "bubble" | "ticket" | "quote";
+export type IntroFace =
+  | "berry"
+  | "letter"
+  | "chip"
+  | "bubble"
+  | "ticket"
+  | "quote"
+  | "os"
+  | "strip"
+  | "box"
+  | "editorial";
 
 export type KuoliePost = {
   id: PostId;
