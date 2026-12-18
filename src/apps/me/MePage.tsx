@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { AppPane } from "@apps/_shared/AppPane";
 import { useStoreList } from "@apps/_shared/useStore";
 import { identity } from "@kernel/identity";
@@ -26,6 +26,7 @@ type WorkflowCard = {
 };
 
 const PHOTO_SLOTS = [0, 1, 2] as const;
+const PHOTO_CHIP = ["照片一", "照片二", "照片三"] as const;
 
 export function MePage() {
   const writers = useStoreList<Writer>("kernel_writers");
@@ -48,10 +49,12 @@ export function MePage() {
   const [signature, setSignature] = useState("");
   const [photos, setPhotos] = useState<MeProfile["photos"]>(emptyPhotos());
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [slot, setSlot] = useState<(typeof PHOTO_SLOTS)[number]>(0);
   const [stack, setStack] = useState(0);
   const [editing, setEditing] = useState<Skin | "new" | null>(null);
   const photoIndex = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setNick(stored?.nick ?? me?.cn ?? "");
@@ -117,6 +120,9 @@ export function MePage() {
     ? workflow.map((_, i) => workflow[(stack + i) % workflow.length]!)
     : [];
 
+  const heroPhoto = photos[slot];
+  const archiveScroll = mySkins.length > 6;
+
   async function persistCard(nextNick = nick, nextSign = signature, nextPhotos = photos) {
     const profile: MeProfile = {
       id: PROFILE_ID,
@@ -128,6 +134,11 @@ export function MePage() {
     await identity.syncHumanCard(profile.nick, profile.signature);
     writers.reload();
     profiles.reload();
+  }
+
+  function openPicker(index: number) {
+    photoIndex.current = index;
+    fileRef.current?.click();
   }
 
   async function pickPhoto(index: number, file: File | undefined) {
@@ -151,64 +162,121 @@ export function MePage() {
     await persistCard(nick, signature, next);
   }
 
+  function tiltHero(event: PointerEvent<HTMLElement>) {
+    const el = heroRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = el.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    el.style.transform = `perspective(900px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`;
+  }
+
+  function untiltHero() {
+    if (heroRef.current) heroRef.current.style.transform = "";
+  }
+
   return (
     <AppPane appId="me">
-      <header className="me-head">
-        <p className="me-kicker">STUDIO · ME</p>
-        <h1>我的</h1>
-        <p className="lede">
-          网名是皮下的你。镜中我是皮上人设。好友不等于戏里的关系。活跃窗口 = 试聊或对戏。
-        </p>
+      <header className="me-top">
+        <p className="me-brand">STUDIO · ME</p>
       </header>
 
-      <section className="me-card" aria-label="名片">
-        <label className="field">
-          昵称（网名）
-          <input
-            value={nick}
-            onChange={(e) => setNick(e.target.value)}
-            onBlur={() => void persistCard()}
-            maxLength={24}
-            placeholder="怎么称呼你"
+      <section
+        ref={heroRef}
+        className="me-hero"
+        aria-label="名片"
+        onPointerMove={tiltHero}
+        onPointerLeave={untiltHero}
+      >
+        <svg className="me-chrome" viewBox="0 0 64 64" aria-hidden>
+          <defs>
+            <linearGradient id="meChrome" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="30%" stopColor="#cbd5e1" />
+              <stop offset="50%" stopColor="#3b82f6" />
+              <stop offset="75%" stopColor="#f8fafc" />
+              <stop offset="100%" stopColor="#475569" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M32 2 C34 22 42 30 62 32 C42 34 34 42 32 62 C30 42 22 34 2 32 C22 30 30 22 32 2 Z"
+            fill="url(#meChrome)"
+            stroke="#ffffff"
+            strokeWidth="1.5"
           />
-        </label>
-        <label className="field">
-          个性签名
-          <textarea
-            value={signature}
-            onChange={(e) => setSignature(e.target.value)}
-            onBlur={() => void persistCard()}
-            rows={3}
-            maxLength={160}
-            placeholder="一两句皮下的话"
-          />
-        </label>
-        <p className="me-photo-label">照片墙 · 三格</p>
-        <div className="me-photos">
-          {PHOTO_SLOTS.map((i) => {
-            const src = photos[i];
-            return (
-              <div key={i} className="me-photo">
-                {src ? <img src={src} alt={`照片 ${i + 1}`} /> : <span>空格</span>}
-                <button
-                  type="button"
-                  className="me-photo-pick"
-                  onClick={() => {
-                    photoIndex.current = i;
-                    fileRef.current?.click();
-                  }}
-                >
-                  {src ? "更换" : "放入"}
-                </button>
-                {src ? (
-                  <button type="button" className="me-photo-clear" onClick={() => void clearPhoto(i)}>
-                    清除
-                  </button>
-                ) : null}
-              </div>
-            );
-          })}
+        </svg>
+
+        <div className="me-hero-top">
+          <button
+            type="button"
+            className="me-ps"
+            onClick={() => openPicker(slot)}
+            aria-label={heroPhoto ? "更换这格照片" : "放入这格照片"}
+          >
+            <span className="me-ps-badge">{heroPhoto ? "更换" : "放入"}</span>
+            <span className="me-ps-handle tl" />
+            <span className="me-ps-handle tr" />
+            <span className="me-ps-handle bl" />
+            <span className="me-ps-handle br" />
+            <span className="me-ps-canvas">
+              {heroPhoto ? <img src={heroPhoto} alt="" /> : <span>空格</span>}
+            </span>
+          </button>
+
+          <div className="me-hero-info">
+            <label className="me-nick-field">
+              <span className="visually-hidden">网名</span>
+              <input
+                className="me-nick"
+                value={nick}
+                onChange={(e) => setNick(e.target.value)}
+                onBlur={() => void persistCard()}
+                maxLength={24}
+                placeholder="网名"
+              />
+            </label>
+            <p className="me-role">
+              <span className="me-dot" aria-hidden />
+              皮下的你 · 不是扩列名片
+            </p>
+            <label className="me-sign-field">
+              <span className="visually-hidden">个性签名</span>
+              <textarea
+                className="me-sign"
+                value={signature}
+                onChange={(e) => setSignature(e.target.value)}
+                onBlur={() => void persistCard()}
+                rows={2}
+                maxLength={160}
+                placeholder="一两句皮下的话"
+              />
+            </label>
+          </div>
         </div>
+
+        <div className="me-tools" role="tablist" aria-label="照片格">
+          {PHOTO_SLOTS.map((i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={slot === i}
+              className={slot === i ? "me-chip is-on" : "me-chip"}
+              onClick={() => {
+                setSlot(i);
+                if (!photos[i]) openPicker(i);
+              }}
+            >
+              {PHOTO_CHIP[i]}
+            </button>
+          ))}
+        </div>
+        {heroPhoto ? (
+          <button type="button" className="me-clear" onClick={() => void clearPhoto(slot)}>
+            清除这格
+          </button>
+        ) : null}
         {photoError ? <p className="warn">{photoError}</p> : null}
         <input
           ref={fileRef}
@@ -238,12 +306,12 @@ export function MePage() {
         </div>
         <div className="me-stat">
           <strong>{windowCount}</strong>
-          <span>正在活跃的聊天窗口</span>
+          <span>活跃窗口</span>
         </div>
       </div>
 
       <div className="me-section-hd">
-        <h2>Workflow</h2>
+        <h2>Workflow · 点击切换</h2>
         <span>(02)</span>
       </div>
       {shownStack.length ? (
@@ -258,7 +326,7 @@ export function MePage() {
                 data-pos={String(pos)}
                 onClick={() => setStack((n) => (n + 1) % workflow.length)}
               >
-                <span>{card.tag}</span>
+                <span className="me-stack-tag">{card.tag}</span>
                 <strong>{card.title}</strong>
                 <p>{card.desc}</p>
               </button>
@@ -274,8 +342,11 @@ export function MePage() {
         <span>(03)</span>
       </div>
       <div className="me-board-wrap">
-        <p className="me-board-title">镜中我</p>
-        <div className="me-board">
+        <p className="me-board-title">
+          <span aria-hidden>✳</span>
+          镜中我
+        </p>
+        <div className={archiveScroll ? "me-board is-scroll" : "me-board"}>
           {mySkins.map((skin) => (
             <button key={skin.id} type="button" className="me-tile" onClick={() => setEditing(skin)}>
               {skin.avatar ? (
@@ -285,14 +356,12 @@ export function MePage() {
                   {skin.name.slice(0, 1)}
                 </span>
               )}
-              <b>{skin.name}</b>
-              <small>{oneLine(skin.voice || skin.mirror || skin.summary, 42)}</small>
+              <b className="me-tile-label">{skin.name}</b>
             </button>
           ))}
           <button type="button" className="me-tile is-add" onClick={() => setEditing("new")}>
             <span className="me-tile-mark">+</span>
-            <b>新的镜中我</b>
-            <small>另开一张皮</small>
+            <b className="me-tile-label">新的镜中我</b>
           </button>
         </div>
       </div>
@@ -364,15 +433,16 @@ function SkinDialog({
   return (
     <FramePortal>
       <div
-        className="scrim"
+        className="scrim me-scrim"
         onClick={(event) => {
           if (event.target === event.currentTarget && !busy) onClose();
         }}
       >
-        <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="me-skin-title">
+        <div className="dlg me-dlg" role="dialog" aria-modal="true" aria-labelledby="me-skin-title">
           <div className="dlg-body">
-            <h3 id="me-skin-title">{skin ? "编辑镜中我" : "新的镜中我"}</h3>
-            <p>镜中我是皮上人设，不是扩列时给人看的本人名片。</p>
+            <p className="me-dlg-kicker">镜中我</p>
+            <h3 id="me-skin-title">{skin ? "编辑这张皮" : "新的镜中我"}</h3>
+            <p>皮上人设。不是扩列时给人看的本人名片。</p>
             <label className="field">
               名字
               <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />

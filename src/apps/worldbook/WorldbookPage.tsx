@@ -36,7 +36,7 @@ function asPickableScope(kind: WorldbookScope["kind"]): PickableScope {
   return kind === "kuolie" || kind === "yuexi" ? kind : "global";
 }
 
-const SWATCHES = ["#0e1a3d", "#2f6bff", "#0a2a8f", "#4d7cff", "#38bdf8"];
+const SWATCHES = ["#0e1116", "#22c55e", "#0095ff", "#facc15", "#0e1a3d"];
 
 type ViewMode = "pick" | "edit";
 type FilterKey = "all" | "on" | "always" | "keyword";
@@ -45,6 +45,10 @@ function swatchFor(title: string) {
   let hash = 0;
   for (const ch of title) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   return SWATCHES[hash % SWATCHES.length];
+}
+
+function swatchInk(swatch: string) {
+  return swatch === "#22c55e" || swatch === "#facc15" ? "#0e1116" : "#fff";
 }
 
 function padIndex(n: number) {
@@ -127,6 +131,7 @@ export function WorldbookPage() {
             setSelectedId(entry.id);
             setEditing(entry);
           }}
+          onOpenEdit={() => setView("edit")}
           onCreate={openNew}
         />
       ) : (
@@ -168,6 +173,7 @@ function PickView({
   onSelect,
   onToggle,
   onEdit,
+  onOpenEdit,
   onCreate,
 }: {
   ordered: WorldbookEntry[];
@@ -176,6 +182,7 @@ function PickView({
   onSelect: (id: string) => void;
   onToggle: (entry: WorldbookEntry) => void;
   onEdit: (entry: WorldbookEntry) => void;
+  onOpenEdit: () => void;
   onCreate: () => void;
 }) {
   return (
@@ -187,7 +194,11 @@ function PickView({
         <h1 className="wb-headline">
           勾选要带进
           <br />
-          生成里的说明
+          生成里的
+          <span className="wb-mark" aria-hidden="true">
+            WB
+          </span>
+          说明
         </h1>
         <p className="wb-lede">
           用在哪、怎么触发、进对戏还是广场更新。河面入口叫设定集；技术上仍是世界书。
@@ -195,6 +206,20 @@ function PickView({
         <div className="wb-pair">
           <span className="wb-pill">{ordered.length} 在册</span>
           <span className="wb-pill blue">{fan.length ? `${fan.length} 本亮着` : "尚未启用"}</span>
+        </div>
+        <div className="wb-callouts">
+          <p>
+            <span>↘</span>
+            勾选即挂载
+            <br />
+            对戏、试聊、广场更新
+          </p>
+          <p>
+            <span>↘</span>
+            范围与触发
+            <br />
+            全局 / 扩列 / 约戏
+          </p>
         </div>
       </header>
 
@@ -208,12 +233,16 @@ function PickView({
         ) : (
           fan.map((entry, i) => {
             const pipes = entryPipes(entry);
+            const swatch = swatchFor(entry.title);
             return (
               <button
                 key={entry.id}
                 type="button"
                 className={`wb-fan-card${selectedId === entry.id ? " is-on" : ""}`}
-                style={{ ["--wb-swatch" as string]: swatchFor(entry.title) }}
+                style={{
+                  ["--wb-swatch" as string]: swatch,
+                  color: swatchInk(swatch),
+                }}
                 onClick={() => onSelect(entry.id)}
               >
                 <span className="wb-fan-code">WB · {padIndex(i + 1)}</span>
@@ -248,10 +277,22 @@ function PickView({
       </div>
 
       <div className="wb-dock">
-        <p>{ordered.length === 0 ? "从一条全局规则开始" : "新的说明会排进扇面与名册"}</p>
-        <button type="button" className="wb-dock-btn" onClick={onCreate}>
-          写一条
-        </button>
+        <p>
+          {ordered.length === 0
+            ? "从一条全局规则开始"
+            : selectedId
+              ? "点编辑改正文，勾选决定是否挂载"
+              : "点封面或名册选一条"}
+        </p>
+        {ordered.length === 0 ? (
+          <button type="button" className="wb-dock-btn" onClick={onCreate}>
+            写一条
+          </button>
+        ) : (
+          <button type="button" className="wb-dock-btn" onClick={onOpenEdit}>
+            去编辑
+          </button>
+        )}
       </div>
     </>
   );
@@ -297,6 +338,9 @@ function BookCard({
             <span key={pipe}>{PIPE_LABEL[pipe]}</span>
           ))}
         </div>
+      </button>
+      <button type="button" className={entry.enabled ? "wb-card-btn on" : "wb-card-btn"} onClick={onEdit}>
+        编辑
       </button>
     </article>
   );
@@ -387,7 +431,7 @@ function EditView({
                 </button>
                 <button
                   type="button"
-                  className={entry.enabled ? "wb-switch on" : "wb-switch"}
+                  className={entry.enabled ? "wb-toggle on" : "wb-toggle"}
                   aria-pressed={entry.enabled}
                   aria-label={entry.enabled ? `停用 ${entry.title}` : `启用 ${entry.title}`}
                   onClick={() => onToggle(entry)}
@@ -479,20 +523,23 @@ function EntryEditor({
   return (
     <FramePortal>
       <div
-        className="scrim"
+        className="scrim wb-sheet-scrim"
         onClick={(event) => {
           if (event.target === event.currentTarget && !busy) onClose();
         }}
       >
         <div className="dlg wb-dlg" role="dialog" aria-modal="true" aria-labelledby="wb-edit-title">
           <div className="dlg-body">
-            <h3 id="wb-edit-title">{initial ? "编辑说明" : "新的说明"}</h3>
+            <div className="wb-sheet-head">
+              <h3 id="wb-edit-title">{initial ? "编辑说明" : "新的说明"}</h3>
+              <span>{initial ? "改完立刻进生成" : "NEW"}</span>
+            </div>
             <label className="wb-field">
-              标题
+              词条标题
               <input value={title} onChange={(event) => setTitle(event.target.value)} />
             </label>
             <label className="wb-field">
-              正文
+              世界观设定
               <textarea value={content} rows={6} onChange={(event) => setContent(event.target.value)} />
             </label>
             <p className="wb-label">用在哪里</p>
