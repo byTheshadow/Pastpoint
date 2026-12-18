@@ -327,6 +327,45 @@ body {
   gap: 8px;
 }
 
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 14px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field input,
+.field textarea,
+.field select {
+  font: inherit;
+  color: var(--bone);
+  background: rgba(10, 28, 48, 0.72);
+  border: 1px solid rgba(159, 216, 255, 0.28);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.sheet {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed rgba(159, 216, 255, 0.35);
+}
+
+.thread .bubble {
+  background: rgba(10, 28, 48, 0.72);
+  border: 1px solid rgba(159, 216, 255, 0.18);
+  padding: 10px 12px;
+  margin: 10px 0;
+  max-width: 92%;
+}
+
+.thread .bubble.me {
+  margin-left: auto;
+  background: rgba(47, 127, 192, 0.22);
+}
+
 button {
   font: inherit;
   background: transparent;
@@ -359,5 +398,6 @@ button:focus-visible {
   *::before,
   *::after {
     animation: none !important;
+    transition-duration: 0.01ms !important;
   }
 }

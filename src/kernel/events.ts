@@ -36,12 +36,18 @@ export type DomainEvent =
         postId: PostId;
         userSkinId: SkinId;
         partnerSkinId: SkinId;
+        relation: string;
       };
     }
   | {
       type: "xifang.room.opened";
       source: "xifang";
       payload: { roomId: RoomId; leftSkinId: SkinId; rightSkinId: SkinId };
+    }
+  | {
+      type: "xifang.room.promoted";
+      source: "xifang";
+      payload: { roomId: RoomId; fromPostId: PostId | null };
     }
   | {
       type: "xifang.save.created";

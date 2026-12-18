@@ -56,15 +56,22 @@ export type WorldbookEntry = {
   keywords: string[];
 };
 
+export type IntroFace = "berry" | "letter" | "chip" | "bubble" | "ticket" | "quote";
+
 export type KuoliePost = {
   id: PostId;
   writerId: WriterId;
   body: string;
   want: string;
   createdAt: string;
+  /** 卡片短句。旧帖没有时，页面改用 body 或写作者简介。 */
+  blurb?: string;
+  cn?: string;
+  tags?: string[];
+  face?: IntroFace;
 };
 
-export type TrialStatus = "pending" | "active" | "expired" | "converted";
+export type TrialStatus = "pending" | "active" | "expired" | "converted" | "declined";
 
 export type KuolieApplication = {
   id: ApplicationId;
@@ -76,6 +83,13 @@ export type KuolieApplication = {
   createdAt: string;
 };
 
+export type TrialLine = {
+  id: string;
+  writerId: WriterId;
+  body: string;
+  createdAt: string;
+};
+
 export type KuolieTrial = {
   id: TrialId;
   applicationId: ApplicationId;
@@ -84,6 +98,8 @@ export type KuolieTrial = {
   status: "active" | "expired" | "converted";
   startedAt: string;
   endsAt: string;
+  /** 皮下试聊记录。不进对戏房。 */
+  lines?: TrialLine[];
 };
 
 export type Friendship = {
@@ -111,6 +127,7 @@ export type YuexiApplication = {
   postId: PostId;
   fromWriterId: WriterId;
   fromSkinId: SkinId;
+  reason: string;
   status: "pending" | "trying" | "formal" | "declined";
   createdAt: string;
 };

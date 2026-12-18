@@ -3,11 +3,16 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import { KernelContext, kernel } from "@kernel/context";
 import { seedIfNeeded } from "@kernel/seed";
+import { registerXifangListeners } from "@apps/xifang/register";
+import { registerYuexiListeners } from "@apps/yuexi/register";
 import { registerServiceWorker } from "./pwa/register";
 import { router } from "./router";
 import "./styles.css";
+import "./ui/paper.css";
 
 registerServiceWorker();
+registerXifangListeners(kernel.bus);
+registerYuexiListeners(kernel.bus);
 
 async function boot() {
   await seedIfNeeded();

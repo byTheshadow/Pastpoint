@@ -1,24 +1,54 @@
+import { useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { APP_LABELS, type AppId } from "@kernel/apps";
+import type { AppId } from "@kernel/apps";
+import { GlassIcon, type GlassIconName } from "../ui/GlassIcon";
+import { PaperDefs } from "../ui/PaperDefs";
+
+const BACK_ICON: Partial<Record<AppId, GlassIconName>> = {
+  kuolie: "mail",
+  yuexi: "play",
+  xifang: "chat",
+  messages: "bell",
+  me: "user",
+  worldbook: "file",
+  xilu: "file",
+  settings: "half",
+};
 
 export function AppShell() {
   const location = useLocation();
   const isHome = location.pathname === "/";
 
+  useEffect(() => {
+    if (isHome) return;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const previous = meta?.getAttribute("content");
+    meta?.setAttribute("content", "#f5f7fa");
+    return () => {
+      if (previous) meta?.setAttribute("content", previous);
+    };
+  }, [isHome]);
+
   if (isHome) {
     return <Outlet />;
   }
 
-  const id = location.pathname.slice(1) as AppId;
+  const id = location.pathname.split("/").filter(Boolean)[0] as AppId;
+  const icon = BACK_ICON[id];
 
   return (
-    <div className="app-frame">
-      <header className="app-chrome">
-        <Link className="back-river" to="/">
-          回河面
-        </Link>
-        <span className="app-chrome-title">{APP_LABELS[id] ?? ""}</span>
-      </header>
+    <div className="app-frame" data-theme="paper">
+      <PaperDefs />
+      <Link className="quiet-back" to="/" aria-label="回河面">
+        {icon ? (
+          <span className="icw quiet">
+            <GlassIcon name={icon} size={22} />
+          </span>
+        ) : (
+          <span aria-hidden="true">‹</span>
+        )}
+        <span>回河面</span>
+      </Link>
       <main className="app-body">
         <Outlet />
       </main>

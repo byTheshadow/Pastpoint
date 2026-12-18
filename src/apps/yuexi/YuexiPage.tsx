@@ -1,30 +1,204 @@
+import { useState, type CSSProperties } from "react";
+import { useNavigate } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
 import { useStoreList } from "@apps/_shared/useStore";
-import type { YuexiApplication, YuexiPost } from "@kernel/models";
-import { Link } from "react-router-dom";
+import { xifangData } from "@apps/xifang/data";
+import { kernel } from "@kernel/context";
+import { createId } from "@kernel/ids";
+import type { ApplicationId } from "@kernel/ids";
+import type { Skin, YuexiApplication, YuexiPost } from "@kernel/models";
+import { SEED_IDS } from "@kernel/seed";
+import { Berry } from "../../ui/Berry";
+import { CardActions } from "../../ui/CardActions";
+import { trackGlassLight } from "../../ui/GlassIcon";
+import { Modal, type ModalSpec } from "../../ui/Modal";
+import { PaperHeader } from "../../ui/PaperHeader";
+import { yuexiData } from "./data";
+
+const TILT = [-3, 2.5, -2, 3, -3, 2];
 
 export function YuexiPage() {
+  const navigate = useNavigate();
   const posts = useStoreList<YuexiPost>("yuexi_posts");
   const apps = useStoreList<YuexiApplication>("yuexi_applications");
+  const skins = useStoreList<Skin>("kernel_skins");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [modal, setModal] = useState<ModalSpec | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const ordered = [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+  async function apply(post: YuexiPost, reasonText: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const existing = apps.rows.find(
+        (row) => row.postId === post.id && row.fromWriterId === SEED_IDS.humanWriter,
+      );
+      if (existing?.status === "trying" || existing?.status === "formal") {
+        const rooms = await xifangData.listRooms();
+        const room = rooms.find((row) => row.fromPostId === post.id);
+        if (room) {
+          navigate(`/xifang/${room.id}`);
+          return;
+        }
+      }
+      const application: YuexiApplication = {
+        id: existing?.id ?? createId<ApplicationId>("yap"),
+        postId: post.id,
+        fromWriterId: SEED_IDS.humanWriter,
+        fromSkinId: SEED_IDS.humanSkin,
+        reason: reasonText.trim(),
+        status: "trying",
+        createdAt: existing?.createdAt ?? new Date().toISOString(),
+      };
+      await yuexiData.putApplication(application);
+      await yuexiData.putPost({ ...post, filled: true });
+      kernel.bus.publish({
+        type: "yuexi.application.accepted",
+        source: "yuexi",
+        payload: {
+          applicationId: application.id,
+          postId: post.id,
+          userSkinId: SEED_IDS.humanSkin,
+          partnerSkinId: post.skinId,
+          relation: post.relationWanted,
+        },
+      });
+      apps.reload();
+      posts.reload();
+      await waitForRoom(post.id);
+      const rooms = await xifangData.listRooms();
+      const room = rooms.find((row) => row.fromPostId === post.id);
+      if (!room) throw new Error("试戏房还没打开。再试一次。");
+      navigate(`/xifang/${room.id}`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setError(message);
+      throw new Error(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onReply(post: YuexiPost) {
+    const existing = apps.rows.find(
+      (row) => row.postId === post.id && row.fromWriterId === SEED_IDS.humanWriter,
+    );
+    if (existing?.status === "trying" || existing?.status === "formal") {
+      void apply(post, existing.reason).catch(() => undefined);
+      return;
+    }
+    const skin = skins.rows.find((row) => row.id === post.skinId);
+    setModal({
+      icon: "play",
+      title: "应戏",
+      summary: `${post.title} · ${skin?.name ?? "皮"}。留一句话，不会自动成为好友。`,
+      placeholder: "你想怎么接这一出戏…",
+      confirmLabel: "递出",
+      cancelLabel: "取消",
+      onConfirm: (reason) => apply(post, reason),
+    });
+  }
+
+  function onSkin(post: YuexiPost) {
+    const skin = skins.rows.find((row) => row.id === post.skinId);
+    setModal({
+      icon: "play",
+      title: skin?.name ?? "皮",
+      summary: `${skin?.summary ?? post.premise}　口吻 ${skin?.voice ?? "—"}。想要的关系：${post.relationWanted}。${post.premise}`,
+      confirmLabel: "知道了",
+      cancelLabel: null,
+      onConfirm: () => undefined,
+    });
+  }
 
   return (
     <AppPane appId="yuexi">
-      <p className="lede">用皮找 1v1 戏搭子。先试戏，双方愿意再开正式的一场。不是皮下好友窗。</p>
-      {posts.rows.map((post) => (
-        <article key={post.id} className="card">
-          <h3>{post.title}</h3>
-          <p>{post.premise}</p>
-          <p className="muted">
-            关系：{post.relationWanted} · {post.style} · 席位 {post.slots}（1v1）
-            {post.filled ? " · 已满" : ""}
-          </p>
-          <Link to="/xifang">去对戏（先试戏）</Link>
-        </article>
-      ))}
-      <h2>应戏申请</h2>
-      <p className="muted">{apps.rows.length} 条</p>
+      <PaperHeader
+        title="约戏"
+        rotate={20}
+        lede="一张帖子就是一出戏的开头。应戏只是递出一句话，不会自动成为好友。守灯人接下之后，试戏开在对戏里。"
+      />
+      {error ? <p className="warn">{error}</p> : null}
+      <div className="mason">
+        {ordered.map((post, index) => {
+          const skin = skins.rows.find((row) => row.id === post.skinId);
+          const joined = apps.rows.some(
+            (row) =>
+              row.postId === post.id &&
+              row.fromWriterId === SEED_IDS.humanWriter &&
+              (row.status === "trying" || row.status === "formal"),
+          );
+          return (
+            <article
+              key={post.id}
+              className={`card gl f-r${selected === post.id ? " sel" : ""}`}
+              style={
+                {
+                  "--r": `${TILT[index % TILT.length]}deg`,
+                  "--t": "0deg",
+                  animationDelay: `${index * 60}ms`,
+                } as CSSProperties
+              }
+              tabIndex={0}
+              onPointerMove={trackGlassLight}
+              onClick={() => setSelected((cur) => (cur === post.id ? null : post.id))}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setSelected((cur) => (cur === post.id ? null : post.id));
+                }
+              }}
+            >
+              <div className="clip">
+                {index % 2 === 0 ? <Berry size={130} rotate={index * 40} /> : null}
+              </div>
+              <h3>{post.title}</h3>
+              <div className="rel">{post.relationWanted}</div>
+              <p className="skin">
+                {skin?.name ?? "皮"} · {skin?.voice ?? post.style}
+                {post.filled || joined ? " · 已有人应" : ""}
+              </p>
+              <p className="bio">{post.premise}</p>
+              <div className="act-pad" />
+              <CardActions
+                primary={{ label: joined ? "进入这一场" : "应戏", onClick: () => onReply(post) }}
+                secondary={{ label: "看皮页", onClick: () => onSkin(post) }}
+              />
+            </article>
+          );
+        })}
+      </div>
+      {apps.rows.length > 0 ? (
+        <div className="quiet-actions">
+          {apps.rows.map((row) => (
+            <span key={row.id} className="pill">
+              {row.status === "trying" ? "试戏中" : row.status === "formal" ? "正式场" : row.status} · {row.reason}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {modal ? <Modal spec={modal} busy={busy} onClose={() => setModal(null)} /> : null}
     </AppPane>
   );
+}
+
+function waitForRoom(postId: string) {
+  return new Promise<void>((resolve) => {
+    const started = Date.now();
+    const tick = async () => {
+      const rooms = await xifangData.listRooms();
+      if (rooms.some((row) => row.fromPostId === postId) || Date.now() - started > 2000) {
+        resolve();
+        return;
+      }
+      window.setTimeout(() => void tick(), 50);
+    };
+    void tick();
+  });
 }
 
 export default YuexiPage;

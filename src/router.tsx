@@ -40,6 +40,7 @@ export const router = createHashRouter([
       { path: "kuolie", element: sandbox("kuolie", KuoliePage) },
       { path: "yuexi", element: sandbox("yuexi", YuexiPage) },
       { path: "xifang", element: sandbox("xifang", XifangPage) },
+      { path: "xifang/:roomId", element: sandbox("xifang", XifangPage) },
       { path: "xilu", element: sandbox("xilu", XiluPage) },
       { path: "messages", element: sandbox("messages", MessagesPage) },
       { path: "me", element: sandbox("me", MePage) },

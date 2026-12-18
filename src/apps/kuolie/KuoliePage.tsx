@@ -1,37 +1,629 @@
+import { useEffect, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
 import { useStoreList } from "@apps/_shared/useStore";
-import type { Friendship, KuoliePost, KuolieTrial } from "@kernel/models";
+import { createId } from "@kernel/ids";
+import type { ApplicationId } from "@kernel/ids";
+import type {
+  Friendship,
+  IntroFace,
+  KuolieApplication,
+  KuoliePost,
+  KuolieTrial,
+  TrialLine,
+  TrialStatus,
+  Writer,
+} from "@kernel/models";
+import { SEED_IDS } from "@kernel/seed";
+import { Berry } from "../../ui/Berry";
+import { CardActions } from "../../ui/CardActions";
+import { GlassIcon } from "../../ui/GlassIcon";
+import { Modal, PaperToast, type ModalSpec } from "../../ui/Modal";
+import { PaperHeader } from "../../ui/PaperHeader";
+import { Sheet } from "../../ui/Sheet";
+import { kuolieData } from "./data";
+import {
+  acceptApplication,
+  autoAcceptIfSimulated,
+  convertToFriend,
+  expireDueTrials,
+  isTrialWritable,
+} from "./flow";
+
+const TILT = [-1.4, 1.2, -0.6, 1, -1.1, 0.8, -0.9, 1.3];
+const FACE_CLASS: Record<IntroFace, string> = {
+  berry: "f-berry",
+  letter: "f-letter",
+  chip: "f-c",
+  bubble: "f-bub",
+  ticket: "f-tk",
+  quote: "f-q",
+};
+const GROUPS: TrialStatus[] = ["pending", "active", "converted", "declined", "expired"];
+const GROUP_LABEL: Record<TrialStatus, string> = {
+  pending: "待回应",
+  active: "已接受试聊",
+  converted: "已成为好友",
+  declined: "已拒绝",
+  expired: "已过期",
+};
 
 export function KuoliePage() {
   const posts = useStoreList<KuoliePost>("kuolie_posts");
+  const applications = useStoreList<KuolieApplication>("kuolie_applications");
   const trials = useStoreList<KuolieTrial>("kuolie_trials");
   const friends = useStoreList<Friendship>("kuolie_friendships");
+  const writers = useStoreList<Writer>("kernel_writers");
+  const [params, setParams] = useSearchParams();
+  const ties = params.get("pane") === "ties";
+  const [selected, setSelected] = useState<string | null>(null);
+  const [modal, setModal] = useState<ModalSpec | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [openTrialId, setOpenTrialId] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+
+  const ordered = [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const writerOf = (id: string) => writers.rows.find((row) => row.id === id);
+  const nameOf = (id: string) => writerOf(id)?.cn ?? "写作者";
+  const openTrial = trials.rows.find((row) => row.id === openTrialId) ?? null;
+  const trialOpen = openTrial ? isTrialWritable(openTrial) : false;
+
+  useEffect(() => {
+    void expireDueTrials().then((changed) => {
+      if (!changed) return;
+      applications.reload();
+      trials.reload();
+    });
+    // 只在进扩列时扫一次到期。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 1900);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  useEffect(() => {
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape" || modal) return;
+      setOpenTrialId(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal]);
+
+  function ping(text: string) {
+    setToast(text);
+  }
+
+  async function submitApplication(post: KuoliePost, reason: string) {
+    const existing = await kuolieData.listApplications();
+    const dup = existing.find(
+      (row) =>
+        row.fromWriterId === SEED_IDS.humanWriter &&
+        row.toWriterId === post.writerId &&
+        (row.status === "pending" || row.status === "active"),
+    );
+    if (dup) {
+      ping("已经投过这一位了，去往来看看");
+      return;
+    }
+    const application: KuolieApplication = {
+      id: createId<ApplicationId>("kap"),
+      fromWriterId: SEED_IDS.humanWriter,
+      toWriterId: post.writerId,
+      postId: post.id,
+      reason,
+      status: "pending",
+      createdAt: new Date().toISOString(),
+    };
+    await kuolieData.putApplication(application);
+    const accepted = await autoAcceptIfSimulated(application, writers.rows);
+    applications.reload();
+    trials.reload();
+    ping(accepted ? "申请已投出，对方已接受试聊" : "申请已投出，可在往来里查看");
+  }
+
+  function openApply(post: KuoliePost) {
+    const card = present(post, writerOf(post.writerId));
+    setModal({
+      icon: "mail",
+      title: "投递申请",
+      summary: `写给 ${card.cn} 的一句话。对方接受后才会开始试聊。`,
+      placeholder: "说说你想和 TA 写什么…",
+      confirmLabel: "投出",
+      cancelLabel: "取消",
+      onConfirm: async (reason) => {
+        setBusy(true);
+        try {
+          await submitApplication(post, reason);
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  }
+
+  function openProfile(post: KuoliePost) {
+    const writer = writerOf(post.writerId);
+    const card = present(post, writer);
+    const summary = [
+      writer?.bio ?? card.blurb,
+      writer ? `文风 ${writer.style}` : "",
+      writer?.onlineHint ? `在线 ${writer.onlineHint}` : "",
+      `想扩 ${post.want}`,
+      card.tags.join(" / "),
+    ]
+      .filter(Boolean)
+      .join("　");
+    setModal({
+      icon: "mail",
+      title: card.cn,
+      summary,
+      confirmLabel: "知道了",
+      cancelLabel: null,
+      onConfirm: () => undefined,
+    });
+  }
+
+  async function accept(row: KuolieApplication) {
+    setBusy(true);
+    try {
+      await acceptApplication(row);
+      applications.reload();
+      trials.reload();
+      ping("已接受，试聊已打开");
+    } catch (err) {
+      ping(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function decline(row: KuolieApplication) {
+    try {
+      await kuolieData.putApplication({ ...row, status: "declined" });
+      applications.reload();
+      ping("已婉拒");
+    } catch (err) {
+      ping(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function becomeFriends(trial: KuolieTrial) {
+    setBusy(true);
+    try {
+      await convertToFriend(trial);
+      applications.reload();
+      trials.reload();
+      friends.reload();
+      ping("已成为好友。好友不等于戏里的关系。");
+    } catch (err) {
+      ping(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendTrial(event: FormEvent) {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!openTrial || !text || busy) return;
+    if (!isTrialWritable(openTrial)) {
+      ping("试聊已关窗，只能看旧内容。");
+      return;
+    }
+    setBusy(true);
+    const line: TrialLine = {
+      id: createId("tln"),
+      writerId: SEED_IDS.humanWriter,
+      body: text,
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      await kuolieData.putTrial({
+        ...openTrial,
+        lines: [...(openTrial.lines ?? []), line],
+      });
+      setDraft("");
+      trials.reload();
+    } catch (err) {
+      ping(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const problem = posts.error || applications.error || trials.error || writers.error;
+  const outgoing = applications.rows.filter((row) => row.fromWriterId === SEED_IDS.humanWriter);
+  const incoming = applications.rows.filter((row) => row.toWriterId === SEED_IDS.humanWriter);
 
   return (
     <AppPane appId="kuolie">
-      <p className="lede">认识皮下写作者。申请先开三天试聊，双方愿意才成为好友。不自动变成对戏。</p>
-      <h2>自介</h2>
-      {posts.rows.map((post) => (
-        <article key={post.id} className="card">
-          <pre>{post.body}</pre>
-        </article>
-      ))}
-      <h2>试聊</h2>
-      {trials.rows.length === 0 ? (
-        <p className="muted">还没有试聊窗。流程会在下一步接上。</p>
+      <PaperHeader
+        title="扩列"
+        rotate={-8}
+        lede={
+          ties
+            ? "申请在这里往来。对方接受之后，才会打开试聊。试聊不是好友，也不是一场戏。"
+            : "每个人都留了一小段话。点一张卡，决定投递申请，还是先看看主页。"
+        }
+        tool={
+          <button
+            type="button"
+            className="paper-entry"
+            onClick={() => setParams(ties ? {} : { pane: "ties" }, { replace: true })}
+          >
+            {ties ? "自介" : "往来"}
+          </button>
+        }
+      />
+      {problem ? <p className="warn">{problem}</p> : null}
+      {ties ? (
+        <div className="cols">
+          <TieColumn
+            title="我投出的"
+            empty="还没有投出。去自介里点一张卡。"
+            rows={outgoing}
+            nameOf={(row) => nameOf(row.toWriterId)}
+            trials={trials.rows}
+            busy={busy}
+            onOpenTrial={setOpenTrialId}
+            onConvert={(trial) => void becomeFriends(trial)}
+          />
+          <TieColumn
+            title="别人投来的"
+            empty="还没有人投来。"
+            rows={incoming}
+            nameOf={(row) => nameOf(row.fromWriterId)}
+            trials={trials.rows}
+            busy={busy}
+            onOpenTrial={setOpenTrialId}
+            onConvert={(trial) => void becomeFriends(trial)}
+            onAccept={(row) => void accept(row)}
+            onDecline={(row) => void decline(row)}
+          />
+        </div>
       ) : (
-        <ul>
-          {trials.rows.map((t) => (
-            <li key={t.id}>
-              {t.status} · 至 {t.endsAt}
-            </li>
+        <div className="mason">
+          {ordered.map((post, index) => (
+            <IntroCard
+              key={post.id}
+              post={post}
+              writer={writerOf(post.writerId)}
+              index={index}
+              selected={selected === post.id}
+              onToggle={() => setSelected((cur) => (cur === post.id ? null : post.id))}
+              onApply={() => openApply(post)}
+              onView={() => openProfile(post)}
+            />
           ))}
-        </ul>
+        </div>
       )}
-      <h2>好友</h2>
-      <p className="muted">{friends.rows.length} 对</p>
+      {ties ? (
+        <p className="empty">
+          {friends.rows.length > 0
+            ? `好友 ${friends.rows.length} 对。好友不等于戏里的关系。`
+            : "还没有成为好友。试聊三天，双方愿意才算。"}
+        </p>
+      ) : null}
+      <Sheet open={Boolean(openTrial)}>
+        {openTrial ? (
+          <>
+            <button type="button" className="quiet-back" onClick={() => setOpenTrialId(null)}>
+              <span className="icw quiet">
+                <GlassIcon name="chat" size={22} />
+              </span>
+              <span>关闭</span>
+            </button>
+            <div className="chat">
+              <div className="ttl">
+                <h2>试聊 · {nameOf(otherWriter(openTrial))}</h2>
+                <p>
+                  {openTrial.status === "converted"
+                    ? "已经是好友。好友不等于戏里的关系。"
+                    : trialOpen
+                      ? "这是试聊，对方不会因此成为好友。试聊不调用对戏模型。"
+                      : "试聊已关窗。旧内容还可以看，不能再发。"}
+                </p>
+                {trialOpen ? (
+                  <button
+                    type="button"
+                    className="pill pri"
+                    disabled={busy}
+                    onClick={() => void becomeFriends(openTrial)}
+                  >
+                    成为好友
+                  </button>
+                ) : null}
+              </div>
+              <div>
+                {(openTrial.lines ?? []).length === 0 ? (
+                  <p className="empty">试聊已打开。先写一句。</p>
+                ) : (
+                  (openTrial.lines ?? []).map((line) => (
+                    <div
+                      key={line.id}
+                      className={line.writerId === SEED_IDS.humanWriter ? "m me" : "m"}
+                    >
+                      <div className="bubble">{line.body}</div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+            {trialOpen ? (
+              <form className="compose" onSubmit={(event) => void sendTrial(event)}>
+                <input
+                  value={draft}
+                  maxLength={500}
+                  placeholder="写一句，对方暂时不会自动回"
+                  aria-label="试聊"
+                  onChange={(event) => setDraft(event.target.value)}
+                />
+                <button className="pill pri" type="submit" disabled={busy || !draft.trim()}>
+                  发送
+                </button>
+              </form>
+            ) : (
+              <p className="empty">不能再发了。</p>
+            )}
+          </>
+        ) : null}
+      </Sheet>
+      {modal ? <Modal spec={modal} busy={busy} onClose={() => setModal(null)} /> : null}
+      <PaperToast text={toast} />
     </AppPane>
   );
+}
+
+function otherWriter(trial: KuolieTrial) {
+  return trial.writerA === SEED_IDS.humanWriter ? trial.writerB : trial.writerA;
+}
+
+function present(post: KuoliePost, writer?: Writer) {
+  const cn = post.cn || writer?.cn || "写作者";
+  const blurb = post.blurb || (post.body.includes("【") ? writer?.bio || post.body : post.body);
+  const tags = post.tags?.length
+    ? post.tags
+    : writer?.boundaries?.length
+      ? writer.boundaries
+      : [post.want];
+  const face: IntroFace = post.face ?? "chip";
+  return { cn, blurb, tags, face };
+}
+
+function IntroCard({
+  post,
+  writer,
+  index,
+  selected,
+  onToggle,
+  onApply,
+  onView,
+}: {
+  post: KuoliePost;
+  writer?: Writer;
+  index: number;
+  selected: boolean;
+  onToggle: () => void;
+  onApply: () => void;
+  onView: () => void;
+}) {
+  const card = present(post, writer);
+  const actions = (
+    <CardActions
+      primary={{ label: "投递申请", onClick: onApply }}
+      secondary={{ label: "看主页", onClick: onView }}
+    />
+  );
+  const style = {
+    "--t": `${TILT[index % TILT.length]}deg`,
+    animationDelay: `${index * 70}ms`,
+  } as CSSProperties;
+
+  function onKey(event: KeyboardEvent<HTMLElement>) {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onToggle();
+    }
+  }
+
+  const shell = {
+    className: `card ${FACE_CLASS[card.face]}${selected ? " sel" : ""}`,
+    style,
+    tabIndex: 0,
+    "aria-expanded": selected,
+    onClick: onToggle,
+    onKeyDown: onKey,
+  };
+
+  if (card.face === "berry") {
+    return (
+      <article {...shell}>
+        <div className="bw">
+          <Berry size={190} rotate={index * 47} />
+          {card.tags.slice(0, 3).map((tag, tagIndex) => (
+            <span key={tag} className={`oc o${tagIndex}`} style={{ transitionDelay: `${tagIndex * 70}ms` }}>
+              {tag}
+            </span>
+          ))}
+        </div>
+        <h3>{card.cn}</h3>
+        <p className="bio">{card.blurb}</p>
+        <div className="act-pad" />
+        {actions}
+      </article>
+    );
+  }
+
+  if (card.face === "letter") {
+    return (
+      <article {...shell}>
+        <div className="lt">{card.blurb}</div>
+        <div className="gl env">
+          <h3>{card.cn}</h3>
+          <p className="bio">{card.tags.join(" · ")}</p>
+        </div>
+        {actions}
+      </article>
+    );
+  }
+
+  if (card.face === "bubble") {
+    return (
+      <article {...shell}>
+        <div className="bub">
+          <span className="line">{card.blurb}</span>
+          {actions}
+        </div>
+        <div className="who">
+          <i className="av" />
+          <div>
+            <h3>{card.cn}</h3>
+            <p className="bio">{card.tags.join(" · ")}</p>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  if (card.face === "ticket") {
+    return (
+      <article {...shell}>
+        <div className="tp">
+          <h3>{card.cn}</h3>
+          <p className="bio">{card.blurb}</p>
+        </div>
+        <div className="sb">
+          {card.tags.map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
+        </div>
+        {actions}
+      </article>
+    );
+  }
+
+  if (card.face === "quote") {
+    return (
+      <article {...shell}>
+        <p className="bio">
+          <QuoteText text={card.blurb} />
+        </p>
+        <h3>{card.cn}</h3>
+        <div className="act-pad" />
+        {actions}
+      </article>
+    );
+  }
+
+  return (
+    <article {...shell}>
+      <i className="av" />
+      <div className="copy">
+        <h3>{card.cn}</h3>
+        <p className="bio">{card.blurb}</p>
+      </div>
+      {actions}
+    </article>
+  );
+}
+
+function QuoteText({ text }: { text: string }) {
+  const key = "他们下一句会怎么说";
+  const at = text.indexOf(key);
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark>{key}</mark>
+      {text.slice(at + key.length)}
+    </>
+  );
+}
+
+function TieColumn({
+  title,
+  empty,
+  rows,
+  nameOf,
+  trials,
+  busy,
+  onOpenTrial,
+  onConvert,
+  onAccept,
+  onDecline,
+}: {
+  title: string;
+  empty: string;
+  rows: KuolieApplication[];
+  nameOf: (row: KuolieApplication) => string;
+  trials: KuolieTrial[];
+  busy: boolean;
+  onOpenTrial: (id: string) => void;
+  onConvert: (trial: KuolieTrial) => void;
+  onAccept?: (row: KuolieApplication) => void;
+  onDecline?: (row: KuolieApplication) => void;
+}) {
+  return (
+    <div>
+      <h3>{title}</h3>
+      {rows.length === 0 ? <p className="empty">{empty}</p> : null}
+      {GROUPS.map((status) => {
+        const group = rows.filter((row) => row.status === status);
+        if (group.length === 0) return null;
+        return (
+          <div key={status}>
+            <div className="lab">{GROUP_LABEL[status]}</div>
+            {group.map((row) => {
+              const trial = trials.find((item) => item.applicationId === row.id);
+              const writable = trial ? isTrialWritable(trial) : false;
+              return (
+                <article key={row.id} className="tie-row">
+                  <b>{nameOf(row)}</b>
+                  <p className="bio">{row.reason}</p>
+                  {trial && writable ? <p className="bio">试聊至 {dayLabel(trial.endsAt)}</p> : null}
+                  {trial?.status === "expired" ? <p className="bio">试聊已关窗</p> : null}
+                  <div className="r">
+                    {status === "pending" && onAccept && onDecline ? (
+                      <>
+                        <button type="button" className="pill pri" disabled={busy} onClick={() => onAccept(row)}>
+                          接受试聊
+                        </button>
+                        <button type="button" className="pill" disabled={busy} onClick={() => onDecline(row)}>
+                          婉拒
+                        </button>
+                      </>
+                    ) : null}
+                    {trial ? (
+                      <button type="button" className="pill pri" onClick={() => onOpenTrial(trial.id)}>
+                        {writable ? "进入试聊" : "看旧内容"}
+                      </button>
+                    ) : null}
+                    {trial && writable ? (
+                      <button type="button" className="pill" disabled={busy} onClick={() => onConvert(trial)}>
+                        成为好友
+                      </button>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function dayLabel(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return `${date.getMonth() + 1}月${date.getDate()}日`;
 }
 
 export default KuoliePage;

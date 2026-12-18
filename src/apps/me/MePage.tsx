@@ -1,6 +1,7 @@
 import { AppPane } from "@apps/_shared/AppPane";
 import { useStoreList } from "@apps/_shared/useStore";
 import type { Skin, Writer } from "@kernel/models";
+import { PaperHeader } from "../../ui/PaperHeader";
 
 export function MePage() {
   const writers = useStoreList<Writer>("kernel_writers");
@@ -10,7 +11,7 @@ export function MePage() {
 
   return (
     <AppPane appId="me">
-      <p className="lede">写作者主页读 kernel 身份仓（只读）。装饰数据以后单独开仓。</p>
+      <PaperHeader title="我的" rotate={12} lede="写作者主页读 kernel 身份仓（只读）。装饰数据以后单独开仓。" />
       {me ? (
         <>
           <h2>{me.cn}</h2>

@@ -2,10 +2,13 @@ node_modules
 dist
 .DS_Store
 *.local
+tsconfig.tsbuildinfo
 
 # 仅本地看的计划和调研，不进仓库
 语擦 App 产品计划书｜《下一班车》（暂名）.md
 语擦圈文化与社交调研.md
 本轮工作与下步计划.md
+本轮工作留痕｜2026-12-18.md
 视觉参考/
 icon/
+skills&其他参考/

@@ -5,6 +5,8 @@ export function useStoreList<T>(store: StoreName) {
   const [rows, setRows] = useState<T[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  const [tick, setTick] = useState(0);
+
   useEffect(() => {
     let alive = true;
     db.getAll<T>(store)
@@ -17,7 +19,7 @@ export function useStoreList<T>(store: StoreName) {
     return () => {
       alive = false;
     };
-  }, [store]);
+  }, [store, tick]);
 
-  return { rows, error };
+  return { rows, error, reload: () => setTick((n) => n + 1) };
 }

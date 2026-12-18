@@ -4,6 +4,7 @@ import type { PlayRoom, RoomMessage, RoomSave } from "@kernel/models";
 const APP = "xifang" as const;
 
 export const xifangData = {
+  getRoom: (id: string) => db.get<PlayRoom>("xifang_rooms", id),
   listRooms: () => db.getAll<PlayRoom>("xifang_rooms"),
   listMessages: () => db.getAll<RoomMessage>("xifang_messages"),
   listSaves: () => db.getAll<RoomSave>("xifang_saves"),
