@@ -8,14 +8,10 @@ import { createId } from "@kernel/ids";
 import type { ApplicationId } from "@kernel/ids";
 import type { Skin, YuexiApplication, YuexiPost } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
-import { Berry } from "../../ui/Berry";
 import { CardActions } from "../../ui/CardActions";
-import { trackGlassLight } from "../../ui/GlassIcon";
 import { Modal, type ModalSpec } from "../../ui/Modal";
 import { PaperHeader } from "../../ui/PaperHeader";
 import { yuexiData } from "./data";
-
-const TILT = [-3, 2.5, -2, 3, -3, 2];
 
 export function YuexiPage() {
   const navigate = useNavigate();
@@ -122,7 +118,7 @@ export function YuexiPage() {
         lede="一张帖子就是一出戏的开头。应戏只是递出一句话，不会自动成为好友。守灯人接下之后，试戏开在对戏里。"
       />
       {error ? <p className="warn">{error}</p> : null}
-      <div className="mason">
+      <div className="cast-rail">
         {ordered.map((post, index) => {
           const skin = skins.rows.find((row) => row.id === post.skinId);
           const joined = apps.rows.some(
@@ -134,16 +130,9 @@ export function YuexiPage() {
           return (
             <article
               key={post.id}
-              className={`card gl f-r${selected === post.id ? " sel" : ""}`}
-              style={
-                {
-                  "--r": `${TILT[index % TILT.length]}deg`,
-                  "--t": "0deg",
-                  animationDelay: `${index * 60}ms`,
-                } as CSSProperties
-              }
+              className={`card gl play-card${selected === post.id ? " sel" : ""}`}
+              style={{ animationDelay: `${index * 90}ms` } as CSSProperties}
               tabIndex={0}
-              onPointerMove={trackGlassLight}
               onClick={() => setSelected((cur) => (cur === post.id ? null : post.id))}
               onKeyDown={(event) => {
                 if (event.target !== event.currentTarget) return;
@@ -153,9 +142,7 @@ export function YuexiPage() {
                 }
               }}
             >
-              <div className="clip">
-                {index % 2 === 0 ? <Berry size={130} rotate={index * 40} /> : null}
-              </div>
+              <span className="cast-mark" aria-hidden="true" />
               <h3>{post.title}</h3>
               <div className="rel">{post.relationWanted}</div>
               <p className="skin">

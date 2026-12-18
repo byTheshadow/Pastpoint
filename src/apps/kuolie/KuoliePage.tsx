@@ -1,12 +1,18 @@
-import { useEffect, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
 import { useStoreList } from "@apps/_shared/useStore";
 import { createId } from "@kernel/ids";
-import type { ApplicationId } from "@kernel/ids";
+import type { ApplicationId, PostId } from "@kernel/ids";
 import type {
   Friendship,
-  IntroFace,
   KuolieApplication,
   KuoliePost,
   KuolieTrial,
@@ -15,13 +21,14 @@ import type {
   Writer,
 } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
-import { Berry } from "../../ui/Berry";
 import { CardActions } from "../../ui/CardActions";
 import { GlassIcon } from "../../ui/GlassIcon";
 import { Modal, PaperToast, type ModalSpec } from "../../ui/Modal";
 import { PaperHeader } from "../../ui/PaperHeader";
+import { Planet } from "../../ui/Planet";
 import { Sheet } from "../../ui/Sheet";
 import { kuolieData } from "./data";
+import { FACE_IDS, FACE_REGISTRY, resolveFace, type FaceLayout } from "./faces";
 import {
   acceptApplication,
   autoAcceptIfSimulated,
@@ -31,14 +38,6 @@ import {
 } from "./flow";
 
 const TILT = [-1.4, 1.2, -0.6, 1, -1.1, 0.8, -0.9, 1.3];
-const FACE_CLASS: Record<IntroFace, string> = {
-  berry: "f-berry",
-  letter: "f-letter",
-  chip: "f-c",
-  bubble: "f-bub",
-  ticket: "f-tk",
-  quote: "f-q",
-};
 const GROUPS: TrialStatus[] = ["pending", "active", "converted", "declined", "expired"];
 const GROUP_LABEL: Record<TrialStatus, string> = {
   pending: "待回应",
@@ -62,6 +61,7 @@ export function KuoliePage() {
   const [toast, setToast] = useState<string | null>(null);
   const [openTrialId, setOpenTrialId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [composeOpen, setComposeOpen] = useState(false);
 
   const ordered = [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const writerOf = (id: string) => writers.rows.find((row) => row.id === id);
@@ -251,13 +251,25 @@ export function KuoliePage() {
             : "每个人都留了一小段话。点一张卡，决定投递申请，还是先看看主页。"
         }
         tool={
-          <button
-            type="button"
-            className="paper-entry"
-            onClick={() => setParams(ties ? {} : { pane: "ties" }, { replace: true })}
-          >
-            {ties ? "自介" : "往来"}
-          </button>
+          <div className="paper-tools">
+            {ties ? null : (
+              <button
+                type="button"
+                className="paper-entry plus"
+                aria-label="发一条自介"
+                onClick={() => setComposeOpen(true)}
+              >
+                +
+              </button>
+            )}
+            <button
+              type="button"
+              className="paper-entry"
+              onClick={() => setParams(ties ? {} : { pane: "ties" }, { replace: true })}
+            >
+              {ties ? "自介" : "往来"}
+            </button>
+          </div>
         }
       />
       {problem ? <p className="warn">{problem}</p> : null}
@@ -374,6 +386,24 @@ export function KuoliePage() {
         ) : null}
       </Sheet>
       {modal ? <Modal spec={modal} busy={busy} onClose={() => setModal(null)} /> : null}
+      {composeOpen ? (
+        <ComposeIntro
+          writer={writerOf(SEED_IDS.humanWriter)}
+          busy={busy}
+          onClose={() => setComposeOpen(false)}
+          onSave={async (draftPost) => {
+            setBusy(true);
+            try {
+              await kuolieData.putPost(draftPost);
+              posts.reload();
+              setComposeOpen(false);
+              ping("已写进扩列");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      ) : null}
       <PaperToast text={toast} />
     </AppPane>
   );
@@ -391,7 +421,7 @@ function present(post: KuoliePost, writer?: Writer) {
     : writer?.boundaries?.length
       ? writer.boundaries
       : [post.want];
-  const face: IntroFace = post.face ?? "chip";
+  const face = resolveFace(post.face);
   return { cn, blurb, tags, face };
 }
 
@@ -433,7 +463,7 @@ function IntroCard({
   }
 
   const shell = {
-    className: `card ${FACE_CLASS[card.face]}${selected ? " sel" : ""}`,
+    className: `card ${card.face.className}${selected ? " sel" : ""}`,
     style,
     tabIndex: 0,
     "aria-expanded": selected,
@@ -441,11 +471,29 @@ function IntroCard({
     onKeyDown: onKey,
   };
 
-  if (card.face === "berry") {
+  return (
+    <article {...shell}>
+      <FaceBody layout={card.face.layout} card={card} index={index} actions={actions} />
+    </article>
+  );
+}
+
+function FaceBody({
+  layout,
+  card,
+  index,
+  actions,
+}: {
+  layout: FaceLayout;
+  card: { cn: string; blurb: string; tags: string[] };
+  index: number;
+  actions: ReactNode;
+}) {
+  if (layout === "planet") {
     return (
-      <article {...shell}>
+      <>
         <div className="bw">
-          <Berry size={190} rotate={index * 47} />
+          <Planet size={132} delay={index * 180} />
           {card.tags.slice(0, 3).map((tag, tagIndex) => (
             <span key={tag} className={`oc o${tagIndex}`} style={{ transitionDelay: `${tagIndex * 70}ms` }}>
               {tag}
@@ -456,26 +504,26 @@ function IntroCard({
         <p className="bio">{card.blurb}</p>
         <div className="act-pad" />
         {actions}
-      </article>
+      </>
     );
   }
 
-  if (card.face === "letter") {
+  if (layout === "letter") {
     return (
-      <article {...shell}>
+      <>
         <div className="lt">{card.blurb}</div>
         <div className="gl env">
           <h3>{card.cn}</h3>
           <p className="bio">{card.tags.join(" · ")}</p>
         </div>
         {actions}
-      </article>
+      </>
     );
   }
 
-  if (card.face === "bubble") {
+  if (layout === "bubble") {
     return (
-      <article {...shell}>
+      <>
         <div className="bub">
           <span className="line">{card.blurb}</span>
           {actions}
@@ -487,13 +535,13 @@ function IntroCard({
             <p className="bio">{card.tags.join(" · ")}</p>
           </div>
         </div>
-      </article>
+      </>
     );
   }
 
-  if (card.face === "ticket") {
+  if (layout === "ticket") {
     return (
-      <article {...shell}>
+      <>
         <div className="tp">
           <h3>{card.cn}</h3>
           <p className="bio">{card.blurb}</p>
@@ -504,32 +552,146 @@ function IntroCard({
           ))}
         </div>
         {actions}
-      </article>
+      </>
     );
   }
 
-  if (card.face === "quote") {
+  if (layout === "quote") {
     return (
-      <article {...shell}>
+      <>
         <p className="bio">
           <QuoteText text={card.blurb} />
         </p>
         <h3>{card.cn}</h3>
         <div className="act-pad" />
         {actions}
-      </article>
+      </>
     );
   }
 
   return (
-    <article {...shell}>
+    <>
       <i className="av" />
       <div className="copy">
         <h3>{card.cn}</h3>
         <p className="bio">{card.blurb}</p>
       </div>
       {actions}
-    </article>
+    </>
+  );
+}
+
+function ComposeIntro({
+  writer,
+  busy,
+  onClose,
+  onSave,
+}: {
+  writer?: Writer;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (post: KuoliePost) => void | Promise<void>;
+}) {
+  const [blurb, setBlurb] = useState("");
+  const [want, setWant] = useState("");
+  const [tags, setTags] = useState("");
+  const [face, setFace] = useState("chip");
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirm() {
+    if (!blurb.trim() || !want.trim()) return;
+    const tagList = tags
+      .split(/[,，、\s]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const post: KuoliePost = {
+      id: createId<PostId>("pst"),
+      writerId: SEED_IDS.humanWriter,
+      body: blurb.trim(),
+      want: want.trim(),
+      createdAt: new Date().toISOString(),
+      blurb: blurb.trim(),
+      cn: writer?.cn,
+      tags: tagList,
+      face,
+    };
+    setError(null);
+    try {
+      await onSave(post);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return (
+    <div
+      className="scrim"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !busy) onClose();
+      }}
+    >
+      <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="compose-title">
+        <div className="dlg-body">
+          <h3 id="compose-title">写一条自介</h3>
+          <p>会记在本机扩列仓里。先不经过模型。</p>
+          <div className="dlg-fields">
+            <label>
+              想说的
+              <textarea
+                placeholder="一小段自介"
+                value={blurb}
+                onChange={(event) => setBlurb(event.target.value)}
+              />
+            </label>
+            <label>
+              想扩
+              <input
+                placeholder="想找什么样的搭档"
+                value={want}
+                onChange={(event) => setWant(event.target.value)}
+              />
+            </label>
+            <label>
+              标签（可选）
+              <input
+                placeholder="用逗号或空格分开"
+                value={tags}
+                onChange={(event) => setTags(event.target.value)}
+              />
+            </label>
+            <label>
+              卡片样子
+              <span className="face-picks">
+                {FACE_IDS.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={face === id ? "pill on" : "pill"}
+                    onClick={() => setFace(id)}
+                  >
+                    {FACE_REGISTRY[id]?.label ?? id}
+                  </button>
+                ))}
+              </span>
+            </label>
+          </div>
+          {error ? <p className="dlg-error">{error}</p> : null}
+        </div>
+        <div className="r">
+          <button type="button" className="pill" disabled={busy} onClick={onClose}>
+            取消
+          </button>
+          <button
+            type="button"
+            className="pill pri"
+            disabled={busy || !blurb.trim() || !want.trim()}
+            onClick={() => void confirm()}
+          >
+            {busy ? "请稍等…" : "发出"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

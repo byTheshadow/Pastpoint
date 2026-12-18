@@ -65,21 +65,23 @@ export function Modal({
       }}
     >
       <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="paper-dlg-title">
-        <span className="icw">
-          <GlassIcon name={spec.icon} size={56} />
-        </span>
-        <h3 id="paper-dlg-title">{spec.title}</h3>
-        <p>{spec.summary}</p>
-        {spec.placeholder ? (
-          <textarea
-            ref={areaRef}
-            placeholder={spec.placeholder}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            aria-label={spec.placeholder}
-          />
-        ) : null}
-        {error ? <p className="dlg-error">{error}</p> : null}
+        <div className="dlg-body">
+          <span className="icw">
+            <GlassIcon name={spec.icon} size={56} />
+          </span>
+          <h3 id="paper-dlg-title">{spec.title}</h3>
+          <p>{spec.summary}</p>
+          {spec.placeholder ? (
+            <textarea
+              ref={areaRef}
+              placeholder={spec.placeholder}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              aria-label={spec.placeholder}
+            />
+          ) : null}
+          {error ? <p className="dlg-error">{error}</p> : null}
+        </div>
         <div className="r">
           {cancel ? (
             <button type="button" className="pill" disabled={busy} onClick={onClose}>

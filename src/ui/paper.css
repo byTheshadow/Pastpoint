@@ -12,6 +12,13 @@
   --off: rgba(47, 107, 255, 0.14);
   --sp: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease: cubic-bezier(0.76, 0, 0.24, 1);
+  --dlg-pad: 24px;
+  --dlg-radius: 32px;
+  --dlg-width: min(440px, 100%);
+  --dlg-gap: 24px;
+  --planet-size: 132px;
+  --cast-max: 34rem;
+  --cast-gap: 28px;
   min-height: 100%;
   min-height: 100dvh;
   max-width: none;
@@ -29,6 +36,10 @@
     var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
+}
+
+html:has(.app-frame) {
+  scroll-behavior: smooth;
 }
 
 .app-frame button {
@@ -169,8 +180,17 @@ button.quiet-back {
   max-width: 42ch;
 }
 
+.paper-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
 .paper-entry {
   flex: none;
+  min-height: 44px;
+  min-width: 44px;
   padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -178,6 +198,13 @@ button.quiet-back {
   color: var(--ink);
   font-size: 14px;
   font-weight: 500;
+}
+
+.paper-entry.plus {
+  padding: 8px 14px;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 300;
 }
 
 .paper-entry:hover {
@@ -381,11 +408,47 @@ button.quiet-back {
 
 .app-frame .f-berry .bw {
   position: relative;
-  width: 200px;
-  height: 200px;
+  width: 168px;
+  height: 168px;
   margin: 0 auto 4px;
   display: grid;
   place-items: center;
+}
+
+.planet {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.planet-glow {
+  transform-origin: 60px 60px;
+  animation: planet-breathe 5.6s ease-in-out infinite alternate;
+  animation-delay: var(--planet-delay, 0ms);
+}
+
+.planet-ring {
+  transform-origin: 60px 62px;
+  animation: planet-tilt 9s ease-in-out infinite alternate;
+  animation-delay: var(--planet-delay, 0ms);
+}
+
+.planet-moon {
+  transform-origin: 60px 58px;
+  animation: planet-orbit 8s linear infinite;
+  animation-delay: var(--planet-delay, 0ms);
+}
+
+@keyframes planet-breathe {
+  to { opacity: 0.55; transform: scale(1.06); }
+}
+
+@keyframes planet-tilt {
+  to { transform: rotate(-18deg); }
+}
+
+@keyframes planet-orbit {
+  to { transform: rotate(360deg); }
 }
 
 .app-frame .oc {
@@ -706,10 +769,90 @@ button.quiet-back {
   pointer-events: none;
 }
 
-.app-frame .f-r .bry {
+.app-frame .cast-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cast-gap);
+  max-width: var(--cast-max);
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+  overscroll-behavior-y: contain;
+}
+
+.app-frame .cast-rail .card {
+  margin: 0;
+  transform: none;
+  animation: pp-rise 0.8s var(--ease) both;
+  border-radius: 18px 28px 22px 18px;
+  padding: 28px 28px 28px 32px;
+  overflow: hidden;
+  transition: transform 0.5s var(--ease), border-color 0.3s;
+}
+
+.app-frame .cast-rail .card:hover,
+.app-frame .cast-rail .card.sel {
+  transform: translateY(-3px);
+  border-color: rgba(47, 107, 255, 0.35);
+}
+
+.app-frame .play-card h3 {
+  font-size: 26px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  margin: 8px 72px 6px 0;
+}
+
+.app-frame .play-card .rel {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 8px 0 4px;
+}
+
+.app-frame .play-card .skin {
+  font-size: 13px;
+  margin: 0;
+  color: rgba(10, 42, 143, 0.7);
+}
+
+.app-frame .cast-rail .card::before {
+  content: "";
   position: absolute;
-  right: -14px;
-  top: -14px;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 4px;
+  border-radius: 99px;
+  background: var(--blue);
+  opacity: 0.55;
+}
+
+.app-frame .cast-mark {
+  position: absolute;
+  right: 18px;
+  top: 16px;
+  width: 72px;
+  height: 72px;
+  pointer-events: none;
+  border: 1px dashed rgba(47, 107, 255, 0.28);
+  border-radius: 50%;
+  animation: cast-spin 18s linear infinite;
+}
+
+.app-frame .cast-mark::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  right: 6px;
+  top: 18px;
+  border-radius: 50%;
+  background: var(--blue);
+  opacity: 0.45;
+}
+
+@keyframes cast-spin {
+  to { transform: rotate(360deg); }
 }
 
 .app-frame .f-r h3 {
@@ -1006,8 +1149,13 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding:
+    max(12px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
   animation: pp-fade 0.3s both;
+  overflow: hidden;
 }
 
 @keyframes pp-fade {
@@ -1016,14 +1164,76 @@ button.quiet-back {
 
 .dlg {
   width: min(440px, 100%);
+  width: var(--dlg-width, min(440px, 100%));
+  max-height: min(
+    640px,
+    calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--dlg-gap))
+  );
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
   background: var(--glass);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 32px;
-  padding: 28px;
+  border-radius: var(--dlg-radius);
+  padding: var(--dlg-pad);
   animation: pp-pop 0.6s var(--sp) both;
   color: var(--ink);
+}
+
+.dlg-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.dlg-fields {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+
+.dlg-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.dlg-fields input,
+.dlg-fields .face-picks {
+  font: inherit;
+}
+
+.dlg-fields input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  padding: 10px 14px;
+  color: var(--ink);
+}
+
+.face-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.face-picks .pill {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.face-picks .pill.on {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
 }
 
 @keyframes pp-pop {
@@ -1049,9 +1259,12 @@ button.quiet-back {
 }
 
 .dlg textarea {
+  display: block;
   width: 100%;
-  height: 110px;
+  min-height: 72px;
+  max-height: min(9rem, 28dvh);
   resize: none;
+  overflow: auto;
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--card);
@@ -1068,7 +1281,8 @@ button.quiet-back {
 .dlg .r {
   display: flex;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 14px;
+  flex: none;
 }
 
 .dlg .r .pill {
@@ -1295,6 +1509,11 @@ button.quiet-back {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html:has(.app-frame),
+  .app-frame {
+    scroll-behavior: auto;
+  }
+
   .app-frame *,
   .app-frame *::before,
   .app-frame *::after {

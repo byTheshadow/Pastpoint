@@ -68,7 +68,8 @@ export type KuoliePost = {
   blurb?: string;
   cn?: string;
   tags?: string[];
-  face?: IntroFace;
+  /** Card face id. Unknown ids fall back in the face registry. */
+  face?: IntroFace | string;
 };
 
 export type TrialStatus = "pending" | "active" | "expired" | "converted" | "declined";
