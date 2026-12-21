@@ -35,7 +35,7 @@ function RoomList() {
       {rooms.error ? <p className="warn">{rooms.error}</p> : null}
       {ordered.length === 0 ? (
         <p className="empty">
-          还没有开场。去<Link to="/yuexi">约戏</Link>应一帖，守灯人会接下并开试戏。
+          还没有开场。去<Link to="/yuexi">约戏</Link>回一帖，守灯人会接下并开试戏。
         </p>
       ) : (
         <div className="list">

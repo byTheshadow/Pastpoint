@@ -307,7 +307,7 @@ function LauncherDisc({ item, index }: { item: SubAppManifest; index: number }) 
       <Link className="disc glass art" to={item.path} aria-label={item.label}>
         <Glyph icon={item.icon} label={item.label} />
       </Link>
-      <span className="cap glass">{item.label}</span>
+      <span className="cap glass river-cap">{item.label}</span>
     </div>
   );
 }
@@ -315,7 +315,7 @@ function LauncherDisc({ item, index }: { item: SubAppManifest; index: number }) 
 function Snowflake({ item, index }: { item: SubAppManifest; index: number }) {
   return (
     <Link
-      className="flake"
+      className="flake flake-pill"
       data-flake={item.id}
       to={item.path}
       aria-label={item.label}
@@ -325,6 +325,7 @@ function Snowflake({ item, index }: { item: SubAppManifest; index: number }) {
         <path d="M12 2v20M4.9 6.5l14.2 11M4.9 17.5l14.2-11" />
         <circle cx="12" cy="12" r="1.4" />
       </svg>
+      <span className="flake-lab">{item.label}</span>
     </Link>
   );
 }

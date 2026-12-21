@@ -1,8 +1,8 @@
 import {
   useEffect,
+  useMemo,
   useState,
   type CSSProperties,
-  type FormEvent,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -16,19 +16,28 @@ import type {
   KuolieApplication,
   KuoliePost,
   KuolieTrial,
+  MeProfile,
   TrialLine,
   TrialStatus,
   Writer,
 } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
 import { LlmError } from "@kernel/llm";
+import { Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
 import { FramePortal } from "../../ui/FramePortal";
 import { Modal, PaperToast, type ModalSpec } from "../../ui/Modal";
 import { Planet } from "../../ui/Planet";
 import { Sheet } from "../../ui/Sheet";
+import { emptyPhotos, meData, PROFILE_ID } from "@apps/me/data";
 import { kuolieData } from "./data";
 import { FACE_IDS, FACE_REGISTRY, resolveFace, type FaceLayout } from "./faces";
-import { capKuolieFeed, generateKuolieBatch, replyToTrial, rerollTrialReply } from "./generate";
+import {
+  capKuolieFeed,
+  generateKuolieBatch,
+  replyToTrial,
+  rerollTrialLine,
+  rerollTrialReply,
+} from "./generate";
 import {
   acceptApplication,
   autoAcceptIfSimulated,
@@ -54,6 +63,7 @@ export function KuoliePage() {
   const trials = useStoreList<KuolieTrial>("kuolie_trials");
   const friends = useStoreList<Friendship>("kuolie_friendships");
   const writers = useStoreList<Writer>("kernel_writers");
+  const profiles = useStoreList<MeProfile>("me_profile");
   const [params, setParams] = useSearchParams();
   const ties = params.get("pane") === "ties";
   const [selected, setSelected] = useState<string | null>(null);
@@ -65,6 +75,8 @@ export function KuoliePage() {
   const [composeOpen, setComposeOpen] = useState(false);
   const [cardPostId, setCardPostId] = useState<string | null>(null);
   const [feedError, setFeedError] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [statusLine, setStatusLine] = useState<string | null>(null);
 
   const ordered = [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const writerOf = (id: string) => writers.rows.find((row) => row.id === id);
@@ -105,6 +117,9 @@ export function KuoliePage() {
     setToast(text);
   }
 
+  const meProfile = profiles.rows.find((row) => row.id === PROFILE_ID);
+  const dismissedNoticeIds = meProfile?.dismissedAppNoticeIds ?? [];
+
   async function submitApplication(post: KuoliePost, reason: string) {
     const existing = await kuolieData.listApplications();
     const dup = existing.find(
@@ -130,7 +145,7 @@ export function KuoliePage() {
     const accepted = await autoAcceptIfSimulated(application, writers.rows);
     applications.reload();
     trials.reload();
-    ping(accepted ? "申请已投出，对方已接受试聊" : "申请已投出，可在往来里查看");
+    ping(accepted ? "已投出 · 对方已接受试聊" : "已投出 · 可在往来里查看");
   }
 
   function openApply(post: KuoliePost) {
@@ -160,6 +175,7 @@ export function KuoliePage() {
   async function refreshFeed() {
     setBusy(true);
     setFeedError(null);
+    setStatusLine("正在书写…");
     try {
       await generateKuolieBatch();
       posts.reload();
@@ -175,6 +191,7 @@ export function KuoliePage() {
       setFeedError(message);
     } finally {
       setBusy(false);
+      setStatusLine(null);
     }
   }
 
@@ -202,25 +219,36 @@ export function KuoliePage() {
     }
   }
 
-  async function becomeFriends(trial: KuolieTrial) {
-    setBusy(true);
-    try {
-      await convertToFriend(trial);
-      applications.reload();
-      trials.reload();
-      friends.reload();
-      ping("已成为好友。好友不等于戏里的关系。");
-    } catch (err) {
-      ping(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
+  function confirmFriends(trial: KuolieTrial) {
+    setModal({
+      icon: "user",
+      title: "成为好友",
+      summary:
+        "确认后试聊窗口会关掉。好友只表示愿意继续往来，不等于戏里的关系。",
+      confirmLabel: "确认成为好友",
+      cancelLabel: "取消",
+      onConfirm: async () => {
+        setBusy(true);
+        try {
+          await convertToFriend(trial);
+          applications.reload();
+          trials.reload();
+          friends.reload();
+          setOpenTrialId(null);
+          ping("已成为好友。好友不等于戏里的关系。");
+        } catch (err) {
+          ping(err instanceof Error ? err.message : String(err));
+          throw err;
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   }
 
-  async function sendTrial(event: FormEvent) {
-    event.preventDefault();
+  async function persistUserLine() {
     const text = draft.trim();
-    if (!openTrial || !text || busy) return;
+    if (!openTrial || !text || busy || generating) return;
     if (!isTrialWritable(openTrial)) {
       ping("试聊已关窗，只能看旧内容。");
       return;
@@ -240,27 +268,76 @@ export function KuoliePage() {
       await kuolieData.putTrial(withMine);
       setDraft("");
       trials.reload();
-      await replyToTrial(withMine, writers.rows);
-      trials.reload();
     } catch (err) {
       ping(err instanceof Error ? err.message : String(err));
-      trials.reload();
     } finally {
       setBusy(false);
     }
   }
 
-  async function rerollChat() {
-    if (!openTrial || busy) return;
-    setBusy(true);
+  async function triggerAiReply() {
+    if (!openTrial || busy || generating) return;
+    if (!isTrialWritable(openTrial)) {
+      ping("试聊已关窗，只能看旧内容。");
+      return;
+    }
+    setGenerating(true);
+    setStatusLine("正在输入…");
     try {
-      await rerollTrialReply(openTrial, writers.rows);
+      await replyToTrial(openTrial, writers.rows);
+      trials.reload();
+    } catch (err) {
+      ping(err instanceof Error ? err.message : String(err));
+      trials.reload();
+    } finally {
+      setGenerating(false);
+      setStatusLine(null);
+    }
+  }
+
+  async function rerollLine(lineId?: string) {
+    if (!openTrial || busy || generating) return;
+    setGenerating(true);
+    setStatusLine("正在书写…");
+    try {
+      if (lineId) await rerollTrialLine(openTrial, writers.rows, lineId);
+      else await rerollTrialReply(openTrial, writers.rows);
       trials.reload();
     } catch (err) {
       ping(err instanceof Error ? err.message : String(err));
     } finally {
-      setBusy(false);
+      setGenerating(false);
+      setStatusLine(null);
     }
+  }
+
+  async function deleteLine(lineId: string) {
+    if (!openTrial || busy || generating) return;
+    const next: KuolieTrial = {
+      ...openTrial,
+      lines: (openTrial.lines ?? []).filter((row) => row.id !== lineId),
+    };
+    await kuolieData.putTrial(next);
+    trials.reload();
+  }
+
+  function quoteLine(body: string) {
+    const quoted = `「${body.trim()}」\n`;
+    setDraft((cur) => (cur.startsWith(quoted) ? cur : quoted + cur));
+  }
+
+  async function dismissNotice(appId: string) {
+    const current = (await meData.get()) ?? {
+      id: PROFILE_ID,
+      nick: "",
+      signature: "",
+      photos: emptyPhotos(),
+      dismissedAppNoticeIds: [],
+    };
+    const ids = new Set(current.dismissedAppNoticeIds ?? []);
+    ids.add(appId);
+    await meData.put({ ...current, dismissedAppNoticeIds: [...ids] });
+    profiles.reload();
   }
 
   const problem = posts.error || applications.error || trials.error || writers.error;
@@ -305,8 +382,15 @@ export function KuoliePage() {
       </div>
       {problem ? <p className="warn kl-pad">{problem}</p> : null}
       {feedError ? <p className="warn paper-err kl-pad">{feedError}</p> : null}
+      {statusLine && !openTrial ? <p className="kl-status-line">{statusLine}</p> : null}
       {!ties ? (
-        <TickerSection applications={applications.rows} nameOf={nameOf} />
+        <TickerSection
+          applications={applications.rows}
+          dismissedIds={dismissedNoticeIds}
+          nameOf={nameOf}
+          onOpenTies={() => setParams({ pane: "ties" }, { replace: true })}
+          onDismiss={(id) => void dismissNotice(id)}
+        />
       ) : null}
       {ties ? (
         <div className="cols kl-pad">
@@ -318,7 +402,7 @@ export function KuoliePage() {
             trials={trials.rows}
             busy={busy}
             onOpenTrial={setOpenTrialId}
-            onConvert={(trial) => void becomeFriends(trial)}
+            onConvert={confirmFriends}
           />
           <TieColumn
             title="别人投来的"
@@ -328,7 +412,7 @@ export function KuoliePage() {
             trials={trials.rows}
             busy={busy}
             onOpenTrial={setOpenTrialId}
-            onConvert={(trial) => void becomeFriends(trial)}
+            onConvert={confirmFriends}
             onAccept={(row) => void accept(row)}
             onDecline={(row) => void decline(row)}
           />
@@ -380,7 +464,7 @@ export function KuoliePage() {
                     type="button"
                     className="pill"
                     disabled={busy}
-                    onClick={() => void becomeFriends(openTrial)}
+                    onClick={() => confirmFriends(openTrial)}
                   >
                     成为好友
                   </button>
@@ -394,35 +478,91 @@ export function KuoliePage() {
               {(openTrial.lines ?? []).length === 0 ? (
                 <p className="empty">试聊已打开。先写一句。</p>
               ) : (
-                (openTrial.lines ?? []).map((line) => (
-                  <div
-                    key={line.id}
-                    className={line.writerId === SEED_IDS.humanWriter ? "m me" : "m"}
-                  >
-                    <div className="bubble">{line.body}</div>
-                  </div>
-                ))
+                (openTrial.lines ?? []).map((line) => {
+                  const mine = line.writerId === SEED_IDS.humanWriter;
+                  return (
+                    <div key={line.id} className={mine ? "m me" : "m"}>
+                      <div className="bubble">{line.body}</div>
+                      {trialOpen ? (
+                        <div className="trial-msg-acts">
+                          <button
+                            type="button"
+                            className="trial-ico"
+                            aria-label="引用"
+                            onClick={() => quoteLine(line.body)}
+                          >
+                            <Quote size={14} strokeWidth={1.8} />
+                          </button>
+                          {!mine ? (
+                            <button
+                              type="button"
+                              className="trial-ico"
+                              aria-label="重来"
+                              disabled={generating}
+                              onClick={() => void rerollLine(line.id)}
+                            >
+                              <RotateCcw size={14} strokeWidth={1.8} />
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="trial-ico"
+                            aria-label="删除"
+                            disabled={busy || generating}
+                            onClick={() => void deleteLine(line.id)}
+                          >
+                            <Trash2 size={14} strokeWidth={1.8} />
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })
               )}
+              {generating ? (
+                <div className="m">
+                  <div className="bubble trial-typing" aria-live="polite">
+                    <span className="typing">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    正在输入
+                  </div>
+                </div>
+              ) : null}
             </div>
             {trialOpen ? (
-              <form className="trial-compose" onSubmit={(event) => void sendTrial(event)}>
+              <form
+                className="trial-compose"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void persistUserLine();
+                }}
+              >
                 <input
                   value={draft}
                   maxLength={500}
-                  placeholder={busy ? "对方正在写…" : "写一句皮下的话"}
+                  placeholder={generating ? "对方正在写…" : "写一句皮下的话"}
                   aria-label="试聊"
                   onChange={(event) => setDraft(event.target.value)}
                 />
                 <button
-                  type="button"
-                  className="pill"
-                  disabled={busy}
-                  onClick={() => void rerollChat()}
+                  type="submit"
+                  className="trial-ico pri"
+                  aria-label="只发送这句话"
+                  disabled={busy || generating || !draft.trim()}
                 >
-                  重来
+                  <Send size={16} strokeWidth={1.9} />
                 </button>
-                <button className="pill pri" type="submit" disabled={busy || !draft.trim()}>
-                  {busy ? "…" : "发送"}
+                <button
+                  type="button"
+                  className="trial-ico pri"
+                  aria-label="请对方回复"
+                  disabled={busy || generating}
+                  onClick={() => void triggerAiReply()}
+                >
+                  <Sparkles size={16} strokeWidth={1.9} />
                 </button>
               </form>
             ) : (
@@ -877,9 +1017,11 @@ function NameCard({
   if (!post) return null;
   const cn = writer?.cn || post.cn || "写作者";
   const bio = writer?.bio || post.blurb || post.body;
-  const style = writer?.style || "未写";
-  const online = writer?.onlineHint || "未写";
-  const tags = (writer?.boundaries?.length ? writer.boundaries : post.tags ?? []).slice(0, 6);
+  const tags = [
+    ...(post.tags ?? []),
+    ...(writer?.boundaries ?? []),
+    post.want,
+  ].filter((tag, i, all) => tag && all.indexOf(tag) === i).slice(0, 6);
   return (
     <FramePortal>
       <div
@@ -889,19 +1031,17 @@ function NameCard({
         }}
       >
         <article className="kl-idcard" role="dialog" aria-modal="true" aria-labelledby="name-card-title">
+          <i className="kl-orb kl-orb-a" aria-hidden="true" />
+          <i className="kl-orb kl-orb-b" aria-hidden="true" />
           <div className="kl-handle" aria-hidden="true" />
-          <button type="button" className="kl-close" aria-label="收起" onClick={onClose}>
-            ×
+          <button type="button" className="kl-close" aria-label="关闭" onClick={onClose}>
+            <X size={14} strokeWidth={2} />
           </button>
           <div className="kl-id-face">
             <Planet size={72} delay={80} />
           </div>
           <h2 id="name-card-title">{cn}</h2>
           <p className="kl-profile-bio">{bio}</p>
-          <div className="kl-facts">
-            <p>{style}</p>
-            <p>{online}</p>
-          </div>
           {tags.length > 0 ? (
             <div className="kl-tags">
               {tags.map((tag) => (
@@ -1022,27 +1162,69 @@ const KL_MARQUEE = [
 
 function TickerSection({
   applications,
+  dismissedIds,
   nameOf,
+  onOpenTies,
+  onDismiss,
 }: {
   applications: KuolieApplication[];
+  dismissedIds: string[];
   nameOf: (id: string) => string;
+  onOpenTies: () => void;
+  onDismiss: (id: string) => void;
 }) {
-  const incoming = applications
-    .filter((row) => row.toWriterId === SEED_IDS.humanWriter)
-    .slice()
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const incoming = useMemo(
+    () =>
+      applications
+        .filter((row) => row.toWriterId === SEED_IDS.humanWriter && !dismissedIds.includes(row.id))
+        .slice()
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [applications, dismissedIds],
+  );
+  const [step, setStep] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const n = incoming.length;
+
+  useEffect(() => {
+    setStep(0);
+  }, [incoming.map((row) => row.id).join("|")]);
+
+  useEffect(() => {
+    if (n <= 1 || paused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setStep((cur) => (cur + 1) % n), 2800);
+    return () => window.clearInterval(id);
+  }, [n, paused]);
+
   return (
     <section className="kl-ticker" aria-label="往来摘要">
-      <div className="kl-vbox is-static">
-        <div className="kl-vtrack">
-          {incoming.length === 0 ? (
+      <div
+        className="kl-vbox is-board"
+        onPointerEnter={() => setPaused(true)}
+        onPointerLeave={() => setPaused(false)}
+      >
+        <div
+          className="kl-vtrack"
+          style={{ transform: `translateY(calc(var(--ticker-h) * ${-Math.min(step, Math.max(n - 1, 0))}))` }}
+        >
+          {n === 0 ? (
             <div className="kl-vitem">
-              <span>如果有人向你投递申请，可以在往来里查阅。</span>
+              <span>暂未有新消息</span>
             </div>
           ) : (
-            incoming.slice(0, 4).map((row) => (
+            incoming.map((row) => (
               <div key={row.id} className="kl-vitem">
-                <span>{nameOf(row.fromWriterId)} 投来申请</span>
+                <button type="button" className="kl-vlink" onClick={onOpenTies}>
+                  {nameOf(row.fromWriterId)} 投来申请
+                </button>
+                <button
+                  type="button"
+                  className="kl-vdismiss"
+                  aria-label="关掉这条通知"
+                  onClick={() => onDismiss(row.id)}
+                >
+                  <X size={13} strokeWidth={2} />
+                </button>
               </div>
             ))
           )}

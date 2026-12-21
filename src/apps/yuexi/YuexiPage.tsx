@@ -16,7 +16,6 @@ import type { ApplicationId } from "@kernel/ids";
 import type { Skin, YuexiApplication, YuexiPost } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
 import { FramePortal } from "../../ui/FramePortal";
-import { Modal, type ModalSpec } from "../../ui/Modal";
 import { yuexiData } from "./data";
 import { generateYuexiBatch } from "./generate";
 
@@ -30,13 +29,13 @@ export function YuexiPage() {
   const apps = useStoreList<YuexiApplication>("yuexi_applications");
   const skins = useStoreList<Skin>("kernel_skins");
   const [selected, setSelected] = useState<string | null>(null);
-  const [modal, setModal] = useState<ModalSpec | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notebook, setNotebook] = useState<YuexiPost | null>(null);
   const [spinning, setSpinning] = useState(false);
   const [filter, setFilter] = useState<ThreadFilter>("all");
   const [now, setNow] = useState(() => new Date());
+  const [statusHint, setStatusHint] = useState<string | null>(null);
 
   const ordered = useMemo(
     () => [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -69,6 +68,7 @@ export function YuexiPage() {
   async function apply(post: YuexiPost, reasonText: string) {
     setBusy(true);
     setError(null);
+    setStatusHint("正在更新…");
     try {
       const existing = apps.rows.find(
         (row) => row.postId === post.id && row.fromWriterId === SEED_IDS.humanWriter,
@@ -116,6 +116,7 @@ export function YuexiPage() {
       throw new Error(message);
     } finally {
       setBusy(false);
+      setStatusHint(null);
     }
   }
 
@@ -123,29 +124,20 @@ export function YuexiPage() {
     const existing = apps.rows.find(
       (row) => row.postId === post.id && row.fromWriterId === SEED_IDS.humanWriter,
     );
-    if (existing?.status === "trying" || existing?.status === "formal") {
-      void apply(post, existing.reason).catch(() => undefined);
-      return;
-    }
-    const skin = skinOf(post);
-    setModal({
-      icon: "play",
-      title: "应戏",
-      summary: `${post.title} · ${skin?.name ?? "皮"}。留一句话，不会自动成为好友。`,
-      placeholder: "你想怎么接这一出戏…",
-      confirmLabel: "递出",
-      cancelLabel: "取消",
-      onConfirm: (reason) => apply(post, reason),
-    });
+    void apply(post, existing?.reason ?? "").catch(() => undefined);
   }
 
   function refreshBatch() {
     setBusy(true);
     setError(null);
+    setStatusHint("正在书写…");
     void generateYuexiBatch()
       .then(() => posts.reload())
       .catch((err) => setError(err instanceof Error ? err.message : String(err)))
-      .finally(() => setBusy(false));
+      .finally(() => {
+        setBusy(false);
+        setStatusHint(null);
+      });
   }
 
   const hh = String(now.getHours()).padStart(2, "0");
@@ -163,23 +155,18 @@ export function YuexiPage() {
   return (
     <AppPane appId="yuexi">
       <header className="yx-top">
-        <div className="yx-pill">
-          <span className="yx-pill-mark" aria-hidden="true">
-            戏
-          </span>
-          <span className="yx-pill-label">约戏</span>
-        </div>
         <button
           type="button"
           className="yx-icon-btn"
           disabled={busy}
-          aria-label={busy ? "正在生成" : "刷新约戏磁带"}
+          aria-label={busy ? "正在书写…" : "刷新约戏磁带"}
           onClick={refreshBatch}
         >
           <RefreshIcon spinning={busy} />
         </button>
       </header>
 
+      {statusHint ? <p className="yx-status">{statusHint}</p> : null}
       {error ? <p className="warn">{error}</p> : null}
 
       <section className="yx-stage-head">
@@ -225,7 +212,7 @@ export function YuexiPage() {
             </span>
           </button>
         ) : (
-          <p className="yx-empty-hint">还没有磁带。点右上角刷新，生成一盘约戏。</p>
+          <p className="yx-empty-hint">还没有约戏。点右上角刷新，或等以后自己发一盘。</p>
         )}
       </section>
 
@@ -270,7 +257,7 @@ export function YuexiPage() {
                 disabled={busy}
                 onClick={() => onReply(activePost)}
               >
-                {joinedOf(activePost.id) ? "进入这一场" : "应戏"}
+                {joinedOf(activePost.id) ? "进入这一场" : "回戏"}
               </button>
               <button
                 type="button"
@@ -314,7 +301,9 @@ export function YuexiPage() {
         </div>
         <div className="yx-threads">
           {listed.length === 0 ? (
-            <p className="yx-empty-hint">这一栏暂时没有磁带。</p>
+            <p className="yx-empty-hint">
+              {ordered.length === 0 ? "目录是空的。" : "这一栏没有符合筛选的约戏。"}
+            </p>
           ) : (
             listed.map((post) => {
               const skin = skinOf(post);
@@ -353,7 +342,7 @@ export function YuexiPage() {
                     <span className="yx-thread-bot">
                       <span className="yx-thread-skin">{skin?.name ?? "皮"}</span>
                       <span className="yx-thread-flag">
-                        {post.filled || joined ? "已有人应" : "空位"}
+                        {post.filled || joined ? "已回" : "空位"}
                       </span>
                     </span>
                   </span>
@@ -364,7 +353,6 @@ export function YuexiPage() {
         </div>
       </section>
 
-      {modal ? <Modal spec={modal} busy={busy} onClose={() => setModal(null)} /> : null}
       {notebook ? (
         <SkinNotebook
           post={notebook}
@@ -567,36 +555,21 @@ function SkinNotebook({
           if (event.target === event.currentTarget) onClose();
         }}
       >
-        <article className="notebook" role="dialog" aria-modal="true" aria-labelledby="nb-title">
-          <div className="notebook-body">
-            <p className="notebook-kicker">人设笔记</p>
-            <h3 id="nb-title">{skin?.name ?? "未署名的皮"}</h3>
-            <p className="notebook-line">
-              <span>镜中我</span>
-              {skin?.mirror ?? skin?.summary ?? post.premise}
-            </p>
-            <p className="notebook-line">
-              <span>口吻</span>
-              {skin?.voice ?? "—"}
-            </p>
-            <p className="notebook-line">
-              <span>想要的关系</span>
-              {post.relationWanted}
-            </p>
-            <p className="notebook-line">
-              <span>场次</span>
-              {post.title}
-            </p>
-            <p className="notebook-line">
-              <span>前提</span>
-              {post.premise}
-            </p>
-          </div>
-          <div className="r">
-            <button type="button" className="pill" onClick={onClose}>
-              合上
-            </button>
-          </div>
+        <article className="kl-idcard yx-skin-card" role="dialog" aria-modal="true" aria-labelledby="nb-title">
+          <i className="kl-orb kl-orb-a" aria-hidden="true" />
+          <i className="kl-orb kl-orb-b" aria-hidden="true" />
+          <p className="notebook-kicker">镜中我</p>
+          <h3 id="nb-title">{skin?.name ?? "未署名的皮"}</h3>
+          <p className="kl-profile-bio">{skin?.mirror ?? skin?.summary ?? "还没有镜中我。"}</p>
+          {skin?.voice ? (
+            <div className="kl-tags">
+              <span>{skin.voice}</span>
+            </div>
+          ) : null}
+          <p className="yx-skin-rel">{post.relationWanted}</p>
+          <button type="button" className="kl-btn kl-btn-ghost kl-sheet-done" onClick={onClose}>
+            收起
+          </button>
         </article>
       </div>
     </FramePortal>

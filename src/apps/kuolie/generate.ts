@@ -164,8 +164,27 @@ export async function rerollTrialReply(trial: KuolieTrial, writers: Writer[]) {
   if (!last || last.writerId === SEED_IDS.humanWriter) {
     throw new Error("还没有可重来的回复。");
   }
-  lines.pop();
-  return replyToTrial({ ...trial, lines }, writers);
+  return rerollTrialLine(trial, writers, last.id);
+}
+
+export async function rerollTrialLine(trial: KuolieTrial, writers: Writer[], lineId: string) {
+  const lines = [...(trial.lines ?? [])];
+  const idx = lines.findIndex((row) => row.id === lineId);
+  if (idx < 0) throw new Error("找不到这条回复。");
+  if (lines[idx].writerId === SEED_IDS.humanWriter) {
+    throw new Error("本人的句子不能重来。");
+  }
+  const before = lines.slice(0, idx);
+  const after = lines.slice(idx + 1);
+  const regenerated = await replyToTrial({ ...trial, lines: before }, writers);
+  const added = (regenerated.lines ?? []).at(-1);
+  if (!added) return regenerated;
+  const merged: KuolieTrial = {
+    ...regenerated,
+    lines: [...before, added, ...after],
+  };
+  await kuolieData.putTrial(merged);
+  return merged;
 }
 
 export async function ensureMirrorForFriend(writerId: string) {

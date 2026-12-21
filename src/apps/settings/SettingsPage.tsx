@@ -3,20 +3,38 @@ import { AppPane } from "@apps/_shared/AppPane";
 import { downloadJson, exportPastpoint, importPastpoint, parseDump } from "@kernel/backup";
 import { db } from "@kernel/storage";
 import { LlmError, listModels } from "@kernel/llm";
-import { applyKeepAlive } from "../../pwa/keepalive";
+import {
+  isKeepAlivePlaying,
+  loadKeepAlive,
+  startKeepAliveAudio,
+  stopKeepAliveAudio,
+} from "../../pwa/keepalive";
+import {
+  getInstallPrompt,
+  isIosSafari,
+  isStandaloneDisplay,
+  onInstallPrompt,
+  promptInstall,
+} from "../../pwa/install";
+import { enableSystemNotifications, permissionState, sendTestNotification } from "../../pwa/notify";
 import { GlassIcon } from "../../ui/GlassIcon";
+import { Bell, Pause, Play } from "../../ui/icons";
 import { PaperHeader } from "../../ui/PaperHeader";
 import {
   hasStoredKey,
   loadFallbackFields,
   loadGithubFields,
-  loadKeepAlive,
   loadLlmConfig,
   saveFallbackConfig,
   saveGithubFields,
-  saveKeepAlive,
   saveLlmConfig,
 } from "./config";
+
+function summarizeModels(ids: string[]) {
+  const head = ids.slice(0, 3).join("、");
+  const extra = ids.length > 3 ? `…共 ${ids.length} 个` : `（${ids.length}）`;
+  return `连通。${ids.length} 个模型：${head}${extra}`;
+}
 
 export function SettingsPage() {
   const [baseUrl, setBaseUrl] = useState("");
@@ -25,16 +43,26 @@ export function SettingsPage() {
   const [model, setModel] = useState("");
   const [saved, setSaved] = useState({ baseUrl: "", model: "" });
   const [models, setModels] = useState<string[]>([]);
+  const [primaryStatus, setPrimaryStatus] = useState("");
   const [fbBase, setFbBase] = useState("");
   const [fbKey, setFbKey] = useState("");
   const [fbModel, setFbModel] = useState("");
   const [fbKeySaved, setFbKeySaved] = useState(false);
   const [fbModels, setFbModels] = useState<string[]>([]);
+  const [fbStatus, setFbStatus] = useState("");
   const [gistId, setGistId] = useState("");
   const [gistToken, setGistToken] = useState("");
   const [tokenSaved, setTokenSaved] = useState(false);
-  const [keepAlive, setKeepAlive] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [keepWanted, setKeepWanted] = useState(false);
+  const [keepPlaying, setKeepPlaying] = useState(false);
+  const [canInstall, setCanInstall] = useState(false);
+  const [iosHint, setIosHint] = useState(false);
+  const [standalone, setStandalone] = useState(false);
+  const [notifyBusy, setNotifyBusy] = useState(false);
+  const [perm, setPerm] = useState<NotificationPermission | "unsupported">("unsupported");
+  const [busyPrimary, setBusyPrimary] = useState(false);
+  const [busyFallback, setBusyFallback] = useState(false);
+  const [busySave, setBusySave] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -52,8 +80,15 @@ export function SettingsPage() {
       const gh = await loadGithubFields();
       setGistId(gh.gistId);
       setTokenSaved(gh.tokenSaved);
-      setKeepAlive(await loadKeepAlive());
+      const wanted = await loadKeepAlive();
+      setKeepWanted(wanted);
+      setKeepPlaying(isKeepAlivePlaying());
+      setPerm(permissionState());
+      setStandalone(isStandaloneDisplay());
+      setIosHint(isIosSafari() && !isStandaloneDisplay());
+      setCanInstall(Boolean(getInstallPrompt()));
     })();
+    return onInstallPrompt((event) => setCanInstall(Boolean(event)));
   }, []);
 
   const dirty = baseUrl !== saved.baseUrl || model !== saved.model || apiKey.length > 0;
@@ -68,14 +103,19 @@ export function SettingsPage() {
     setApiKey("");
   }
 
-  async function persistAndList() {
-    setBusy(true);
+  async function persistPrimaryFields() {
+    await saveLlmConfig({ baseUrl, apiKey, model });
+    if (apiKey) {
+      setKeySaved(true);
+      setApiKey("");
+    }
+  }
+
+  async function testPrimary() {
+    setBusyPrimary(true);
+    setPrimaryStatus("");
     try {
-      await saveLlmConfig({ baseUrl, apiKey, model });
-      if (apiKey) {
-        setKeySaved(true);
-        setApiKey("");
-      }
+      await persistPrimaryFields();
       const cfg = await loadLlmConfig();
       const ids = await listModels({ baseUrl: cfg.baseUrl, apiKey: cfg.apiKey });
       setModels(ids);
@@ -83,38 +123,71 @@ export function SettingsPage() {
       setModel(next);
       await saveLlmConfig({ model: next });
       setSaved({ baseUrl: cfg.baseUrl, model: next });
-      note(`已拉取 ${ids.length} 个模型，当前 ${next}。`);
+      const line = summarizeModels(ids);
+      setPrimaryStatus(`${line} 当前 ${next}。`);
+      note(line);
     } catch (error) {
-      note(error instanceof LlmError ? error.message : String(error));
+      const message = error instanceof LlmError ? error.message : String(error);
+      setPrimaryStatus(message);
+      note(message);
     } finally {
-      setBusy(false);
+      setBusyPrimary(false);
+    }
+  }
+
+  async function savePrimary() {
+    setBusySave(true);
+    try {
+      await persistPrimaryFields();
+      const cfg = await loadLlmConfig();
+      setSaved({ baseUrl: cfg.baseUrl, model: cfg.model });
+      note("已保存地址与模型。点「测试连通性」才会去拉 /models。");
+    } finally {
+      setBusySave(false);
     }
   }
 
   async function persistFallback() {
-    setBusy(true);
+    setBusyFallback(true);
     try {
       await saveFallbackConfig({ baseUrl: fbBase, apiKey: fbKey, model: fbModel });
       if (fbKey) {
         setFbKeySaved(true);
         setFbKey("");
       }
-      if (fbBase.trim() && (fbKey || fbKeySaved)) {
-        const cfg = await loadLlmConfig();
-        const key = fbKey || cfg.fallback?.apiKey || "";
-        const ids = await listModels({ baseUrl: fbBase, apiKey: key });
-        setFbModels(ids);
-        const next = ids.includes(fbModel) ? fbModel : (ids[0] ?? fbModel);
-        setFbModel(next);
-        await saveFallbackConfig({ model: next });
-        note(`备用接口已保存，拉到 ${ids.length} 个模型。`);
-      } else {
-        note("备用接口已记下。生成失败时才会用到。");
-      }
+      note("备用接口已记下。生成失败时才会用到。");
     } catch (error) {
       note(error instanceof LlmError ? error.message : String(error));
     } finally {
-      setBusy(false);
+      setBusyFallback(false);
+    }
+  }
+
+  async function testFallback() {
+    setBusyFallback(true);
+    setFbStatus("");
+    try {
+      await saveFallbackConfig({ baseUrl: fbBase, apiKey: fbKey, model: fbModel });
+      if (fbKey) {
+        setFbKeySaved(true);
+        setFbKey("");
+      }
+      const cfg = await loadLlmConfig();
+      const key = fbKey || cfg.fallback?.apiKey || "";
+      const ids = await listModels({ baseUrl: fbBase, apiKey: key });
+      setFbModels(ids);
+      const next = ids.includes(fbModel) ? fbModel : (ids[0] ?? fbModel);
+      setFbModel(next);
+      await saveFallbackConfig({ model: next });
+      const line = `备用${summarizeModels(ids)} 当前 ${next}。`;
+      setFbStatus(line);
+      note(line);
+    } catch (error) {
+      const message = error instanceof LlmError ? error.message : String(error);
+      setFbStatus(message);
+      note(message);
+    } finally {
+      setBusyFallback(false);
     }
   }
 
@@ -152,11 +225,63 @@ export function SettingsPage() {
     );
   }
 
-  async function toggleKeep(next: boolean) {
-    setKeepAlive(next);
-    await saveKeepAlive(next);
-    await applyKeepAlive();
-    note(next ? "保活已开：只在这台浏览器里定时唤醒 Service Worker。" : "保活已关。");
+  async function onPlayKeep() {
+    try {
+      await startKeepAliveAudio();
+      setKeepPlaying(true);
+      setKeepWanted(true);
+      note("保活在播：近超声振荡 + 定时唤醒 Service Worker。不是服务器常驻。");
+    } catch (error) {
+      note(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async function onPauseKeep() {
+    await stopKeepAliveAudio();
+    setKeepPlaying(false);
+    setKeepWanted(false);
+    note("保活已停。");
+  }
+
+  async function onAddToHome() {
+    const outcome = await promptInstall();
+    if (outcome === "unavailable") {
+      note("这台浏览器没有弹出「加到桌面」。可从菜单里手动安装，或看 iOS 说明。");
+      return;
+    }
+    note(outcome === "accepted" ? "已交给系统安装。" : "你取消了安装。");
+  }
+
+  async function onEnableNotify() {
+    setNotifyBusy(true);
+    try {
+      const result = await enableSystemNotifications();
+      setPerm(result.permission);
+      note(
+        result.warning
+          ? result.warning
+          : result.subscriptionJson
+            ? "通知权限已开。订阅 JSON 只存在本机，没有推送服务器，苹果/FCM 不会因此连上。"
+            : "通知权限已开。这台环境没有 PushManager，只能本机弹试验通知。",
+      );
+    } catch (error) {
+      setPerm(permissionState());
+      note(error instanceof Error ? error.message : String(error));
+    } finally {
+      setNotifyBusy(false);
+    }
+  }
+
+  async function onTestNotify() {
+    setNotifyBusy(true);
+    try {
+      await sendTestNotification();
+      note("已请求系统弹出一条试验通知。");
+    } catch (error) {
+      note(error instanceof Error ? error.message : String(error));
+    } finally {
+      setNotifyBusy(false);
+    }
   }
 
   async function tryCrossWrite() {
@@ -170,6 +295,8 @@ export function SettingsPage() {
       note(error instanceof Error ? error.message : String(error));
     }
   }
+
+  const busy = busyPrimary || busyFallback || busySave;
 
   return (
     <AppPane appId="settings">
@@ -217,10 +344,18 @@ export function SettingsPage() {
               aria-label="密钥"
             />
           </label>
+          <div className="paper-row">
+            <span>
+              <b>连通性</b>
+              <small>{primaryStatus || "GET /v1/models。失败会原样显示原因。"}</small>
+            </span>
+            <button type="button" className="pill pri" disabled={busyPrimary} onClick={() => void testPrimary()}>
+              {busyPrimary ? "正在查询…" : "测试连通性"}
+            </button>
+          </div>
           <label className="paper-row col">
             <span>
               <b>模型</b>
-              <small>从 /models 拉取，不手填。</small>
             </span>
             <select
               value={model}
@@ -273,6 +408,15 @@ export function SettingsPage() {
               aria-label="备用密钥"
             />
           </label>
+          <div className="paper-row">
+            <span>
+              <b>连通性</b>
+              <small>{fbStatus || "用备用地址和密钥拉 /models。"}</small>
+            </span>
+            <button type="button" className="pill pri" disabled={busyFallback} onClick={() => void testFallback()}>
+              {busyFallback ? "正在查询…" : "测试连通性"}
+            </button>
+          </div>
           <label className="paper-row col">
             <span>
               <b>备用模型</b>
@@ -295,7 +439,7 @@ export function SettingsPage() {
               <b>记下备用</b>
               <small>不必每次改主接口。</small>
             </span>
-            <button type="button" className="pill" disabled={busy} onClick={() => void persistFallback()}>
+            <button type="button" className="pill" disabled={busyFallback} onClick={() => void persistFallback()}>
               保存备用
             </button>
           </div>
@@ -395,24 +539,105 @@ export function SettingsPage() {
       <section className="paper-group">
         <div className="paper-hd">
           <span className="icw">
-            <GlassIcon name="half" size={56} />
+            <GlassIcon name="play" size={56} />
           </span>
           <h2>后台保活</h2>
         </div>
         <div className="paper-box">
+          <div className="ka-player">
+            <div className="ka-cover" aria-hidden="true">
+              <svg viewBox="0 0 56 56" width="56" height="56">
+                <defs>
+                  <linearGradient id="ka-g" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#e8f0ff" />
+                    <stop offset="100%" stopColor="#2f6bff" />
+                  </linearGradient>
+                </defs>
+                <rect width="56" height="56" rx="14" fill="url(#ka-g)" />
+                <circle cx="28" cy="28" r="11" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="1.4" />
+                <circle cx="28" cy="28" r="3" fill="#fff" />
+              </svg>
+            </div>
+            <div className="ka-meta">
+              <b>夜河·听不见</b>
+              <small>过点星</small>
+              <div className="ka-bar" data-on={keepPlaying ? "1" : "0"}>
+                <i />
+              </div>
+            </div>
+            <div className="ka-transport">
+              <span className="ka-dur">∞</span>
+              <button
+                type="button"
+                className="ka-play"
+                aria-label={keepPlaying ? "暂停保活" : "播放保活"}
+                onClick={() => void (keepPlaying ? onPauseKeep() : onPlayKeep())}
+              >
+                {keepPlaying ? <Pause size={18} /> : <Play size={18} />}
+              </button>
+            </div>
+          </div>
+          <p className="paper-note">
+            用人耳几乎听不到的频段把页面留在后台，不是服务器常驻。一些系统仍会杀进程。
+            {keepWanted && !keepPlaying ? " 点播放继续保活。" : ""}
+          </p>
+        </div>
+      </section>
+      <section className="paper-group">
+        <div className="paper-hd">
+          <span className="icw">
+            <GlassIcon name="bell" size={56} />
+          </span>
+          <h2>主屏幕与通知</h2>
+        </div>
+        <div className="paper-box">
+          <p className="paper-note">
+            安卓 Chrome / 边缘可用系统通知；iOS 须先加到主屏幕，且系统≥16.4。远程推送还要服务端，这一刀先把权限、订阅与本机测试走通。
+          </p>
           <div className="paper-row">
             <span>
-              <b>减少休眠</b>
-              <small>只在浏览器侧定时 ping Service Worker，不是服务器常驻。</small>
+              <b>加到桌面</b>
+              <small>
+                {standalone
+                  ? "已经在独立窗口里。"
+                  : iosHint
+                    ? "iOS：分享 → 添加到主屏幕。"
+                    : canInstall
+                      ? "系统可以弹出安装提示。"
+                      : "没有安装提示时，用浏览器菜单「安装应用」。"}
+              </small>
             </span>
-            <button
-              type="button"
-              className={keepAlive ? "sw on" : "sw"}
-              role="switch"
-              aria-checked={keepAlive}
-              onClick={() => void toggleKeep(!keepAlive)}
-            >
-              <i />
+            {canInstall ? (
+              <button type="button" className="pill pri" onClick={() => void onAddToHome()}>
+                加到桌面
+              </button>
+            ) : null}
+          </div>
+          <div className="paper-row">
+            <span>
+              <b>系统通知</b>
+              <small>
+                {perm === "granted"
+                  ? "权限已开。订阅只存在本机，没有连上苹果或 FCM。"
+                  : perm === "denied"
+                    ? "权限被拒，要去系统设置里改。"
+                    : perm === "unsupported"
+                      ? "这台浏览器没有通知 API。"
+                      : "尚未询问权限。"}
+              </small>
+            </span>
+            <button type="button" className="pill pri" disabled={notifyBusy || perm === "unsupported"} onClick={() => void onEnableNotify()}>
+              {notifyBusy ? "正在查询…" : "开启系统通知"}
+            </button>
+          </div>
+          <div className="paper-row">
+            <span>
+              <b>本机试验</b>
+              <small>走系统通知栏，不是云端推过来的。</small>
+            </span>
+            <button type="button" className="pill" disabled={notifyBusy} onClick={() => void onTestNotify()}>
+              <Bell size={14} />
+              发一条试验通知
             </button>
           </div>
         </div>
@@ -440,12 +665,12 @@ export function SettingsPage() {
         ))}
       </ul>
       <div className="paper-save">
-        <span>{busy ? "正在拉取模型…" : dirty ? "有未保存的更改" : "保存后拉取模型列表"}</span>
+        <span>{busyPrimary ? "正在查询模型…" : dirty ? "有未保存的更改" : "保存后不会自动拉模型"}</span>
         <button type="button" className="pill" disabled={busy || !dirty} onClick={revert}>
           还原
         </button>
-        <button type="button" className="pill pri" disabled={busy || !baseUrl.trim()} onClick={() => void persistAndList()}>
-          {busy ? "拉取中…" : "保存并拉取模型"}
+        <button type="button" className="pill pri" disabled={busySave || !baseUrl.trim()} onClick={() => void savePrimary()}>
+          {busySave ? "正在保存…" : "保存"}
         </button>
       </div>
     </AppPane>

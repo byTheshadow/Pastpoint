@@ -11,6 +11,7 @@ const IDS = {
   gistToken: "gh_gist_token",
   gistId: "gh_gist_id",
   keepAlive: "keep_alive",
+  pushSub: "push_subscription",
 } as const;
 
 type Row = { id: string; value: string };
@@ -91,4 +92,12 @@ export async function loadKeepAlive() {
 
 export async function saveKeepAlive(on: boolean) {
   await set(IDS.keepAlive, on ? "1" : "0");
+}
+
+export async function savePushSubscription(json: string) {
+  await set(IDS.pushSub, json);
+}
+
+export async function loadPushSubscription() {
+  return get(IDS.pushSub);
 }

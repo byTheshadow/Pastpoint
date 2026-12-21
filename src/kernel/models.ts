@@ -46,6 +46,8 @@ export type MeProfile = {
   nick: string;
   signature: string;
   photos: [string | null, string | null, string | null];
+  /** 扩列上栏 ticker 已关掉的申请 id，不删申请本身。 */
+  dismissedAppNoticeIds?: string[];
 };
 
 export type WorldbookScopeKind = "global" | "kuolie" | "yuexi" | "skin" | "room";

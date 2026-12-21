@@ -6,12 +6,14 @@ import { seedIfNeeded } from "@kernel/seed";
 import { registerXifangListeners } from "@apps/xifang/register";
 import { registerYuexiListeners } from "@apps/yuexi/register";
 import { startKeepAliveWatcher } from "./pwa/keepalive";
+import { startInstallCapture } from "./pwa/install";
 import { registerServiceWorker } from "./pwa/register";
 import { router } from "./router";
 import "./styles.css";
 import "./ui/paper.css";
 
 registerServiceWorker();
+startInstallCapture();
 startKeepAliveWatcher();
 registerXifangListeners(kernel.bus);
 registerYuexiListeners(kernel.bus);

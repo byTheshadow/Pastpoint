@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { Pencil } from "../../ui/icons";
 import { AppPane } from "@apps/_shared/AppPane";
 import { useStoreList } from "@apps/_shared/useStore";
 import { identity } from "@kernel/identity";
@@ -129,6 +130,7 @@ export function MePage() {
       nick: nextNick.trim(),
       signature: nextSign.trim(),
       photos: nextPhotos,
+      dismissedAppNoticeIds: stored?.dismissedAppNoticeIds,
     };
     await meData.put(profile);
     await identity.syncHumanCard(profile.nick, profile.signature);
@@ -178,10 +180,6 @@ export function MePage() {
 
   return (
     <AppPane appId="me">
-      <header className="me-top">
-        <p className="me-brand">STUDIO · ME</p>
-      </header>
-
       <section
         ref={heroRef}
         className="me-hero"
@@ -214,19 +212,22 @@ export function MePage() {
             onClick={() => openPicker(slot)}
             aria-label={heroPhoto ? "更换这格照片" : "放入这格照片"}
           >
-            <span className="me-ps-badge">{heroPhoto ? "更换" : "放入"}</span>
+            <span className="me-ps-badge" aria-hidden="true">
+              <Pencil size={12} strokeWidth={2} />
+            </span>
             <span className="me-ps-handle tl" />
             <span className="me-ps-handle tr" />
             <span className="me-ps-handle bl" />
             <span className="me-ps-handle br" />
             <span className="me-ps-canvas">
-              {heroPhoto ? <img src={heroPhoto} alt="" /> : <span>空格</span>}
+              {heroPhoto ? <img src={heroPhoto} alt="" /> : <span className="me-ps-empty">点这里放入照片</span>}
             </span>
           </button>
 
           <div className="me-hero-info">
             <label className="me-nick-field">
               <span className="visually-hidden">网名</span>
+              <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
               <input
                 className="me-nick"
                 value={nick}
@@ -242,6 +243,7 @@ export function MePage() {
             </p>
             <label className="me-sign-field">
               <span className="visually-hidden">个性签名</span>
+              <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
               <textarea
                 className="me-sign"
                 value={signature}

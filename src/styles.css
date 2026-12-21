@@ -194,6 +194,14 @@ body {
   top: calc(100% + 18px);
 }
 
+.river-cap {
+  background: rgba(8, 24, 48, 0.38);
+  border: 1px solid rgba(159, 216, 255, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 0 16px rgba(80, 160, 255, 0.22);
+}
+
 .flake {
   position: fixed;
   left: 0;
@@ -207,6 +215,32 @@ body {
   place-items: center;
   text-decoration: none;
   filter: drop-shadow(0 0 6px rgba(159, 216, 255, 0.7));
+}
+
+.flake-pill {
+  width: auto;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  padding: 0 10px 0 6px;
+  gap: 6px;
+  grid-auto-flow: column;
+  border-radius: 999px;
+  background: rgba(8, 24, 48, 0.42);
+  border: 1px solid rgba(159, 216, 255, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.flake-pill svg {
+  width: 14px;
+  height: 14px;
+}
+
+.flake-lab {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgba(234, 246, 255, 0.9);
+  white-space: nowrap;
 }
 
 .flake svg {
@@ -230,6 +264,13 @@ body {
   width: 44px;
   height: 44px;
   z-index: 6;
+  border-radius: 16px;
+  background: rgba(8, 24, 48, 0.36);
+  border: 1px solid rgba(159, 216, 255, 0.3);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
 }
 
 .river-chrome img {
