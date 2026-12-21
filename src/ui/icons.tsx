@@ -33,6 +33,14 @@ export function X(props: IconProps) {
   );
 }
 
+export function ChevronLeft(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </Base>
+  );
+}
+
 export function Quote(props: IconProps) {
   return (
     <Base {...props}>

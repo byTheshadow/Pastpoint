@@ -23,7 +23,7 @@ import type {
 } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
 import { LlmError } from "@kernel/llm";
-import { Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
+import { ChevronLeft, Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
 import { FramePortal } from "../../ui/FramePortal";
 import { Modal, PaperToast, type ModalSpec } from "../../ui/Modal";
 import { Planet } from "../../ui/Planet";
@@ -167,6 +167,7 @@ export function KuoliePage() {
   }
 
   function openApply(post: KuoliePost) {
+    if (post.writerId === SEED_IDS.humanWriter) return;
     const card = present(post, writerOf(post.writerId));
     setModal({
       icon: "mail",
@@ -187,6 +188,7 @@ export function KuoliePage() {
   }
 
   function openProfile(post: KuoliePost) {
+    if (post.writerId === SEED_IDS.humanWriter) return;
     setCardPostId(post.id);
   }
 
@@ -521,15 +523,28 @@ export function KuoliePage() {
         {openTrial ? (
           <>
             <header className="trial-head">
-              <div>
-                <h2>{nameOf(otherWriter(openTrial))}</h2>
-                <p>
-                  {openTrial.status === "converted"
-                    ? "已经是好友。好友不等于戏里的关系。"
-                    : trialOpen
-                      ? `试聊至 ${dayLabel(openTrial.endsAt)}。不是好友，也不进对戏。`
-                      : "试聊已关窗。旧内容还可以看。"}
-                </p>
+              <div className="trial-head-main">
+                <button
+                  type="button"
+                  className="trial-back"
+                  aria-label="关闭"
+                  onClick={() => setOpenTrialId(null)}
+                >
+                  <ChevronLeft size={18} strokeWidth={2} />
+                </button>
+                <div className="trial-av" aria-hidden="true">
+                  <Planet size={40} delay={0} />
+                </div>
+                <div className="trial-head-copy">
+                  <h2>{nameOf(otherWriter(openTrial))}</h2>
+                  <p>
+                    {openTrial.status === "converted"
+                      ? "已经是好友。好友不等于戏里的关系。"
+                      : trialOpen
+                        ? `试聊三天，至 ${dayLabel(openTrial.endsAt)}。皮下商量，不是好友，也不进对戏。`
+                        : "试聊已关窗。旧内容还可以看。"}
+                  </p>
+                </div>
               </div>
               <div className="trial-head-actions">
                 {openTrial.status === "active" ? (
@@ -542,9 +557,6 @@ export function KuoliePage() {
                     成为好友
                   </button>
                 ) : null}
-                <button type="button" className="pill" onClick={() => setOpenTrialId(null)}>
-                  关闭
-                </button>
               </div>
             </header>
             <div className="trial-msgs">
@@ -593,14 +605,13 @@ export function KuoliePage() {
                 })
               )}
               {generating ? (
-                <div className="m">
-                  <div className="bubble trial-typing" aria-live="polite">
+                <div className="m" aria-live="polite">
+                  <div className="bubble trial-typing">
                     <span className="typing">
                       <span />
                       <span />
                       <span />
                     </span>
-                    正在输入
                   </div>
                 </div>
               ) : null}
@@ -705,30 +716,32 @@ function IntroCard({
   onView: () => void;
 }) {
   const card = present(post, writer);
-  const actions = (
-    <div className="kl-act">
-      <button
-        type="button"
-        className="kl-btn kl-btn-ghost"
-        onClick={(event) => {
-          event.stopPropagation();
-          onView();
-        }}
-      >
-        看主页
-      </button>
-      <button
-        type="button"
-        className="kl-btn kl-btn-pri"
-        onClick={(event) => {
-          event.stopPropagation();
-          onApply();
-        }}
-      >
-        投递申请
-      </button>
-    </div>
-  );
+  const mine = post.writerId === SEED_IDS.humanWriter;
+  const actions =
+    mine || !selected ? null : (
+      <div className="kl-act">
+        <button
+          type="button"
+          className="kl-btn kl-btn-ghost"
+          onClick={(event) => {
+            event.stopPropagation();
+            onView();
+          }}
+        >
+          看主页
+        </button>
+        <button
+          type="button"
+          className="kl-btn kl-btn-pri"
+          onClick={(event) => {
+            event.stopPropagation();
+            onApply();
+          }}
+        >
+          投递申请
+        </button>
+      </div>
+    );
   const style = {
     animationDelay: `${index * 70}ms`,
   } as CSSProperties;
@@ -743,7 +756,7 @@ function IntroCard({
 
   return (
     <article
-      className={`card kl-card ${card.face.className}${selected ? " sel" : ""}`}
+      className={`card kl-card ${card.face.className}${selected ? " sel" : ""}${mine ? " mine" : ""}`}
       data-motion={MOTIONS[index % MOTIONS.length]}
       style={style}
       tabIndex={0}
@@ -751,6 +764,7 @@ function IntroCard({
       onClick={onToggle}
       onKeyDown={onKey}
     >
+      {mine ? <span className="kl-me">我</span> : null}
       <FaceBody layout={card.face.layout} card={card} index={index} actions={actions} />
     </article>
   );
@@ -1049,6 +1063,7 @@ function ComposeIntro({
                     key={id}
                     type="button"
                     className={face === id ? "pill on" : "pill"}
+                    aria-pressed={face === id}
                     onClick={() => setFace(id)}
                   >
                     {FACE_REGISTRY[id]?.label ?? id}
@@ -1090,6 +1105,8 @@ function NameCard({
   if (!post) return null;
   const cn = writer?.cn || post.cn || "写作者";
   const bio = writer?.bio || post.blurb || post.body;
+  const role = writer?.style;
+  const hint = writer?.onlineHint;
   const tags = [
     ...(post.tags ?? []),
     ...(writer?.boundaries ?? []),
@@ -1106,19 +1123,39 @@ function NameCard({
         <article className="kl-idcard" role="dialog" aria-modal="true" aria-labelledby="name-card-title">
           <i className="kl-orb kl-orb-a" aria-hidden="true" />
           <i className="kl-orb kl-orb-b" aria-hidden="true" />
-          <div className="kl-handle" aria-hidden="true" />
-          <button type="button" className="kl-close" aria-label="关闭" onClick={onClose}>
-            <X size={14} strokeWidth={2} />
-          </button>
-          <div className="kl-id-face">
-            <Planet size={72} delay={80} />
+          <i className="kl-orb kl-orb-c" aria-hidden="true" />
+          <div className="kl-id-top">
+            {hint ? (
+              <span className="kl-id-status">
+                <i aria-hidden="true" />
+                {hint}
+              </span>
+            ) : (
+              <span />
+            )}
+            <button type="button" className="kl-close" aria-label="收起" onClick={onClose}>
+              <X size={14} strokeWidth={2} />
+            </button>
           </div>
-          <h2 id="name-card-title">{cn}</h2>
-          <p className="kl-profile-bio">{bio}</p>
+          <div className="kl-id-hero">
+            <div className="kl-disc" aria-hidden="true">
+              <i className="kl-disc-ring" />
+              <span className="kl-disc-inner">
+                <Planet size={64} delay={80} />
+              </span>
+            </div>
+            <div className="kl-id-copy">
+              <h2 id="name-card-title">{cn}</h2>
+              {role ? <p className="kl-id-role">{role}</p> : null}
+              <p className="kl-profile-bio">{bio}</p>
+            </div>
+          </div>
           {tags.length > 0 ? (
             <div className="kl-tags">
-              {tags.map((tag) => (
-                <span key={tag}>{tag}</span>
+              {tags.map((tag, i) => (
+                <span key={tag} className={i % 2 === 0 ? "tilt-l" : "tilt-r"}>
+                  {tag}
+                </span>
               ))}
             </div>
           ) : null}
