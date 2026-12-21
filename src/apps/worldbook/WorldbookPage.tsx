@@ -77,6 +77,7 @@ export function WorldbookPage() {
     [entries.rows, currentBook],
   );
 
+  const enabledCount = orderedBooks.filter((row) => row.enabled).length;
   const storeStatus = combineStoreStatus(books.status, entries.status);
 
   async function toggleEntry(entry: WorldbookEntry) {
@@ -108,6 +109,31 @@ export function WorldbookPage() {
           entries.reload();
         }}
       >
+        <header className="wb-hero">
+          <p className="wb-ghost" aria-hidden="true">
+            设定集
+          </p>
+          <h1 className="wb-headline">
+            先开一本
+            <br />
+            再往里写规则 <span className="wb-mark">WB</span>
+          </h1>
+          <div className="wb-pair">
+            <span className="wb-pill">{orderedBooks.length} 本</span>
+            <span className="wb-pill blue">{enabledCount} 启用</span>
+          </div>
+          <div className="wb-callouts">
+            <p>
+              <span>↘</span>
+              勾选挂载
+            </p>
+            <p>
+              <span>↘</span>
+              范围
+            </p>
+          </div>
+        </header>
+
         <CoverRail
           books={orderedBooks}
           currentId={currentBook?.id ?? null}
@@ -132,38 +158,41 @@ export function WorldbookPage() {
             <p className="wb-empty">这本书还没有规则</p>
           ) : (
             bookEntries.map((entry, i) => (
-              <article key={entry.id} className={`wb-entry${entry.enabled ? "" : " is-off"}`}>
-                <div className="wb-entry-top">
-                  <button type="button" className="wb-entry-open" onClick={() => setEditing(entry)}>
-                    <span className="wb-order">{padIndex(i + 1)}</span>
-                    <span className="wb-entry-name">{entry.title}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={entry.enabled ? "wb-toggle on" : "wb-toggle"}
-                    aria-pressed={entry.enabled}
-                    aria-label={entry.enabled ? "关掉这条" : "启用这条"}
-                    onClick={() => void toggleEntry(entry)}
-                  >
-                    <i />
-                  </button>
-                  <button
-                    type="button"
-                    className="wb-rule-del"
-                    aria-label={`删除 ${entry.title}`}
-                    onClick={() => void removeEntry(entry)}
-                  >
-                    删
+              <article key={entry.id} className={`wb-card wb-entry${entry.enabled ? "" : " is-off"}`}>
+                <i className="wb-swatch" style={{ background: currentBook.color }} aria-hidden="true" />
+                <div className="wb-main">
+                  <div className="wb-entry-top">
+                    <button type="button" className="wb-entry-open" onClick={() => setEditing(entry)}>
+                      <span className="wb-order">{padIndex(i + 1)}</span>
+                      <span className="wb-entry-name">{entry.title}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={entry.enabled ? "wb-toggle on" : "wb-toggle"}
+                      aria-pressed={entry.enabled}
+                      aria-label={entry.enabled ? "关掉这条" : "启用这条"}
+                      onClick={() => void toggleEntry(entry)}
+                    >
+                      <i />
+                    </button>
+                    <button
+                      type="button"
+                      className="wb-rule-del"
+                      aria-label={`删除 ${entry.title}`}
+                      onClick={() => void removeEntry(entry)}
+                    >
+                      删
+                    </button>
+                  </div>
+                  <button type="button" className="wb-snippet" onClick={() => setEditing(entry)}>
+                    {entry.content}
                   </button>
                 </div>
-                <button type="button" className="wb-snippet" onClick={() => setEditing(entry)}>
-                  {entry.content}
-                </button>
               </article>
             ))
           )}
           {currentBook ? (
-            <button type="button" className="wb-add-rule" onClick={() => setEditing("new")}>
+            <button type="button" className="wb-card wb-add-rule" onClick={() => setEditing("new")}>
               新增规则
             </button>
           ) : null}
@@ -294,7 +323,7 @@ function CoverRail({
   return (
     <div
       ref={railRef}
-      className="wb-rail"
+      className="wb-rail wb-fan"
       aria-label="世界书封面"
       onScroll={() => {
         if (frame.current) return;
@@ -310,7 +339,7 @@ function CoverRail({
           <article
             key={book.id}
             data-book-id={book.id}
-            className={on ? "wb-cover-card on" : "wb-cover-card"}
+            className={on ? "wb-cover-card wb-fan-card on" : "wb-cover-card wb-fan-card"}
             style={{
               ["--wb-swatch" as string]: book.color,
               color: inkFor(book.color),
@@ -318,7 +347,7 @@ function CoverRail({
           >
             <button
               type="button"
-              className="wb-cover-face"
+              className={on ? "wb-cover-face on" : "wb-cover-face"}
               aria-current={on ? "true" : undefined}
               aria-label={`${book.title}，${SCOPE_LABEL[book.scope]}`}
               onPointerDown={(event) => onPointerDown(event, book)}

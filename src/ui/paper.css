@@ -3414,7 +3414,9 @@ button.quiet-back {
 }
 
 .store-gate,
+.wb-hero,
 .wb-rail,
+.wb-fan,
 .wb-section,
 .wb-list,
 .wb-editor-head,
@@ -3460,6 +3462,60 @@ button.quiet-back {
   z-index: 24;
 }
 
+.wb-hero {
+  position: relative;
+  padding: 4px 4px 2px;
+  text-align: center;
+}
+
+.wb-ghost {
+  position: absolute;
+  top: 0;
+  left: -4px;
+  margin: 0;
+  font-size: clamp(40px, 12vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  text-align: left;
+  color: rgba(14, 26, 61, 0.06);
+  filter: blur(2.5px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.wb-headline {
+  position: relative;
+  margin: 22px 0 12px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.wb-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 28px;
+  margin: 0 4px;
+  vertical-align: middle;
+  border-radius: 3px;
+  background: var(--wb-blue, var(--blue));
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  transform: rotate(-8deg) translateY(-2px);
+  box-shadow: 0 4px 10px rgba(47, 107, 255, 0.25);
+}
+
+.wb-pair {
+  display: inline-flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
 .wb-callouts {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3497,13 +3553,14 @@ button.quiet-back {
   color: #fff;
 }
 
-.wb-rail {
+.wb-rail,
+.wb-fan {
   display: flex;
   align-items: center;
   gap: var(--wb-snap-gap, 16px);
   min-height: var(--wb-rail-h, 248px);
   margin: 4px -8px 8px;
-  padding: 12px calc(50% - var(--wb-cover-w, 148px) / 2) 28px;
+  padding: 28px calc(50% - var(--wb-cover-w, 148px) / 2) 36px;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
@@ -3520,7 +3577,8 @@ button.quiet-back {
   padding-block: 8px;
 }
 
-.wb-cover-card {
+.wb-cover-card,
+.wb-fan-card {
   position: relative;
   flex: none;
   width: var(--wb-cover-w, 148px);
@@ -3529,15 +3587,30 @@ button.quiet-back {
   color: #fff;
   background: var(--wb-swatch, var(--deep));
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: 0 10px 24px rgba(14, 26, 61, 0.14);
   overflow: hidden;
-  opacity: 0.72;
+  opacity: 0.88;
+  z-index: 1;
+  transform: rotate(-8deg) translateY(12px) scale(0.92);
+  transform-origin: center bottom;
+  transition:
+    transform 0.35s var(--wb-ease, var(--sp)),
+    box-shadow 0.35s var(--wb-ease, var(--sp)),
+    opacity 0.2s var(--wb-ease, var(--sp));
 }
 
-.wb-cover-card.on {
+.wb-cover-card:nth-child(even),
+.wb-fan-card:nth-child(even) {
+  transform: rotate(8deg) translateY(12px) scale(0.92);
+}
+
+.wb-cover-card.on,
+.wb-fan-card.on {
+  z-index: 4;
   opacity: 1;
-  box-shadow: 0 16px 32px rgba(14, 26, 61, 0.22);
+  transform: rotate(0deg) translateY(-10px) scale(1.06);
+  box-shadow: 0 18px 36px rgba(14, 26, 61, 0.24);
 }
 
 .wb-cover-face {
@@ -3873,7 +3946,7 @@ button.quiet-back {
 
 .wb-entry {
   border-radius: var(--wb-radius, 14px);
-  padding: 14px;
+  padding: 14px 16px;
 }
 
 .wb-entry.is-off {
@@ -3984,12 +4057,12 @@ button.quiet-back {
   z-index: 8;
   margin: 0 auto;
   padding: 8px 10px;
+  min-height: var(--wb-dock-h, 56px);
   border-radius: 999px;
   display: flex;
   justify-content: center;
   align-items: center;
   max-width: 40rem;
-  background: var(--glass);
 }
 
 .app-frame .wb-dock-btn {
@@ -4005,15 +4078,12 @@ button.quiet-back {
 }
 
 .app-frame .wb-add-rule {
-  min-height: 44px;
-  padding: 10px 14px;
-  border-radius: var(--wb-radius, 14px);
+  min-height: 52px;
+  padding: 14px 16px;
   font-size: 14px;
   font-weight: 700;
   text-align: left;
-  color: var(--blue);
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
+  color: var(--wb-blue, var(--blue));
 }
 
 .wb-rule-del {
@@ -6136,7 +6206,9 @@ button.quiet-back {
   .scrim,
   .dlg,
   .me-stack-card,
-  .wb-cover-card {
+  .wb-cover-card,
+  .wb-fan-card,
+  .wb-mark {
     animation: none !important;
     transition: none !important;
   }
