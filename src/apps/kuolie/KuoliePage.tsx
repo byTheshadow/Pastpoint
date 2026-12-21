@@ -75,10 +75,16 @@ export function KuoliePage() {
   const [openTrialId, setOpenTrialId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [composeOpen, setComposeOpen] = useState(false);
-  const [cardPostId, setCardPostId] = useState<string | null>(null);
+  const [cardWriterId, setCardWriterId] = useState<string | null>(null);
   const [feedError, setFeedError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [statusLine, setStatusLine] = useState<string | null>(null);
+  const [quote, setQuote] = useState<{
+    body: string;
+    writerId: TrialLine["writerId"];
+    name: string;
+  } | null>(null);
+  const [trialErr, setTrialErr] = useState<string | null>(null);
 
   const ordered = [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const writerOf = (id: string) => writers.rows.find((row) => row.id === id);
@@ -188,8 +194,12 @@ export function KuoliePage() {
   }
 
   function openProfile(post: KuoliePost) {
-    if (post.writerId === SEED_IDS.humanWriter) return;
-    setCardPostId(post.id);
+    openWriterCard(post.writerId);
+  }
+
+  function openWriterCard(writerId: string) {
+    if (writerId === SEED_IDS.humanWriter) return;
+    setCardWriterId(writerId);
   }
 
   async function refreshFeed() {
@@ -305,15 +315,19 @@ export function KuoliePage() {
     const text = draft.trim();
     if (!openTrial || !text || busy || generating) return;
     if (!isTrialWritable(openTrial)) {
-      ping("试聊已关窗，只能看旧内容。");
+      noteTrial("窗已经合上，这句话发不出去。");
       return;
     }
     setBusy(true);
+    setTrialErr(null);
     const line: TrialLine = {
       id: createId("tln"),
       writerId: SEED_IDS.humanWriter,
       body: text,
       createdAt: new Date().toISOString(),
+      quote: quote
+        ? { body: quote.body, writerId: quote.writerId, name: quote.name }
+        : undefined,
     };
     try {
       const withMine: KuolieTrial = {
@@ -322,27 +336,36 @@ export function KuoliePage() {
       };
       await kuolieData.putTrial(withMine);
       setDraft("");
+      setQuote(null);
       trials.reload();
     } catch (err) {
-      ping(err instanceof Error ? err.message : String(err));
+      noteTrial(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
   }
 
   async function triggerAiReply() {
-    if (!openTrial || busy || generating) return;
+    if (!openTrial) return;
+    if (generating) return;
     if (!isTrialWritable(openTrial)) {
-      ping("试聊已关窗，只能看旧内容。");
+      noteTrial("窗已经合上，不能再请对方写了。");
       return;
     }
     setGenerating(true);
+    setTrialErr(null);
     setStatusLine("正在输入…");
     try {
       await replyToTrial(openTrial, writers.rows);
       trials.reload();
     } catch (err) {
-      ping(err instanceof Error ? err.message : String(err));
+      const message =
+        err instanceof LlmError && err.kind === "config"
+          ? "还没有接通模型。去设置里填接口、密钥和模型，再请对方写一句。"
+          : err instanceof Error
+            ? err.message
+            : String(err);
+      noteTrial(message);
       trials.reload();
     } finally {
       setGenerating(false);
@@ -376,9 +399,27 @@ export function KuoliePage() {
     trials.reload();
   }
 
-  function quoteLine(body: string) {
-    const quoted = `「${body.trim()}」\n`;
-    setDraft((cur) => (cur.startsWith(quoted) ? cur : quoted + cur));
+  function quoteLine(line: TrialLine) {
+    setQuote({
+      body: line.body.trim(),
+      writerId: line.writerId,
+      name: nameOf(line.writerId),
+    });
+  }
+
+  function noteTrial(message: string) {
+    setTrialErr(message);
+    ping(message);
+  }
+
+  function trialLede(trial: KuolieTrial) {
+    if (trial.status === "converted") {
+      return "河已经并进同一条。岸上仍是两个人。";
+    }
+    if (isTrialWritable(trial)) {
+      return `这扇窗开到 ${dayLabel(trial.endsAt)}。只谈皮下，不入戏，也不急着认。`;
+    }
+    return "窗已经合上。字还在，话停在这里。";
   }
 
   async function dismissNotice(appId: string) {
@@ -532,19 +573,22 @@ export function KuoliePage() {
                 >
                   <ChevronLeft size={18} strokeWidth={2} />
                 </button>
-                <div className="trial-av" aria-hidden="true">
+                <button
+                  type="button"
+                  className="trial-av"
+                  aria-label={`看${nameOf(otherWriter(openTrial))}主页`}
+                  onClick={() => openWriterCard(otherWriter(openTrial))}
+                >
                   <Planet size={40} delay={0} />
-                </div>
-                <div className="trial-head-copy">
+                </button>
+                <button
+                  type="button"
+                  className="trial-head-copy"
+                  onClick={() => openWriterCard(otherWriter(openTrial))}
+                >
                   <h2>{nameOf(otherWriter(openTrial))}</h2>
-                  <p>
-                    {openTrial.status === "converted"
-                      ? "已经是好友。好友不等于戏里的关系。"
-                      : trialOpen
-                        ? `试聊三天，至 ${dayLabel(openTrial.endsAt)}。皮下商量，不是好友，也不进对戏。`
-                        : "试聊已关窗。旧内容还可以看。"}
-                  </p>
-                </div>
+                  <p>{trialLede(openTrial)}</p>
+                </button>
               </div>
               <div className="trial-head-actions">
                 {openTrial.status === "active" ? (
@@ -567,14 +611,22 @@ export function KuoliePage() {
                   const mine = line.writerId === SEED_IDS.humanWriter;
                   return (
                     <div key={line.id} className={mine ? "m me" : "m"}>
-                      <div className="bubble">{line.body}</div>
+                      <div className="bubble">
+                        {line.quote ? (
+                          <div className="trial-quote">
+                            <span>{line.quote.name || nameOf(line.quote.writerId)}</span>
+                            {clipQuote(line.quote.body)}
+                          </div>
+                        ) : null}
+                        {line.body}
+                      </div>
                       {trialOpen ? (
                         <div className="trial-msg-acts">
                           <button
                             type="button"
                             className="trial-ico"
                             aria-label="引用"
-                            onClick={() => quoteLine(line.body)}
+                            onClick={() => quoteLine(line)}
                           >
                             <Quote size={14} strokeWidth={1.8} />
                           </button>
@@ -617,50 +669,71 @@ export function KuoliePage() {
               ) : null}
             </div>
             {trialOpen ? (
-              <form
-                className="trial-compose"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void persistUserLine();
-                }}
-              >
-                <input
-                  value={draft}
-                  maxLength={500}
-                  placeholder={generating ? "对方正在写…" : "写一句皮下的话"}
-                  aria-label="试聊"
-                  onChange={(event) => setDraft(event.target.value)}
-                />
-                <button
-                  type="submit"
-                  className="trial-ico pri"
-                  aria-label="只发送这句话"
-                  disabled={busy || generating || !draft.trim()}
+              <div className="trial-foot">
+                {quote ? (
+                  <div className="trial-quote-chip">
+                    <div>
+                      <b>{quote.name}</b>
+                      <p>{clipQuote(quote.body)}</p>
+                    </div>
+                    <button type="button" className="trial-ico" aria-label="取消引用" onClick={() => setQuote(null)}>
+                      <X size={14} strokeWidth={2} />
+                    </button>
+                  </div>
+                ) : null}
+                {trialErr ? (
+                  <p className="trial-err" role="alert">
+                    {trialErr}{" "}
+                    {trialErr.includes("设置") ? (
+                      <Link to="/settings">打开设置</Link>
+                    ) : null}
+                  </p>
+                ) : null}
+                <form
+                  className="trial-compose"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void persistUserLine();
+                  }}
                 >
-                  <Send size={16} strokeWidth={1.9} />
-                </button>
-                <button
-                  type="button"
-                  className="trial-ico pri"
-                  aria-label="请对方回复"
-                  disabled={busy || generating}
-                  onClick={() => void triggerAiReply()}
-                >
-                  <Sparkles size={16} strokeWidth={1.9} />
-                </button>
-              </form>
+                  <input
+                    value={draft}
+                    maxLength={500}
+                    placeholder={generating ? "对方正在写…" : quote ? "接这句话…" : "写一句皮下的话"}
+                    aria-label="试聊"
+                    onChange={(event) => setDraft(event.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    className="trial-ico pri"
+                    aria-label="只发送这句话"
+                    disabled={busy || generating || !draft.trim()}
+                  >
+                    <Send size={16} strokeWidth={1.9} />
+                  </button>
+                  <button
+                    type="button"
+                    className="trial-ico pri"
+                    aria-label="请对方回复"
+                    disabled={generating}
+                    onClick={() => void triggerAiReply()}
+                  >
+                    <Sparkles size={16} strokeWidth={1.9} />
+                  </button>
+                </form>
+              </div>
             ) : (
-              <p className="empty trial-closed">不能再发了。</p>
+              <p className="empty trial-closed">窗已经合上。</p>
             )}
           </>
         ) : null}
       </Sheet>
       {modal ? <Modal spec={modal} busy={busy} onClose={() => setModal(null)} /> : null}
-      {cardPostId ? (
+      {cardWriterId ? (
         <NameCard
-          post={ordered.find((row) => row.id === cardPostId)}
-          writer={writerOf(ordered.find((row) => row.id === cardPostId)?.writerId ?? "")}
-          onClose={() => setCardPostId(null)}
+          post={ordered.find((row) => row.writerId === cardWriterId)}
+          writer={writerOf(cardWriterId)}
+          onClose={() => setCardWriterId(null)}
         />
       ) : null}
       {composeOpen ? (
@@ -756,13 +829,13 @@ function IntroCard({
 
   return (
     <article
-      className={`card kl-card ${card.face.className}${selected ? " sel" : ""}${mine ? " mine" : ""}`}
+      className={`card kl-card ${card.face.className}${!mine && selected ? " sel" : ""}${mine ? " mine" : ""}`}
       data-motion={MOTIONS[index % MOTIONS.length]}
       style={style}
-      tabIndex={0}
-      aria-expanded={selected}
-      onClick={onToggle}
-      onKeyDown={onKey}
+      tabIndex={mine ? -1 : 0}
+      aria-expanded={mine ? undefined : selected}
+      onClick={mine ? undefined : onToggle}
+      onKeyDown={mine ? undefined : onKey}
     >
       {mine ? <span className="kl-me">我</span> : null}
       <FaceBody layout={card.face.layout} card={card} index={index} actions={actions} />
@@ -1102,16 +1175,16 @@ function NameCard({
   writer?: Writer;
   onClose: () => void;
 }) {
-  if (!post) return null;
-  const cn = writer?.cn || post.cn || "写作者";
-  const bio = writer?.bio || post.blurb || post.body;
+  if (!post && !writer) return null;
+  const cn = writer?.cn || post?.cn || "写作者";
+  const bio = writer?.bio || post?.blurb || post?.body || "";
   const role = writer?.style;
   const hint = writer?.onlineHint;
   const tags = [
-    ...(post.tags ?? []),
+    ...(post?.tags ?? []),
     ...(writer?.boundaries ?? []),
-    post.want,
-  ].filter((tag, i, all) => tag && all.indexOf(tag) === i).slice(0, 6);
+    post?.want,
+  ].filter((tag, i, all) => tag && all.indexOf(tag) === i).slice(0, 8);
   return (
     <FramePortal>
       <div
@@ -1147,9 +1220,9 @@ function NameCard({
             <div className="kl-id-copy">
               <h2 id="name-card-title">{cn}</h2>
               {role ? <p className="kl-id-role">{role}</p> : null}
-              <p className="kl-profile-bio">{bio}</p>
             </div>
           </div>
+          {bio ? <p className="kl-profile-bio">{bio}</p> : null}
           {tags.length > 0 ? (
             <div className="kl-tags">
               {tags.map((tag, i) => (
@@ -1356,6 +1429,12 @@ function TickerSection({
       </div>
     </section>
   );
+}
+
+function clipQuote(text: string) {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= 72) return t;
+  return `${t.slice(0, 72)}…`;
 }
 
 function dayLabel(iso: string) {

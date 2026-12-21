@@ -120,6 +120,7 @@ export type TrialLine = {
   writerId: WriterId;
   body: string;
   createdAt: string;
+  quote?: { body: string; writerId: WriterId; name?: string };
 };
 
 export type KuolieTrial = {

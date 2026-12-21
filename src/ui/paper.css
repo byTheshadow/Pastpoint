@@ -1176,6 +1176,11 @@ button.quiet-back {
 
 .trial-head-copy {
   min-width: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
 
 .trial-head h2 {
@@ -1196,6 +1201,15 @@ button.quiet-back {
   display: flex;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.app-frame button.trial-head-copy {
+  background: none;
+  color: inherit;
+  border: 0;
+  box-shadow: none;
+  min-height: 0;
+  padding: 0;
 }
 
 .app-frame .trial-back,
@@ -1221,6 +1235,85 @@ button.quiet-back {
   background: linear-gradient(135deg, #e0f2fe, #fff, #dbeafe);
   border: 2px solid #fff;
   overflow: hidden;
+  padding: 0;
+  cursor: pointer;
+}
+
+.trial-foot {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+.trial-quote-chip {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border-left: 3px solid var(--blue);
+  border: 1px solid rgba(186, 210, 255, 0.45);
+  border-left-width: 3px;
+  border-left-color: var(--blue);
+}
+
+.trial-quote-chip div {
+  min-width: 0;
+  flex: 1;
+}
+
+.trial-quote-chip b {
+  display: block;
+  font-size: 11px;
+  color: var(--blue);
+}
+
+.trial-quote-chip p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trial-quote {
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.06);
+  border-left: 3px solid rgba(47, 107, 255, 0.55);
+  font-size: 12px;
+  line-height: 1.4;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.trial-quote span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  margin-bottom: 2px;
+  opacity: 0.75;
+}
+
+.paper-sheet.is-trial .m.me .trial-quote {
+  background: rgba(255, 255, 255, 0.16);
+  border-left-color: rgba(255, 255, 255, 0.7);
+}
+
+.trial-err {
+  margin: 0;
+  font-size: 12px;
+  color: #b45309;
+  line-height: 1.45;
+}
+
+.trial-err a {
+  font-weight: 650;
 }
 
 .trial-msgs {
@@ -1265,7 +1358,7 @@ button.quiet-back {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin: 0 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
   padding: 6px 6px 6px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.84);
@@ -4877,6 +4970,7 @@ button.quiet-back {
 }
 
 .app-pane[data-app="kuolie"] .kl-card.mine {
+  cursor: default;
   background:
     linear-gradient(180deg, rgba(232, 244, 255, 0.82), rgba(255, 255, 255, 0.78)),
     rgba(255, 255, 255, 0.7);
@@ -5154,6 +5248,7 @@ button.quiet-back {
 .kl-id-copy {
   min-width: 0;
   flex: 1;
+  overflow: visible;
 }
 
 .kl-idcard h2 {
@@ -5188,10 +5283,15 @@ button.quiet-back {
 }
 
 .kl-profile-bio {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--mute);
-  line-height: 1.45;
+  margin: 0;
+  max-height: 28vh;
+  overflow-y: auto;
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .kl-facts {
@@ -5412,7 +5512,8 @@ button.quiet-back {
 }
 
 .kl-idcard {
-  overflow: hidden;
+  overflow: auto;
+  max-height: min(86dvh, 640px);
 }
 
 .kl-orb {
