@@ -131,6 +131,7 @@ export function MePage() {
       signature: nextSign.trim(),
       photos: nextPhotos,
       dismissedAppNoticeIds: stored?.dismissedAppNoticeIds,
+      promptedTrialIds: stored?.promptedTrialIds,
     };
     await meData.put(profile);
     await identity.syncHumanCard(profile.nick, profile.signature);
@@ -206,24 +207,6 @@ export function MePage() {
         </svg>
 
         <div className="me-hero-top">
-          <button
-            type="button"
-            className="me-ps"
-            onClick={() => openPicker(slot)}
-            aria-label={heroPhoto ? "更换这格照片" : "放入这格照片"}
-          >
-            <span className="me-ps-badge" aria-hidden="true">
-              <Pencil size={12} strokeWidth={2} />
-            </span>
-            <span className="me-ps-handle tl" />
-            <span className="me-ps-handle tr" />
-            <span className="me-ps-handle bl" />
-            <span className="me-ps-handle br" />
-            <span className="me-ps-canvas">
-              {heroPhoto ? <img src={heroPhoto} alt="" /> : <span className="me-ps-empty">点这里放入照片</span>}
-            </span>
-          </button>
-
           <div className="me-hero-info">
             <label className="me-nick-field">
               <span className="visually-hidden">网名</span>
@@ -257,20 +240,25 @@ export function MePage() {
           </div>
         </div>
 
-        <div className="me-tools" role="tablist" aria-label="照片格">
+        <div className="me-photos" aria-label="照片格">
           {PHOTO_SLOTS.map((i) => (
             <button
               key={i}
               type="button"
-              role="tab"
-              aria-selected={slot === i}
-              className={slot === i ? "me-chip is-on" : "me-chip"}
+              className={slot === i ? "me-frame is-on" : "me-frame"}
               onClick={() => {
                 setSlot(i);
-                if (!photos[i]) openPicker(i);
+                openPicker(i);
               }}
+              aria-label={photos[i] ? `更换${PHOTO_CHIP[i]}` : `放入${PHOTO_CHIP[i]}`}
             >
-              {PHOTO_CHIP[i]}
+              <span className="me-frame-canvas">
+                {photos[i] ? (
+                  <img src={photos[i]!} alt="" />
+                ) : (
+                  <span className="me-frame-empty">{PHOTO_CHIP[i]}</span>
+                )}
+              </span>
             </button>
           ))}
         </div>
@@ -324,13 +312,18 @@ export function MePage() {
               <button
                 key={card.id}
                 type="button"
-                className="me-stack-card"
+                className="me-stack-card me-ticket"
                 data-pos={String(pos)}
                 onClick={() => setStack((n) => (n + 1) % workflow.length)}
               >
-                <span className="me-stack-tag">{card.tag}</span>
-                <strong>{card.title}</strong>
-                <p>{card.desc}</p>
+                <span className="me-ticket-stub" aria-hidden="true">
+                  <span className="me-stack-tag">{card.tag}</span>
+                  <i className="me-ticket-barcode" />
+                </span>
+                <span className="me-ticket-body">
+                  <strong>{card.title}</strong>
+                  <p>{card.desc}</p>
+                </span>
               </button>
             );
           })}

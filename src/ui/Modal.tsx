@@ -10,6 +10,7 @@ export type ModalSpec = {
   confirmLabel: string;
   cancelLabel?: string | null;
   onConfirm: (value: string) => void | Promise<void>;
+  onCancel?: () => void | Promise<void>;
 };
 
 export function Modal({
@@ -86,7 +87,17 @@ export function Modal({
         </div>
         <div className="r">
           {cancel ? (
-            <button type="button" className="pill" disabled={busy} onClick={onClose}>
+            <button
+              type="button"
+              className="pill"
+              disabled={busy}
+              onClick={() => {
+                void (async () => {
+                  await spec.onCancel?.();
+                  onClose();
+                })();
+              }}
+            >
               {cancel}
             </button>
           ) : null}

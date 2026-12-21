@@ -72,9 +72,15 @@ export async function autoAcceptIfSimulated(row: KuolieApplication, writers: Wri
   return true;
 }
 
+export function isTrialDue(trial: KuolieTrial) {
+  if (trial.status !== "active") return false;
+  return new Date(trial.endsAt).getTime() <= Date.now();
+}
+
 export async function convertToFriend(trial: KuolieTrial) {
-  if (trial.status === "expired") {
-    throw new Error("试聊已关窗，不能再转好友。");
+  if (trial.status === "converted") return;
+  if (trial.status !== "active" && trial.status !== "expired") {
+    throw new Error("这条试聊不能再转好友。");
   }
   const friends = await kuolieData.listFriendships();
   const exists = friends.find(

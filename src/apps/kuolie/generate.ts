@@ -9,7 +9,10 @@ import { db } from "@kernel/storage";
 import type { PostId, SkinId, WriterId } from "@kernel/ids";
 import { kuolieData } from "./data";
 
-const FEED_CAP = 50;
+export const FEED_CAP = 50;
+export const HUMAN_INTRO_CAP = 16;
+export const TRIAL_LINE_CAP = 80;
+export const NOTICE_ID_CAP = 48;
 const BATCH = 4;
 const CORE_WRITERS = new Set<string>([SEED_IDS.humanWriter, SEED_IDS.lampWriter]);
 
@@ -34,21 +37,47 @@ export async function capKuolieFeed() {
     posts = posts.filter((row) => row.id !== post.id);
   }
 
+  const humans = () => posts.filter((row) => row.writerId === SEED_IDS.humanWriter);
+  while (humans().length > HUMAN_INTRO_CAP) {
+    const oldestHuman = humans()[0];
+    if (!oldestHuman) break;
+    await drop(oldestHuman);
+  }
+
   while (posts.length > FEED_CAP) {
     const oldestOther = posts.find((row) => row.writerId !== SEED_IDS.humanWriter);
     if (!oldestOther) break;
     await drop(oldestOther);
   }
 
-  const humanPosts = () => posts.filter((row) => row.writerId === SEED_IDS.humanWriter);
-  while (posts.length > FEED_CAP) {
-    const keepLastHuman = humanPosts().length <= 1;
-    const oldest = posts.find((row) => !(keepLastHuman && row.writerId === SEED_IDS.humanWriter));
-    if (!oldest) break;
-    await drop(oldest);
+  await pruneOrphanWriters(posts);
+}
+
+export async function pruneKuolieRecords() {
+  const [applications, trials] = await Promise.all([
+    kuolieData.listApplications(),
+    kuolieData.listTrials(),
+  ]);
+
+  for (const trial of trials) {
+    if (trial.status === "expired") {
+      await kuolieData.deleteTrial(trial.id);
+      continue;
+    }
+    const lines = trial.lines ?? [];
+    if (lines.length <= TRIAL_LINE_CAP) continue;
+    const kept = lines
+      .slice()
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .slice(-TRIAL_LINE_CAP);
+    await kuolieData.putTrial({ ...trial, lines: kept });
   }
 
-  await pruneOrphanWriters(posts);
+  for (const row of applications) {
+    if (row.status === "expired" || row.status === "declined") {
+      await kuolieData.deleteApplication(row.id);
+    }
+  }
 }
 
 export async function generateKuolieBatch() {

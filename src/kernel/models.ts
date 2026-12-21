@@ -48,6 +48,8 @@ export type MeProfile = {
   photos: [string | null, string | null, string | null];
   /** 扩列上栏 ticker 已关掉的申请 id，不删申请本身。 */
   dismissedAppNoticeIds?: string[];
+  /** 试聊到期「成为好友？」已问过的 trial id。 */
+  promptedTrialIds?: string[];
 };
 
 export type WorldbookScopeKind = "global" | "kuolie" | "yuexi" | "skin" | "room";

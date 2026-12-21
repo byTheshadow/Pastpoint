@@ -34,6 +34,8 @@ import { FACE_IDS, FACE_REGISTRY, resolveFace, type FaceLayout } from "./faces";
 import {
   capKuolieFeed,
   generateKuolieBatch,
+  NOTICE_ID_CAP,
+  pruneKuolieRecords,
   replyToTrial,
   rerollTrialLine,
   rerollTrialReply,
@@ -42,7 +44,7 @@ import {
   acceptApplication,
   autoAcceptIfSimulated,
   convertToFriend,
-  expireDueTrials,
+  isTrialDue,
   isTrialWritable,
 } from "./flow";
 import { KlIcon } from "./KuolieIcons";
@@ -85,16 +87,18 @@ export function KuoliePage() {
   const trialOpen = openTrial ? isTrialWritable(openTrial) : false;
 
   useEffect(() => {
-    void expireDueTrials().then((changed) => {
-      if (!changed) return;
-      applications.reload();
-      trials.reload();
-    });
-    void capKuolieFeed().then(() => {
-      posts.reload();
-      writers.reload();
-    });
-    // 只在进扩列时扫一次到期，并按 50 条封顶。
+    void capKuolieFeed()
+      .then(() => pruneKuolieRecords())
+      .then(() => {
+        posts.reload();
+        writers.reload();
+        applications.reload();
+        trials.reload();
+      })
+      .catch((err) => {
+        setFeedError(err instanceof Error ? err.message : String(err));
+      });
+    // 进扩列时封顶 feed、剪掉过期/婉拒申请。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -119,6 +123,20 @@ export function KuoliePage() {
 
   const meProfile = profiles.rows.find((row) => row.id === PROFILE_ID);
   const dismissedNoticeIds = meProfile?.dismissedAppNoticeIds ?? [];
+  const promptedTrialIds = meProfile?.promptedTrialIds ?? [];
+
+  async function patchProfile(patch: Partial<MeProfile>) {
+    const current = (await meData.get()) ?? {
+      id: PROFILE_ID,
+      nick: "",
+      signature: "",
+      photos: emptyPhotos(),
+      dismissedAppNoticeIds: [],
+      promptedTrialIds: [],
+    };
+    await meData.put({ ...current, ...patch });
+    profiles.reload();
+  }
 
   async function submitApplication(post: KuoliePost, reason: string) {
     const existing = await kuolieData.listApplications();
@@ -212,6 +230,7 @@ export function KuoliePage() {
   async function decline(row: KuolieApplication) {
     try {
       await kuolieData.putApplication({ ...row, status: "declined" });
+      await pruneKuolieRecords();
       applications.reload();
       ping("已婉拒");
     } catch (err) {
@@ -219,18 +238,31 @@ export function KuoliePage() {
     }
   }
 
-  function confirmFriends(trial: KuolieTrial) {
+  async function markTrialPrompted(trialId: string) {
+    const ids = [...new Set([...promptedTrialIds, trialId])].slice(-NOTICE_ID_CAP);
+    await patchProfile({ promptedTrialIds: ids });
+  }
+
+  function confirmFriends(trial: KuolieTrial, fromExpiry = false) {
+    const due = fromExpiry || isTrialDue(trial) || trial.status === "expired";
     setModal({
       icon: "user",
-      title: "成为好友",
-      summary:
-        "确认后试聊窗口会关掉。好友只表示愿意继续往来，不等于戏里的关系。",
+      title: due ? "试聊到期了。成为好友？" : "成为好友",
+      summary: due
+        ? "第三天到了。确认后会成为好友；婉拒则关窗并过期。好友不等于戏里的关系。"
+        : "确认后试聊窗口会关掉。好友只表示愿意继续往来，不等于戏里的关系。",
       confirmLabel: "确认成为好友",
-      cancelLabel: "取消",
+      cancelLabel: due ? "婉拒并过期" : "取消",
+      onCancel: due
+        ? async () => {
+            await declineExpiry(trial);
+          }
+        : undefined,
       onConfirm: async () => {
         setBusy(true);
         try {
           await convertToFriend(trial);
+          await markTrialPrompted(trial.id);
           applications.reload();
           trials.reload();
           friends.reload();
@@ -244,6 +276,27 @@ export function KuoliePage() {
         }
       },
     });
+  }
+
+  async function declineExpiry(trial: KuolieTrial) {
+    setBusy(true);
+    try {
+      await kuolieData.putTrial({ ...trial, status: "expired" });
+      const apps = await kuolieData.listApplications();
+      const application = apps.find((row) => row.id === trial.applicationId);
+      if (application && application.status === "active") {
+        await kuolieData.putApplication({ ...application, status: "expired" });
+      }
+      await markTrialPrompted(trial.id);
+      await pruneKuolieRecords();
+      applications.reload();
+      trials.reload();
+      ping("已过期。");
+    } catch (err) {
+      ping(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function persistUserLine() {
@@ -327,22 +380,30 @@ export function KuoliePage() {
   }
 
   async function dismissNotice(appId: string) {
-    const current = (await meData.get()) ?? {
-      id: PROFILE_ID,
-      nick: "",
-      signature: "",
-      photos: emptyPhotos(),
-      dismissedAppNoticeIds: [],
-    };
-    const ids = new Set(current.dismissedAppNoticeIds ?? []);
-    ids.add(appId);
-    await meData.put({ ...current, dismissedAppNoticeIds: [...ids] });
-    profiles.reload();
+    const ids = [...new Set([...dismissedNoticeIds, appId])].slice(-NOTICE_ID_CAP);
+    await patchProfile({ dismissedAppNoticeIds: ids });
   }
 
+  useEffect(() => {
+    if (modal || busy) return;
+    const due = trials.rows.find(
+      (row) => isTrialDue(row) && !promptedTrialIds.includes(row.id),
+    );
+    if (!due) return;
+    void markTrialPrompted(due.id);
+    confirmFriends(due, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trials.rows, promptedTrialIds, modal, busy]);
+
   const problem = posts.error || applications.error || trials.error || writers.error;
-  const outgoing = applications.rows.filter((row) => row.fromWriterId === SEED_IDS.humanWriter);
-  const incoming = applications.rows.filter((row) => row.toWriterId === SEED_IDS.humanWriter);
+  const liveStatus = (status: TrialStatus) =>
+    status === "pending" || status === "active" || status === "converted";
+  const outgoing = applications.rows.filter(
+    (row) => row.fromWriterId === SEED_IDS.humanWriter && liveStatus(row.status),
+  );
+  const incoming = applications.rows.filter(
+    (row) => row.toWriterId === SEED_IDS.humanWriter && liveStatus(row.status),
+  );
 
   return (
     <AppPane appId="kuolie">
@@ -381,7 +442,19 @@ export function KuoliePage() {
         </button>
       </div>
       {problem ? <p className="warn kl-pad">{problem}</p> : null}
-      {feedError ? <p className="warn paper-err kl-pad">{feedError}</p> : null}
+      {feedError ? (
+        <p className="warn paper-err kl-banner kl-pad" role="alert">
+          <span>{feedError}</span>
+          <button
+            type="button"
+            className="kl-banner-x"
+            aria-label="关掉这条提示"
+            onClick={() => setFeedError(null)}
+          >
+            <X size={13} strokeWidth={2} />
+          </button>
+        </p>
+      ) : null}
       {statusLine && !openTrial ? <p className="kl-status-line">{statusLine}</p> : null}
       {!ties ? (
         <TickerSection
@@ -459,12 +532,12 @@ export function KuoliePage() {
                 </p>
               </div>
               <div className="trial-head-actions">
-                {trialOpen ? (
+                {openTrial.status === "active" ? (
                   <button
                     type="button"
                     className="pill"
                     disabled={busy}
-                    onClick={() => confirmFriends(openTrial)}
+                    onClick={() => confirmFriends(openTrial, isTrialDue(openTrial))}
                   >
                     成为好友
                   </button>
@@ -582,20 +655,14 @@ export function KuoliePage() {
       {composeOpen ? (
         <ComposeIntro
           writer={writerOf(SEED_IDS.humanWriter)}
-          busy={busy}
           onClose={() => setComposeOpen(false)}
           onSave={async (draftPost) => {
-            setBusy(true);
-            try {
-              await kuolieData.putPost(draftPost);
-              await capKuolieFeed();
-              posts.reload();
-              writers.reload();
-              setComposeOpen(false);
-              ping("已写进扩列");
-            } finally {
-              setBusy(false);
-            }
+            await kuolieData.putPost(draftPost);
+            await capKuolieFeed();
+            posts.reload();
+            writers.reload();
+            setComposeOpen(false);
+            ping("已写进扩列");
           }}
         />
       ) : null}
@@ -891,12 +958,10 @@ function FaceBody({
 
 function ComposeIntro({
   writer,
-  busy,
   onClose,
   onSave,
 }: {
   writer?: Writer;
-  busy: boolean;
   onClose: () => void;
   onSave: (post: KuoliePost) => void | Promise<void>;
 }) {
@@ -905,9 +970,14 @@ function ComposeIntro({
   const [tags, setTags] = useState("");
   const [face, setFace] = useState("chip");
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   async function confirm() {
-    if (!blurb.trim() || !want.trim()) return;
+    if (!blurb.trim() || !want.trim()) {
+      setError("想说的和想扩都要写。");
+      return;
+    }
+    if (saving) return;
     const tagList = tags
       .split(/[,，、\s]+/)
       .map((item) => item.trim())
@@ -924,10 +994,13 @@ function ComposeIntro({
       face,
     };
     setError(null);
+    setSaving(true);
     try {
       await onSave(post);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -936,7 +1009,7 @@ function ComposeIntro({
     <div
       className="scrim kl-sheet-scrim"
       onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
+        if (event.target === event.currentTarget && !saving) onClose();
       }}
     >
       <div className="dlg kl-sheet" role="dialog" aria-modal="true" aria-labelledby="compose-title">
@@ -987,16 +1060,16 @@ function ComposeIntro({
           {error ? <p className="dlg-error">{error}</p> : null}
         </div>
         <div className="r">
-          <button type="button" className="kl-btn kl-btn-ghost" disabled={busy} onClick={onClose}>
+          <button type="button" className="kl-btn kl-btn-ghost" disabled={saving} onClick={onClose}>
             取消
           </button>
           <button
             type="button"
             className="kl-btn kl-btn-pri"
-            disabled={busy || !blurb.trim() || !want.trim()}
+            disabled={saving || !blurb.trim() || !want.trim()}
             onClick={() => void confirm()}
           >
-            {busy ? "请稍等…" : "发出"}
+            {saving ? "请稍等…" : "发出"}
           </button>
         </div>
       </div>
@@ -1107,6 +1180,7 @@ function TieColumn({
             {group.map((row) => {
               const trial = trials.find((item) => item.applicationId === row.id);
               const writable = trial ? isTrialWritable(trial) : false;
+              const canFriend = Boolean(trial && trial.status === "active");
               return (
                 <article key={row.id} className="tie-card">
                   <span className={`kl-status kl-status-${status}`}>
@@ -1133,7 +1207,7 @@ function TieColumn({
                         {writable ? "进入试聊" : "看旧内容"}
                       </button>
                     ) : null}
-                    {trial && writable ? (
+                    {trial && canFriend ? (
                       <button type="button" className="pill" disabled={busy} onClick={() => onConvert(trial)}>
                         成为好友
                       </button>
@@ -1215,7 +1289,8 @@ function TickerSection({
             incoming.map((row) => (
               <div key={row.id} className="kl-vitem">
                 <button type="button" className="kl-vlink" onClick={onOpenTies}>
-                  {nameOf(row.fromWriterId)} 投来申请
+                  <span className="kl-vname">{nameOf(row.fromWriterId)}</span>
+                  <span className="kl-vrest">投来申请</span>
                 </button>
                 <button
                   type="button"

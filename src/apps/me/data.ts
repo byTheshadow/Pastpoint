@@ -11,8 +11,8 @@ export const meData = {
 };
 
 const MAX_BYTES = 8 * 1024 * 1024;
-const MAX_EDGE = 960;
-const JPEG_Q = 0.82;
+const MAX_EDGE = 640;
+const JPEG_Q = 0.68;
 
 export async function photoToDataUrl(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("请选择图片文件。");
