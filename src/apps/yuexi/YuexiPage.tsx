@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
-import { useStoreList } from "@apps/_shared/useStore";
+import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useStore";
 import { xifangData } from "@apps/xifang/data";
 import { kernel } from "@kernel/context";
 import { createId } from "@kernel/ids";
@@ -152,13 +152,15 @@ export function YuexiPage() {
     return true;
   });
 
+  const storeStatus = combineStoreStatus(posts.status, apps.status, skins.status);
+
   return (
     <AppPane appId="yuexi">
       <header className="yx-top">
         <button
           type="button"
           className="yx-icon-btn"
-          disabled={busy}
+          disabled={busy || storeStatus !== "ready"}
           aria-label={busy ? "正在书写…" : "刷新约戏磁带"}
           onClick={refreshBatch}
         >
@@ -169,6 +171,14 @@ export function YuexiPage() {
       {statusHint ? <p className="yx-status">{statusHint}</p> : null}
       {error ? <p className="warn">{error}</p> : null}
 
+      <StoreGate
+        status={storeStatus}
+        onRetry={() => {
+          posts.reload();
+          apps.reload();
+          skins.reload();
+        }}
+      >
       <section className="yx-stage-head">
         <div className="yx-time-row">
           <div className="yx-clock-wrap">
@@ -360,6 +370,7 @@ export function YuexiPage() {
           onClose={() => setNotebook(null)}
         />
       ) : null}
+      </StoreGate>
     </AppPane>
   );
 }

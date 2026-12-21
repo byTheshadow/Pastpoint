@@ -1947,23 +1947,25 @@ button.quiet-back {
 }
 
 .app-pane[data-app="worldbook"] {
-  --wb-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --wb-glass: rgba(255, 255, 255, 0.64);
+  --wb-ease: var(--sp);
+  --wb-glass: var(--glass);
   --wb-glass-edge: rgba(14, 26, 61, 0.09);
-  --wb-ink: #0e1a3d;
-  --wb-mute: #7a86a6;
-  --wb-blue: #0095ff;
-  --wb-orange: #ff5520;
+  --wb-ink: var(--ink);
+  --wb-mute: var(--mute);
+  --wb-blue: var(--blue);
   --wb-card-gap: 10px;
-  --wb-fan-w: 102px;
-  --wb-fan-h: 138px;
+  --wb-cover-w: 148px;
+  --wb-cover-h: 196px;
+  --wb-rail-h: 248px;
+  --wb-snap-gap: 16px;
   --wb-swatch-w: 10px;
   --wb-radius: 14px;
   --wb-chip-h: 28px;
   --wb-switch-w: 38px;
   --wb-switch-h: 20px;
+  --wb-dock-h: 56px;
   z-index: 1;
-  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-pane[data-app="worldbook"] .paper-float {
@@ -3411,9 +3413,8 @@ button.quiet-back {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-.wb-top,
-.wb-hero,
-.wb-fan,
+.store-gate,
+.wb-rail,
 .wb-section,
 .wb-list,
 .wb-editor-head,
@@ -3425,115 +3426,38 @@ button.quiet-back {
   z-index: 1;
 }
 
-.wb-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0 4px;
-  margin-top: 8px;
+.store-gate {
+  margin: 24px 8px 12px;
+  padding: 20px 18px;
+  max-width: 36ch;
+  border-radius: var(--wb-radius, 14px);
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+}
+
+.store-gate p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.app-frame .store-gate-btn {
+  margin-top: 14px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--ink);
+  color: #fff;
 }
 
 .app-pane[data-app="worldbook"] {
   padding-top: max(58px, calc(env(safe-area-inset-top, 0px) + 46px));
 }
 
-.wb-switch {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 10px;
-  background: rgba(14, 26, 61, 0.05);
-  border: 1px solid rgba(14, 26, 61, 0.06);
-}
-
-.wb-tab {
-  min-height: 32px;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--wb-mute, var(--mute));
-  border-radius: 7px;
-  transition: background 0.25s var(--wb-ease, var(--sp)), color 0.25s var(--wb-ease, var(--sp));
-}
-
-.wb-tab.on {
-  background: #fff;
-  color: var(--wb-ink, var(--ink));
-  box-shadow: 0 1px 3px rgba(14, 26, 61, 0.08);
-}
-
-.wb-meta {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--wb-mute, var(--mute));
-}
-
-.wb-hero {
-  position: relative;
-  padding: 28px 8px 8px;
-  text-align: center;
-  overflow: visible;
-}
-
-.wb-ghost {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 8px;
-  margin: 0;
-  overflow: visible;
-  font-size: clamp(32px, 10vw, 52px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 0.9;
-  color: rgba(14, 26, 61, 0.06);
-  filter: blur(2.5px);
-  pointer-events: none;
-  user-select: none;
-}
-
-.wb-headline {
-  position: relative;
-  margin: 22px 0 12px;
-  font-size: clamp(26px, 6vw, 34px);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-  color: var(--wb-ink, var(--ink));
-}
-
-.wb-lede {
-  margin: 0 auto 14px;
-  max-width: 42ch;
-  font-size: 13px;
-  color: var(--wb-mute, var(--mute));
-}
-
-.wb-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 28px;
-  margin: 0 6px;
-  background: var(--blue);
-  color: #fff;
-  font-size: 9px;
-  font-weight: 800;
-  border-radius: 3px;
-  transform: rotate(-8deg) translateY(-2px);
-  vertical-align: middle;
-  box-shadow: 0 4px 10px rgba(47, 107, 255, 0.25);
-}
-
-.wb-pair {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-bottom: 8px;
+.app-pane[data-app="worldbook"] .kl-home {
+  z-index: 24;
 }
 
 .wb-callouts {
@@ -3573,53 +3497,59 @@ button.quiet-back {
   color: #fff;
 }
 
-.wb-fan {
-  --wb-fan-overlap: -12px;
-  min-height: 200px;
-  height: auto;
-  margin: 8px 4px 28px;
+.wb-rail {
   display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  overflow: visible;
-  padding: 28px 12px 32px;
+  align-items: center;
+  gap: var(--wb-snap-gap, 16px);
+  min-height: var(--wb-rail-h, 248px);
+  margin: 4px -8px 8px;
+  padding: 12px calc(50% - var(--wb-cover-w, 148px) / 2) 28px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
-.wb-fan-card {
-  width: var(--wb-fan-w, 102px);
-  height: var(--wb-fan-h, 138px);
-  margin: 0 var(--wb-fan-overlap);
+.wb-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.wb-rail.is-empty {
+  min-height: 72px;
+  padding-block: 8px;
+}
+
+.wb-cover-card {
+  position: relative;
   flex: none;
-  padding: 12px 10px;
-  border-radius: 8px;
+  width: var(--wb-cover-w, 148px);
+  height: var(--wb-cover-h, 196px);
+  scroll-snap-align: center;
+  color: #fff;
+  background: var(--wb-swatch, var(--deep));
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 24px rgba(14, 26, 61, 0.14);
+  overflow: hidden;
+  opacity: 0.72;
+}
+
+.wb-cover-card.on {
+  opacity: 1;
+  box-shadow: 0 16px 32px rgba(14, 26, 61, 0.22);
+}
+
+.wb-cover-face {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 14px 12px 44px;
   text-align: left;
-  color: #fff;
-  background: var(--wb-swatch, #0e1a3d);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 10px 24px rgba(14, 26, 61, 0.14);
-  transition: transform 0.35s var(--wb-ease, var(--sp)), box-shadow 0.35s var(--wb-ease, var(--sp));
-}
-
-.wb-fan-card:nth-child(1) { transform: rotate(-11deg) translateY(14px); z-index: 1; }
-.wb-fan-card:nth-child(2) { transform: rotate(-4deg) translateY(2px); z-index: 2; }
-.wb-fan-card:nth-child(3) { transform: rotate(3deg) translateY(-4px); z-index: 3; }
-.wb-fan-card:nth-child(4) { transform: rotate(10deg) translateY(12px); z-index: 2; }
-
-.wb-fan-card.is-on,
-.wb-fan-card.is-on:nth-child(n) {
-  transform: rotate(0deg) translateY(-16px) scale(1.06);
-  z-index: 10;
-  box-shadow: 0 18px 36px rgba(14, 26, 61, 0.24);
-}
-
-.wb-fan-card.is-empty {
-  background: rgba(255, 255, 255, 0.7);
-  color: var(--wb-ink, var(--ink));
-  transform: none;
-  margin: 0;
+  color: inherit;
+  min-height: 44px;
 }
 
 .wb-fan-code {
@@ -3629,8 +3559,9 @@ button.quiet-back {
   opacity: 0.7;
 }
 
-.wb-fan-card strong {
-  font-size: 13px;
+.wb-fan-card strong,
+.wb-cover-face strong {
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -3979,7 +3910,7 @@ button.quiet-back {
   font-variant-numeric: tabular-nums;
 }
 
-.wb-toggle {
+.app-frame .wb-toggle {
   flex: none;
   width: var(--wb-switch-w, 38px);
   height: var(--wb-switch-h, 20px);
@@ -3989,8 +3920,8 @@ button.quiet-back {
   transition: background 0.2s var(--wb-ease, var(--sp));
 }
 
-.wb-toggle.on {
-  background: var(--wb-ink, var(--ink));
+.app-frame .wb-toggle.on {
+  background: var(--ink);
 }
 
 .wb-toggle i {
@@ -4046,43 +3977,74 @@ button.quiet-back {
 }
 
 .wb-dock {
-  position: sticky;
-  bottom: 12px;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: 8;
-  margin-top: 20px;
-  padding: 10px 14px;
-  border-radius: 14px;
+  margin: 0 auto;
+  padding: 8px 10px;
+  border-radius: 999px;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  gap: 12px;
   max-width: 40rem;
+  background: var(--glass);
 }
 
-.wb-dock p {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.wb-dock-btn {
+.app-frame .wb-dock-btn {
   flex: none;
-  min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--wb-ink, var(--ink));
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--ink);
   color: #fff;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wb-fan-card,
-  .wb-fan-card.is-on,
-  .wb-fan-card.is-on:nth-child(n),
-  .wb-fan-card:nth-child(n) {
-    transform: none;
-  }
+.app-frame .wb-add-rule {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--wb-radius, 14px);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  color: var(--blue);
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+}
+
+.wb-rule-del {
+  flex: none;
+  min-width: 44px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+}
+
+.wb-cover-edit {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  min-width: 44px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.wb-cover-card > .wb-toggle {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 2;
 }
 
 .app-pane[data-app="me"] {
@@ -4722,7 +4684,7 @@ button.quiet-back {
 
 .app-frame:has(.app-pane[data-app="kuolie"]) > .quiet-back,
 .app-frame:has(.app-pane[data-app="worldbook"]) > .quiet-back {
-  /* 页内已有可点的「回河面」，避免叠两层挡住挑选/编辑。 */
+  /* 页内已有可点的「回河面」，避免叠两层挡住封面。 */
   visibility: hidden;
   pointer-events: none;
 }
@@ -5945,11 +5907,6 @@ button.quiet-back {
   transform-origin: left center;
 }
 
-.wb-fan-card {
-  position: relative;
-  overflow: hidden;
-}
-
 .wb-cover {
   position: absolute;
   inset: 0;
@@ -5962,10 +5919,6 @@ button.quiet-back {
       rgba(255, 255, 255, 0.08) 10px 12px
     ),
     radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.35), transparent 42%);
-}
-
-.wb-fan-card:hover {
-  transform: rotate(0deg) translateY(-8px);
 }
 
 .wb-book-bar {
@@ -6183,7 +6136,7 @@ button.quiet-back {
   .scrim,
   .dlg,
   .me-stack-card,
-  .wb-fan-card {
+  .wb-cover-card {
     animation: none !important;
     transition: none !important;
   }
