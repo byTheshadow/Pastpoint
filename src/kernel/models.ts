@@ -11,6 +11,7 @@ import type {
   SaveId,
   SkinId,
   TrialId,
+  WorldbookBookId,
   WorldbookEntryId,
   WriterId,
 } from "./ids";
@@ -52,6 +53,8 @@ export type MeProfile = {
   promptedTrialIds?: string[];
 };
 
+export type WorldbookBookScope = "global" | "kuolie" | "yuexi";
+
 export type WorldbookScopeKind = "global" | "kuolie" | "yuexi" | "skin" | "room";
 
 export type WorldbookScope =
@@ -66,8 +69,19 @@ export type WorldbookTrigger = "always" | "keyword";
 /** 这条说明会进哪些生成。 */
 export type WorldbookPipe = "play" | "trial" | "kuolie-feed" | "yuexi-feed";
 
+export type WorldbookBook = {
+  id: WorldbookBookId;
+  title: string;
+  enabled: boolean;
+  scope: WorldbookBookScope;
+  color: string;
+  cover?: string;
+  createdAt: string;
+};
+
 export type WorldbookEntry = {
   id: WorldbookEntryId;
+  bookId: WorldbookBookId;
   title: string;
   content: string;
   enabled: boolean;
@@ -190,6 +204,7 @@ export type RoomMessage = {
   layer: RoomMessageLayer;
   body: string;
   createdAt: string;
+  quote?: { body: string; writerId: WriterId; name?: string };
 };
 
 export type RoomSave = {

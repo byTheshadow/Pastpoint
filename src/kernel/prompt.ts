@@ -3,6 +3,7 @@ import type {
   PlayRoom,
   RoomMessage,
   Skin,
+  WorldbookBook,
   WorldbookEntry,
   WorldbookPipe,
   WorldbookScope,
@@ -29,7 +30,12 @@ export function entryPipes(entry: WorldbookEntry): WorldbookPipe[] {
 }
 
 export async function loadWorldbook() {
-  return db.getAll<WorldbookEntry>("worldbook_entries");
+  const [entries, books] = await Promise.all([
+    db.getAll<WorldbookEntry>("worldbook_entries"),
+    db.getAll<WorldbookBook>("worldbook_books"),
+  ]);
+  const live = new Set(books.filter((book) => book.enabled).map((book) => book.id));
+  return entries.filter((entry) => entry.bookId && live.has(entry.bookId));
 }
 
 export function selectWorldbook(

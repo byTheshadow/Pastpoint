@@ -16,6 +16,7 @@ export const STORE_OWNERS = {
   xilu_records: "xilu",
   messages_inbox: "messages",
   worldbook_entries: "worldbook",
+  worldbook_books: "worldbook",
   settings_kv: "settings",
   home_circle_events: "home",
   me_profile: "me",
@@ -34,7 +35,7 @@ export class StorageGuardError extends Error {
 
 function openRaw(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("pastpoint", 2);
+    const req = indexedDB.open("pastpoint", 3);
     req.onupgradeneeded = () => {
       const db = req.result;
       for (const name of ALL_STORES) {

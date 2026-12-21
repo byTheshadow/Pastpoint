@@ -12,6 +12,7 @@ export type SaveId = Brand<string, "SaveId">;
 export type RecordId = Brand<string, "RecordId">;
 export type InboxItemId = Brand<string, "InboxItemId">;
 export type WorldbookEntryId = Brand<string, "WorldbookEntryId">;
+export type WorldbookBookId = Brand<string, "WorldbookBookId">;
 export type CircleEventId = Brand<string, "CircleEventId">;
 
 export function createId<T extends string>(prefix: string): T {

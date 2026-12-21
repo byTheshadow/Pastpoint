@@ -1,6 +1,25 @@
-import type { IntroFace, KuoliePost, Skin, Writer, YuexiPost } from "./models";
+import type {
+  IntroFace,
+  KuoliePost,
+  Skin,
+  WorldbookBook,
+  WorldbookEntry,
+  Writer,
+  YuexiPost,
+} from "./models";
 import { db } from "./storage";
-import type { PostId, SkinId, WriterId } from "./ids";
+import type { PostId, SkinId, WorldbookBookId, WriterId } from "./ids";
+
+export const CORE_BOOK_ID = "wbb_core" as WorldbookBookId;
+
+const CORE_BOOK: WorldbookBook = {
+  id: CORE_BOOK_ID,
+  title: "河面通例",
+  enabled: true,
+  scope: "global",
+  color: "var(--deep)",
+  createdAt: "2026-12-17T00:00:00.000Z",
+};
 
 const HUMAN_WRITER: Writer = {
   id: "wtr_human" as WriterId,
@@ -95,8 +114,10 @@ async function writeCoreSeed() {
     want: "戏友",
     createdAt: "2026-12-17T00:00:00.000Z",
   });
+  await db.put("kernel", "worldbook_books", CORE_BOOK);
   await db.put("kernel", "worldbook_entries", {
     id: "wbe_global",
+    bookId: CORE_BOOK_ID,
     title: "单真人社区",
     content:
       "只有一个真人用户。其余写作者为 AI 模拟。皮上与皮下不混。好友关系不等于戏内关系。对戏仅 1v1。先试戏再开正式场。试聊三天。",
@@ -135,6 +156,15 @@ async function putIfMissing<T extends { id: string }>(store: "yuexi_posts", valu
 }
 
 async function polishCoreSeed() {
+  const coreBook = await db.get<WorldbookBook>("worldbook_books", CORE_BOOK_ID);
+  if (!coreBook) await db.put("kernel", "worldbook_books", CORE_BOOK);
+
+  const entries = await db.getAll<WorldbookEntry>("worldbook_entries");
+  for (const entry of entries) {
+    if (entry.bookId) continue;
+    await db.put("kernel", "worldbook_entries", { ...entry, bookId: CORE_BOOK_ID });
+  }
+
   await putIfMissing("yuexi_posts", YUEXI_POST_OLD);
   const lamp = await db.get<KuoliePost>("kuolie_posts", "pst_intro_lamp");
   if (lamp && !lamp.face) {

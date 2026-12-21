@@ -12,6 +12,7 @@ import type {
   PlayRoom,
   RoomMessage,
   Skin,
+  WorldbookBook,
   WorldbookEntry,
   Writer,
 } from "@kernel/models";
@@ -37,6 +38,7 @@ export function MePage() {
   const rooms = useStoreList<PlayRoom>("xifang_rooms");
   const messages = useStoreList<RoomMessage>("xifang_messages");
   const worldbook = useStoreList<WorldbookEntry>("worldbook_entries");
+  const books = useStoreList<WorldbookBook>("worldbook_books");
   const profiles = useStoreList<MeProfile>("me_profile");
 
   const me = writers.rows.find((w) => w.id === SEED_IDS.humanWriter);
@@ -53,6 +55,8 @@ export function MePage() {
   const [slot, setSlot] = useState<(typeof PHOTO_SLOTS)[number]>(0);
   const [stack, setStack] = useState(0);
   const [editing, setEditing] = useState<Skin | "new" | null>(null);
+  const [heroEdit, setHeroEdit] = useState(false);
+  const [peeling, setPeeling] = useState(false);
   const photoIndex = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const heroRef = useRef<HTMLElement>(null);
@@ -77,13 +81,21 @@ export function MePage() {
 
   const workflow = useMemo(() => {
     const cards: WorkflowCard[] = [];
+    const byBook = new Map<string, WorldbookEntry[]>();
     for (const entry of worldbook.rows) {
       if (!entry.enabled) continue;
+      const key = entry.bookId || "_";
+      const list = byBook.get(key) ?? [];
+      list.push(entry);
+      byBook.set(key, list);
+    }
+    for (const [bookId, list] of byBook) {
+      const book = books.rows.find((row) => row.id === bookId);
       cards.push({
-        id: `wb-${entry.id}`,
+        id: `wb-${bookId}`,
         tag: "设定集 · 启用中",
-        title: entry.title,
-        desc: oneLine(entry.content),
+        title: book?.title ?? list[0]?.title ?? "世界书",
+        desc: list.map((entry) => entry.title).join(" · "),
       });
     }
     for (const trial of activeTrials) {
@@ -115,7 +127,7 @@ export function MePage() {
       });
     }
     return cards;
-  }, [worldbook.rows, trials.rows, rooms.rows, writers.rows, messages.rows, skins.rows]);
+  }, [worldbook.rows, books.rows, trials.rows, rooms.rows, writers.rows, messages.rows, skins.rows]);
 
   const shownStack = workflow.length
     ? workflow.map((_, i) => workflow[(stack + i) % workflow.length]!)
@@ -183,11 +195,14 @@ export function MePage() {
     <AppPane appId="me">
       <section
         ref={heroRef}
-        className="me-hero"
+        className={heroEdit ? "me-hero is-edit" : "me-hero"}
         aria-label="名片"
+        onClick={() => setHeroEdit(true)}
         onPointerMove={tiltHero}
         onPointerLeave={untiltHero}
       >
+        <i className="me-mist a" aria-hidden />
+        <i className="me-mist b" aria-hidden />
         <svg className="me-chrome" viewBox="0 0 64 64" aria-hidden>
           <defs>
             <linearGradient id="meChrome" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -218,12 +233,9 @@ export function MePage() {
                 onBlur={() => void persistCard()}
                 maxLength={24}
                 placeholder="网名"
+                readOnly={!heroEdit}
               />
             </label>
-            <p className="me-role">
-              <span className="me-dot" aria-hidden />
-              皮下的你 · 不是扩列名片
-            </p>
             <label className="me-sign-field">
               <span className="visually-hidden">个性签名</span>
               <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
@@ -235,6 +247,7 @@ export function MePage() {
                 rows={2}
                 maxLength={160}
                 placeholder="一两句皮下的话"
+                readOnly={!heroEdit}
               />
             </label>
           </div>
@@ -268,6 +281,10 @@ export function MePage() {
           </button>
         ) : null}
         {photoError ? <p className="warn">{photoError}</p> : null}
+        <p className="me-role">
+          <span className="me-dot" aria-hidden />
+          皮下的你 · 不是扩列名片
+        </p>
         <input
           ref={fileRef}
           type="file"
@@ -305,7 +322,7 @@ export function MePage() {
         <span>(02)</span>
       </div>
       {shownStack.length ? (
-        <div className="me-stack">
+        <div className={peeling ? "me-stack is-peel" : "me-stack"}>
           {shownStack.slice(0, 3).map((card, i) => {
             const pos = shownStack.length === 1 ? 2 : shownStack.length === 2 ? i + 1 : i;
             return (
@@ -314,7 +331,19 @@ export function MePage() {
                 type="button"
                 className="me-stack-card me-ticket"
                 data-pos={String(pos)}
-                onClick={() => setStack((n) => (n + 1) % workflow.length)}
+                onClick={() => {
+                  if (workflow.length < 2) return;
+                  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  if (reduce) {
+                    setStack((n) => (n + 1) % workflow.length);
+                    return;
+                  }
+                  setPeeling(true);
+                  window.setTimeout(() => {
+                    setStack((n) => (n + 1) % workflow.length);
+                    setPeeling(false);
+                  }, 320);
+                }}
               >
                 <span className="me-ticket-stub" aria-hidden="true">
                   <span className="me-stack-tag">{card.tag}</span>

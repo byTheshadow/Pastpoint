@@ -2,11 +2,13 @@ import { chatCompletions } from "@kernel/llm";
 import { loadLlmConfig } from "@apps/settings/config";
 import { identity } from "@kernel/identity";
 import { createId } from "@kernel/ids";
-import type { MessageId } from "@kernel/ids";
+import type { MessageId, WriterId } from "@kernel/ids";
 import type { PlayRoom, RoomMessage } from "@kernel/models";
 import { buildPlayTurns, loadWorldbook } from "@kernel/prompt";
 import { xifangData } from "./data";
 import { SEED_IDS } from "@kernel/seed";
+
+export type PlayQuote = { body: string; writerId: WriterId; name?: string };
 
 export async function messagesForRoom(roomId: string) {
   const all = await xifangData.listMessages();
@@ -15,7 +17,7 @@ export async function messagesForRoom(roomId: string) {
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-export async function sendOutOfCharacter(room: PlayRoom, body: string) {
+export async function sendOutOfCharacter(room: PlayRoom, body: string, quote?: PlayQuote) {
   const text = body.trim();
   if (!text) return;
   const note: RoomMessage = {
@@ -26,29 +28,30 @@ export async function sendOutOfCharacter(room: PlayRoom, body: string) {
     layer: "out-of-character",
     body: text,
     createdAt: new Date().toISOString(),
+    quote,
   };
   await xifangData.putMessage(note);
 }
 
-export async function sendInCharacter(room: PlayRoom, body: string) {
+export async function persistUserLine(room: PlayRoom, body: string, quote?: PlayQuote) {
   const text = body.trim();
   if (!text) return;
-
-  const humanSkinId = SEED_IDS.humanSkin;
-  const now = new Date().toISOString();
   const userMsg: RoomMessage = {
     id: createId<MessageId>("msg"),
     roomId: room.id,
-    skinId: humanSkinId,
+    skinId: SEED_IDS.humanSkin,
     writerId: SEED_IDS.humanWriter,
     layer: "in-character",
     body: text,
-    createdAt: now,
+    createdAt: new Date().toISOString(),
+    quote,
   };
   await xifangData.putMessage(userMsg);
+}
 
-  const otherSkinId =
-    room.leftSkinId === humanSkinId ? room.rightSkinId : room.leftSkinId;
+export async function requestReply(room: PlayRoom) {
+  const humanSkinId = SEED_IDS.humanSkin;
+  const otherSkinId = room.leftSkinId === humanSkinId ? room.rightSkinId : room.leftSkinId;
   const [other, human, world] = await Promise.all([
     identity.getSkin(otherSkinId),
     identity.getSkin(humanSkinId),
@@ -73,33 +76,17 @@ export async function sendInCharacter(room: PlayRoom, body: string) {
   });
 }
 
-export async function rerollLastInCharacter(room: PlayRoom) {
+export async function sendInCharacter(room: PlayRoom, body: string, quote?: PlayQuote) {
+  await persistUserLine(room, body, quote);
+  await requestReply(room);
+}
+
+export async function rerollLastInCharacter(room: PlayRoom, messageId: string) {
   const history = await messagesForRoom(room.id);
-  const last = [...history].reverse().find((row) => row.layer === "in-character");
-  if (!last || last.skinId === SEED_IDS.humanSkin) {
+  const last = history.find((row) => row.id === messageId);
+  if (!last || last.layer !== "in-character" || last.skinId === SEED_IDS.humanSkin) {
     throw new Error("还没有可重来的戏文。");
   }
   await xifangData.deleteMessage(last.id);
-  const otherSkinId =
-    room.leftSkinId === SEED_IDS.humanSkin ? room.rightSkinId : room.leftSkinId;
-  const [other, human, world] = await Promise.all([
-    identity.getSkin(otherSkinId),
-    identity.getSkin(SEED_IDS.humanSkin),
-    loadWorldbook(),
-  ]);
-  if (!other || !human) throw new Error("这场的皮找不到了。");
-  const nextHistory = await messagesForRoom(room.id);
-  const reply = await chatCompletions(
-    await loadLlmConfig(),
-    buildPlayTurns(room, human, other, world, nextHistory),
-  );
-  await xifangData.putMessage({
-    id: createId<MessageId>("msg"),
-    roomId: room.id,
-    skinId: other.id,
-    writerId: other.writerId,
-    layer: "in-character",
-    body: reply,
-    createdAt: new Date().toISOString(),
-  });
+  await requestReply(room);
 }

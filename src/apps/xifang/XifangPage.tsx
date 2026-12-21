@@ -6,11 +6,17 @@ import { LlmError } from "@kernel/llm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { kernel } from "@kernel/context";
 import { xifangData } from "./data";
-import { messagesForRoom, rerollLastInCharacter, sendInCharacter, sendOutOfCharacter } from "./play";
+import {
+  messagesForRoom,
+  persistUserLine,
+  requestReply,
+  rerollLastInCharacter,
+  sendOutOfCharacter,
+  type PlayQuote,
+} from "./play";
 import { SEED_IDS } from "@kernel/seed";
-import { Berry } from "../../ui/Berry";
-import { trackGlassLight } from "../../ui/GlassIcon";
-import { PaperHeader } from "../../ui/PaperHeader";
+import { Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
+import { WriterMark } from "../../ui/WriterMark";
 
 export function XifangPage() {
   const { roomId } = useParams();
@@ -23,28 +29,27 @@ function RoomList() {
   const messages = useStoreList<RoomMessage>("xifang_messages");
   const skins = useStoreList<Skin>("kernel_skins");
   const nameOf = (id: string) => skins.rows.find((skin) => skin.id === id)?.name ?? "皮";
+  const writerOf = (id: string) => skins.rows.find((skin) => skin.id === id)?.writerId ?? id;
   const ordered = [...rooms.rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
     <AppPane appId="xifang">
-      <PaperHeader
-        title="对戏"
-        rotate={-30}
-        lede="只放正在进行的这一场。点进去，才是正文。"
-      />
+      <header className="xf-list-head">
+        <h1>对戏</h1>
+        <p>只放正在进行的这一场。点进去，才是正文。</p>
+      </header>
       {rooms.error ? <p className="warn">{rooms.error}</p> : null}
       {ordered.length === 0 ? (
-        <p className="empty">
+        <p className="empty xf-empty">
           还没有开场。去<Link to="/yuexi">约戏</Link>回一帖，守灯人会接下并开试戏。
         </p>
       ) : (
-        <div className="list">
-          {ordered.map((room, index) => {
+        <div className="xf-list">
+          {ordered.map((room) => {
             const thread = messages.rows
               .filter((row) => row.roomId === room.id)
               .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
             const last = thread.at(-1);
-            const ooc = thread.filter((row) => row.layer === "out-of-character").length;
             const otherId =
               room.leftSkinId === SEED_IDS.humanSkin ? room.rightSkinId : room.leftSkinId;
             const mineId =
@@ -52,26 +57,21 @@ function RoomList() {
                 ? SEED_IDS.humanSkin
                 : room.rightSkinId;
             return (
-              <Link
-                key={room.id}
-                className="card gl scene"
-                to={`/xifang/${room.id}`}
-                style={{ animationDelay: `${index * 70}ms` }}
-                onPointerMove={trackGlassLight}
-              >
-                <div className="scene-berry">
-                  <Berry size={96} rotate={spin(room.id)} />
+              <Link key={room.id} className="xf-row" to={`/xifang/${room.id}`}>
+                <div className="xf-pair" aria-hidden="true">
+                  <WriterMark writerId={writerOf(otherId)} size={40} delay={40} />
+                  <WriterMark writerId={writerOf(mineId)} size={32} delay={120} />
                 </div>
-                <div>
-                  <h3>{room.relation}</h3>
-                  <p className="bio">
-                    {nameOf(otherId)} · 你演{nameOf(mineId)}
-                    <br />
-                    {room.stage === "try" ? "试戏" : "正式场"}
-                    {last ? ` · ${clip(last.body)}` : " · 还没有人开口"}
-                  </p>
+                <div className="xf-row-copy">
+                  <h3>
+                    {nameOf(otherId)}
+                    <span> · 你演{nameOf(mineId)}</span>
+                  </h3>
+                  <p>{last ? clip(last.body) : "还没有人开口"}</p>
                 </div>
-                {ooc > 0 ? <span className="oo">皮下商量 {ooc}</span> : <span />}
+                <span className={room.stage === "try" ? "xf-stage" : "xf-stage is-formal"}>
+                  {room.stage === "try" ? "试戏" : "正式场"}
+                </span>
               </Link>
             );
           })}
@@ -90,11 +90,15 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const [draft, setDraft] = useState("");
   const [ooc, setOoc] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [quote, setQuote] = useState<PlayQuote | null>(null);
+  const [openActsId, setOpenActsId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const names = useMemo(() => new Map(skins.rows.map((skin) => [skin.id, skin.name])), [skins.rows]);
+  const writerOf = (id: string) => skins.rows.find((skin) => skin.id === id)?.writerId ?? id;
 
   async function reloadMessages() {
     setMessages(await messagesForRoom(roomId));
@@ -122,24 +126,68 @@ function RoomScreen({ roomId }: { roomId: string }) {
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     endRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
-  }, [messages, busy]);
+  }, [messages, generating]);
 
-  async function onSend() {
+  useEffect(() => {
+    if (!error) return;
+    const id = window.setTimeout(() => setError(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [error]);
+
+  useEffect(() => {
+    setOpenActsId(null);
+  }, [roomId]);
+
+  useEffect(() => {
+    function hide(event: PointerEvent) {
+      const node = event.target as HTMLElement | null;
+      if (node?.closest(".bubble") || node?.closest(".trial-msg-acts")) return;
+      setOpenActsId(null);
+    }
+    window.addEventListener("pointerdown", hide);
+    return () => window.removeEventListener("pointerdown", hide);
+  }, []);
+
+  function fail(err: unknown) {
+    if (err instanceof LlmError && err.kind === "config") {
+      setError("还没有接通模型。去设置里填接口、密钥和模型。");
+      return;
+    }
+    setError(err instanceof Error ? err.message : String(err));
+  }
+
+  async function onPersist() {
     if (!room || busy) return;
     const text = draft.trim();
     if (!text) return;
     setBusy(true);
     setError(null);
     try {
-      if (ooc) await sendOutOfCharacter(room, text);
-      else await sendInCharacter(room, text);
+      if (ooc) await sendOutOfCharacter(room, text, quote ?? undefined);
+      else await persistUserLine(room, text, quote ?? undefined);
       setDraft("");
+      setQuote(null);
       await reloadMessages();
     } catch (err) {
-      setError(err instanceof LlmError ? err.message : String(err));
+      fail(err);
       await reloadMessages();
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function onSpark() {
+    if (!room || generating) return;
+    setGenerating(true);
+    setError(null);
+    try {
+      await requestReply(room);
+      await reloadMessages();
+    } catch (err) {
+      fail(err);
+      await reloadMessages();
+    } finally {
+      setGenerating(false);
     }
   }
 
@@ -181,35 +229,108 @@ function RoomScreen({ roomId }: { roomId: string }) {
 
   return (
     <AppPane appId="xifang" tone="chat">
-      <div className="chat">
-        <div className="ttl">
-          <Link className="back-list" to="/xifang">
-            ‹ 这一场
+      <div className="chat xf-chat">
+        <header className="xf-head">
+          <Link className="xf-back" to="/xifang" aria-label="回到对戏">
+            ‹
           </Link>
-          <h2>{room.relation}</h2>
-          <p>
-            与 {otherName} · 你演{mineName}。{room.stage === "try" ? "试戏" : "正式场"}。点“皮下”可以跳出戏来商量。
-          </p>
+          <div className="xf-head-pair" aria-hidden="true">
+            <WriterMark writerId={writerOf(otherId)} size={36} delay={0} />
+            <WriterMark writerId={writerOf(SEED_IDS.humanSkin)} size={28} delay={80} />
+          </div>
+          <div className="xf-head-copy">
+            <h2>
+              {otherName}
+              <span> · {mineName}</span>
+            </h2>
+            <p>
+              {room.relation} · {room.stage === "try" ? "试戏" : "正式场"}
+            </p>
+          </div>
           {room.stage === "try" ? (
             <button type="button" className="pill" onClick={() => void promote()}>
               开正式场
             </button>
           ) : null}
-        </div>
+        </header>
         <div aria-live="polite">
           {messages.map((msg) => {
             const mine =
               msg.layer === "out-of-character"
                 ? msg.writerId === SEED_IDS.humanWriter
                 : msg.skinId === SEED_IDS.humanSkin;
+            const otherPlay = msg.layer === "in-character" && !mine;
             const kind = msg.layer === "out-of-character" ? "ooc" : "";
             return (
-              <div key={msg.id} className={`m ${kind} ${mine ? "me" : ""}`.trim()}>
-                <div className="bubble">{msg.body}</div>
+              <div
+                key={msg.id}
+                className={`m ${kind} ${mine ? "me" : ""}${openActsId === msg.id ? " is-open" : ""}`.trim()}
+              >
+                <div
+                  className="bubble"
+                  onClick={() => setOpenActsId((cur) => (cur === msg.id ? null : msg.id))}
+                >
+                  {msg.quote ? (
+                    <div className="trial-quote">
+                      <span>{msg.quote.name || "引用"}</span>
+                      {clip(msg.quote.body)}
+                    </div>
+                  ) : null}
+                  {msg.body}
+                </div>
+                <div className="trial-msg-acts">
+                  <button
+                    type="button"
+                    className="trial-ico"
+                    aria-label="引用"
+                    onClick={() => {
+                      setQuote({
+                        body: msg.body,
+                        writerId: msg.writerId,
+                        name: mine ? mineName : otherName,
+                      });
+                      setOpenActsId(null);
+                    }}
+                  >
+                    <Quote size={14} strokeWidth={1.8} />
+                  </button>
+                  {otherPlay ? (
+                    <button
+                      type="button"
+                      className="trial-ico"
+                      aria-label="重来"
+                      disabled={generating}
+                      onClick={() => {
+                        setGenerating(true);
+                        setError(null);
+                        void rerollLastInCharacter(room, msg.id)
+                          .then(() => {
+                            setOpenActsId(null);
+                            return reloadMessages();
+                          })
+                          .catch(fail)
+                          .finally(() => setGenerating(false));
+                      }}
+                    >
+                      <RotateCcw size={14} strokeWidth={1.8} />
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="trial-ico"
+                    aria-label="删除"
+                    disabled={busy || generating}
+                    onClick={() => {
+                      void xifangData.deleteMessage(msg.id).then(() => reloadMessages());
+                    }}
+                  >
+                    <Trash2 size={14} strokeWidth={1.8} />
+                  </button>
+                </div>
               </div>
             );
           })}
-          {busy && !ooc ? (
+          {generating ? (
             <div className="m">
               <div className="bubble">
                 <span className="typing">
@@ -222,69 +343,65 @@ function RoomScreen({ roomId }: { roomId: string }) {
           ) : null}
           <div ref={endRef} />
         </div>
-        {error ? (
-          <p className="warn">
-            {error}{" "}
-            <button
-              type="button"
-              className="pill"
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                setError(null);
-                void rerollLastInCharacter(room)
-                  .then(() => reloadMessages())
-                  .catch((err) => setError(err instanceof LlmError ? err.message : String(err)))
-                  .finally(() => setBusy(false));
-              }}
-            >
-              重来
-            </button>
-          </p>
-        ) : null}
       </div>
       <form
-        className="compose"
+        className="compose xf-compose"
         onSubmit={(event) => {
           event.preventDefault();
-          void onSend();
+          void onPersist();
         }}
       >
-        <textarea
-          rows={2}
-          value={draft}
-          disabled={busy}
-          placeholder={ooc ? "写给对方写作者，不进戏" : `以${mineName}说话`}
-          aria-label={ooc ? "皮下商量" : "戏文"}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <button
-          type="button"
-          className={ooc ? "pill on" : "pill"}
-          aria-pressed={ooc}
-          disabled={busy}
-          onClick={() => setOoc((value) => !value)}
-        >
-          皮下
-        </button>
-        <button
-          type="button"
-          className="pill"
-          disabled={busy || ooc}
-          onClick={() => {
-            setBusy(true);
-            setError(null);
-            void rerollLastInCharacter(room)
-              .then(() => reloadMessages())
-              .catch((err) => setError(err instanceof LlmError ? err.message : String(err)))
-              .finally(() => setBusy(false));
-          }}
-        >
-          重来
-        </button>
-        <button className="pill pri" type="submit" disabled={busy || !draft.trim()}>
-          {busy && !ooc ? "对方正在写…" : "发送"}
-        </button>
+        {quote ? (
+          <div className="trial-quote-chip xf-quote-chip">
+            <div>
+              <b>{quote.name}</b>
+              <p>{clip(quote.body)}</p>
+            </div>
+            <button type="button" className="trial-ico" aria-label="取消引用" onClick={() => setQuote(null)}>
+              <X size={14} strokeWidth={2} />
+            </button>
+          </div>
+        ) : null}
+        {error ? (
+          <p className="trial-toast" role="alert">
+            {error}{" "}
+            {error.includes("设置") ? <Link to="/settings">打开设置</Link> : null}
+          </p>
+        ) : null}
+        <div className="xf-compose-row">
+          <textarea
+            rows={2}
+            value={draft}
+            placeholder={ooc ? "写给对方写作者，不进戏" : `以${mineName}说话`}
+            aria-label={ooc ? "皮下商量" : "戏文"}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <button
+            type="button"
+            className={ooc ? "xf-ooc on" : "xf-ooc"}
+            aria-pressed={ooc}
+            onClick={() => setOoc((value) => !value)}
+          >
+            皮下
+          </button>
+          <button
+            type="submit"
+            className="trial-ico pri"
+            aria-label="只发送这句话"
+            disabled={busy || !draft.trim()}
+          >
+            <Send size={16} strokeWidth={1.9} />
+          </button>
+          <button
+            type="button"
+            className="trial-ico pri"
+            aria-label="请对方回复"
+            disabled={generating || ooc}
+            onClick={() => void onSpark()}
+          >
+            <Sparkles size={16} strokeWidth={1.9} />
+          </button>
+        </div>
       </form>
     </AppPane>
   );
@@ -293,12 +410,6 @@ function RoomScreen({ roomId }: { roomId: string }) {
 function clip(text: string) {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length > 42 ? `${flat.slice(0, 42)}…` : flat;
-}
-
-function spin(id: string) {
-  let n = 0;
-  for (const ch of id) n += ch.charCodeAt(0);
-  return (n % 7) * 12 - 30;
 }
 
 export default XifangPage;

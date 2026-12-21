@@ -73,7 +73,7 @@ export function NameCard({
               ))}
             </div>
           ) : null}
-          <button type="button" className="kl-btn kl-btn-ghost kl-sheet-done" onClick={onClose}>
+          <button type="button" className="kl-id-fold" onClick={onClose}>
             收起
           </button>
         </article>

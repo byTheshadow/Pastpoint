@@ -38,7 +38,6 @@ import {
   pruneKuolieRecords,
   replyToTrial,
   rerollTrialLine,
-  rerollTrialReply,
 } from "./generate";
 import {
   acceptApplication,
@@ -50,6 +49,7 @@ import {
 import { KlIcon } from "./KuolieIcons";
 
 const MOTIONS = ["tilt-up", "slide-left", "zoom-3d", "stack-unfold"] as const;
+const KL_MARQUEE = "SIGNAL / OPEN CHANNEL / PASTPOINT / KUOLIE / ";
 const GROUPS: TrialStatus[] = ["pending", "active", "converted", "declined", "expired"];
 const GROUP_LABEL: Record<TrialStatus, string> = {
   pending: "待回应",
@@ -393,13 +393,13 @@ export function KuoliePage() {
     }
   }
 
-  async function rerollLine(lineId?: string) {
+  async function rerollLine(lineId: string) {
     if (!openTrial || busy || generating) return;
     setGenerating(true);
     setStatusLine("正在书写…");
     try {
-      if (lineId) await rerollTrialLine(openTrial, writers.rows, lineId);
-      else await rerollTrialReply(openTrial, writers.rows);
+      await rerollTrialLine(openTrial, writers.rows, lineId);
+      setOpenActsId(null);
       trials.reload();
     } catch (err) {
       noteTrial(err instanceof Error ? err.message : String(err));
@@ -456,11 +456,32 @@ export function KuoliePage() {
   const liveStatus = (status: TrialStatus) =>
     status === "pending" || status === "active" || status === "converted";
   const outgoing = applications.rows.filter(
-    (row) => row.fromWriterId === SEED_IDS.humanWriter && liveStatus(row.status),
+    (row) =>
+      row.fromWriterId === SEED_IDS.humanWriter &&
+      (liveStatus(row.status) || row.status === "declined"),
   );
   const incoming = applications.rows.filter(
-    (row) => row.toWriterId === SEED_IDS.humanWriter && liveStatus(row.status),
+    (row) =>
+      row.toWriterId === SEED_IDS.humanWriter &&
+      (liveStatus(row.status) || row.status === "declined"),
   );
+
+  async function removeTie(row: KuolieApplication) {
+    if (row.status === "converted") return;
+    setBusy(true);
+    try {
+      const trial = trials.rows.find((item) => item.applicationId === row.id);
+      if (trial && trial.status !== "converted") await kuolieData.deleteTrial(trial.id);
+      await kuolieData.deleteApplication(row.id);
+      applications.reload();
+      trials.reload();
+      ping("已从往来拿掉");
+    } catch (err) {
+      ping(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <AppPane appId="kuolie">
@@ -525,6 +546,8 @@ export function KuoliePage() {
             busy={busy}
             onOpenTrial={setOpenTrialId}
             onConvert={confirmFriends}
+            onDelete={(row) => void removeTie(row)}
+            canDelete={(status) => status === "declined"}
           />
           <TieColumn
             title="别人投来的"
@@ -537,6 +560,8 @@ export function KuoliePage() {
             onConvert={confirmFriends}
             onAccept={(row) => void accept(row)}
             onDecline={(row) => void decline(row)}
+            onDelete={(row) => void removeTie(row)}
+            canDelete={(status) => status !== "converted"}
           />
         </div>
       ) : (
@@ -897,6 +922,9 @@ function FaceBody({
       <>
         <div className="lt">{card.blurb}</div>
         <div className="gl env">
+          <span className="kl-face-mark sm">
+            <WriterMark writerId={writerId} size={36} delay={index * 180} />
+          </span>
           <h3>{card.cn}</h3>
           <p className="bio">{card.tags.join(" · ")}</p>
         </div>
@@ -913,7 +941,9 @@ function FaceBody({
           {actions}
         </div>
         <div className="who">
-          <i className="av" />
+          <span className="kl-face-mark">
+            <WriterMark writerId={writerId} size={40} delay={index * 180} />
+          </span>
           <div>
             <h3>{card.cn}</h3>
             <p className="bio">{card.tags.join(" · ")}</p>
@@ -927,6 +957,9 @@ function FaceBody({
     return (
       <>
         <div className="tp">
+          <span className="kl-face-mark sm">
+            <WriterMark writerId={writerId} size={36} delay={index * 180} />
+          </span>
           <h3>{card.cn}</h3>
           <p className="bio">{card.blurb}</p>
         </div>
@@ -943,6 +976,9 @@ function FaceBody({
   if (layout === "quote") {
     return (
       <>
+        <span className="kl-face-mark sm">
+          <WriterMark writerId={writerId} size={36} delay={index * 180} />
+        </span>
         <p className="bio">
           <QuoteText text={card.blurb} />
         </p>
@@ -964,7 +1000,9 @@ function FaceBody({
           <span className="os-path">{card.tags[0] ?? "扩列"}</span>
         </div>
         <div className="os-body">
-          <span className="os-folder" aria-hidden="true" />
+          <span className="kl-face-mark">
+            <WriterMark writerId={writerId} size={48} delay={index * 180} />
+          </span>
           <div>
             <h3>{card.cn}</h3>
             <p className="bio">{card.blurb}</p>
@@ -986,7 +1024,10 @@ function FaceBody({
         </div>
         <div className="strip-grid">
           <div className="photo-strip" aria-hidden="true">
-            {card.tags.slice(0, 3).map((tag) => (
+            <span className="strip-cell kl-strip-mark">
+              <WriterMark writerId={writerId} size={44} delay={index * 180} />
+            </span>
+            {card.tags.slice(0, 2).map((tag) => (
               <span key={tag} className="strip-cell">
                 {tag.slice(0, 1)}
               </span>
@@ -1017,7 +1058,9 @@ function FaceBody({
           <i className="anchor bl" />
           <i className="anchor br" />
           <div className="glass-3d-row">
-            <span className="glass-pill" aria-hidden="true" />
+            <span className="kl-face-mark">
+              <WriterMark writerId={writerId} size={48} delay={index * 180} />
+            </span>
             <div>
               {card.tags[0] ? <span className="kl-kicker">{card.tags[0]}</span> : null}
               <h3>{card.cn}</h3>
@@ -1036,6 +1079,9 @@ function FaceBody({
     return (
       <>
         <div className="kl-edit-head">
+          <span className="kl-face-mark sm">
+            <WriterMark writerId={writerId} size={32} delay={index * 180} />
+          </span>
           <h3 className="edit-name">{card.cn}</h3>
           <span className="kl-edit-no">{String(index + 1).padStart(2, "0")}</span>
         </div>
@@ -1053,7 +1099,9 @@ function FaceBody({
 
   return (
     <>
-      <i className="av" />
+      <span className="kl-face-mark">
+        <WriterMark writerId={writerId} size={48} delay={index * 180} />
+      </span>
       <div className="copy">
         <h3>{card.cn}</h3>
         <p className="bio">{card.blurb}</p>
@@ -1210,6 +1258,8 @@ function TieColumn({
   onConvert,
   onAccept,
   onDecline,
+  onDelete,
+  canDelete,
 }: {
   title: string;
   empty: string;
@@ -1221,6 +1271,8 @@ function TieColumn({
   onConvert: (trial: KuolieTrial) => void;
   onAccept?: (row: KuolieApplication) => void;
   onDecline?: (row: KuolieApplication) => void;
+  onDelete?: (row: KuolieApplication) => void;
+  canDelete?: (status: TrialStatus) => boolean;
 }) {
   return (
     <div className="tie-col">
@@ -1267,6 +1319,11 @@ function TieColumn({
                         成为好友
                       </button>
                     ) : null}
+                    {onDelete && canDelete?.(status) ? (
+                      <button type="button" className="pill" disabled={busy} onClick={() => onDelete(row)}>
+                        删除
+                      </button>
+                    ) : null}
                   </div>
                 </article>
               );
@@ -1279,6 +1336,7 @@ function TieColumn({
 }
 
 function TickerSection() {
+  const loop = `${KL_MARQUEE}${KL_MARQUEE}`;
   return (
     <section className="kl-ticker" aria-label="往来摘要">
       <div className="kl-vbox is-board is-static">
@@ -1286,6 +1344,12 @@ function TickerSection() {
           <div className="kl-vitem">
             <span>暂未有新消息</span>
           </div>
+        </div>
+      </div>
+      <div className="kl-marquee" aria-hidden="true">
+        <div className="kl-marquee-track">
+          <span>{loop}</span>
+          <span>{loop}</span>
         </div>
       </div>
     </section>
