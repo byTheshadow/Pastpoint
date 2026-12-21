@@ -116,20 +116,26 @@ export function WorldbookPage() {
           <h1 className="wb-headline">
             先开一本
             <br />
-            再往里写规则 <span className="wb-mark">WB</span>
+            世界书 <span className="wb-mark">WB</span> 再写规则
           </h1>
           <div className="wb-pair">
-            <span className="wb-pill">{orderedBooks.length} 本</span>
-            <span className="wb-pill blue">{enabledCount} 启用</span>
+            <span className="wb-pill">{orderedBooks.length} 本在册</span>
+            <span className="wb-pill blue">
+              {currentBook ? `@${currentBook.title}` : `${enabledCount} 启用`}
+            </span>
           </div>
           <div className="wb-callouts">
             <p>
               <span>↘</span>
-              勾选挂载
+              勾选即挂载
+              <br />
+              对戏、试聊、广场更新
             </p>
             <p>
               <span>↘</span>
-              范围
+              范围与触发
+              <br />
+              全局 / 扩列 / 约戏
             </p>
           </div>
         </header>
@@ -144,11 +150,7 @@ export function WorldbookPage() {
 
         <div className="wb-section">
           <h2>规则</h2>
-          <p>
-            {currentBook
-              ? `${SCOPE_LABEL[currentBook.scope]} · ${currentBook.enabled ? "整本挂载中" : "整本已关掉"}`
-              : "还没有世界书。"}
-          </p>
+          <span className="wb-section-note">点卡片改词条</span>
         </div>
 
         <div className="wb-entries">

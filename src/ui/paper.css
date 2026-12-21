@@ -1954,10 +1954,11 @@ button.quiet-back {
   --wb-mute: var(--mute);
   --wb-blue: var(--blue);
   --wb-card-gap: 10px;
-  --wb-cover-w: 148px;
-  --wb-cover-h: 196px;
-  --wb-rail-h: 248px;
-  --wb-snap-gap: 16px;
+  --wb-cover-w: 102px;
+  --wb-cover-h: 138px;
+  --wb-rail-h: 175px;
+  --wb-snap-gap: 0px;
+  --wb-cover-overlap: -16px;
   --wb-swatch-w: 10px;
   --wb-radius: 14px;
   --wb-chip-h: 28px;
@@ -3422,8 +3423,7 @@ button.quiet-back {
 .wb-editor-head,
 .wb-search,
 .wb-filters,
-.wb-entries,
-.wb-dock {
+.wb-entries {
   position: relative;
   z-index: 1;
 }
@@ -3556,11 +3556,12 @@ button.quiet-back {
 .wb-rail,
 .wb-fan {
   display: flex;
-  align-items: center;
-  gap: var(--wb-snap-gap, 16px);
-  min-height: var(--wb-rail-h, 248px);
-  margin: 4px -8px 8px;
-  padding: 28px calc(50% - var(--wb-cover-w, 148px) / 2) 36px;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0;
+  min-height: var(--wb-rail-h, 175px);
+  margin: 4px -10px 20px;
+  padding: 8px 20px 18px;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
@@ -3581,35 +3582,46 @@ button.quiet-back {
 .wb-fan-card {
   position: relative;
   flex: none;
-  width: var(--wb-cover-w, 148px);
-  height: var(--wb-cover-h, 196px);
+  width: var(--wb-cover-w, 102px);
+  height: var(--wb-cover-h, 138px);
+  margin: 0 var(--wb-cover-overlap, -16px);
   scroll-snap-align: center;
   color: #fff;
   background: var(--wb-swatch, var(--deep));
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: 0 10px 24px rgba(14, 26, 61, 0.14);
   overflow: hidden;
-  opacity: 0.88;
   z-index: 1;
-  transform: rotate(-8deg) translateY(12px) scale(0.92);
+  transform: rotate(-11deg) translateY(14px);
   transform-origin: center bottom;
   transition:
     transform 0.35s var(--wb-ease, var(--sp)),
-    box-shadow 0.35s var(--wb-ease, var(--sp)),
-    opacity 0.2s var(--wb-ease, var(--sp));
+    box-shadow 0.35s var(--wb-ease, var(--sp));
 }
 
-.wb-cover-card:nth-child(even),
-.wb-fan-card:nth-child(even) {
-  transform: rotate(8deg) translateY(12px) scale(0.92);
+.wb-cover-card:nth-child(2n),
+.wb-fan-card:nth-child(2n) {
+  transform: rotate(-4deg) translateY(2px);
+  z-index: 2;
+}
+
+.wb-cover-card:nth-child(3n),
+.wb-fan-card:nth-child(3n) {
+  transform: rotate(3deg) translateY(-4px);
+  z-index: 3;
+}
+
+.wb-cover-card:nth-child(4n),
+.wb-fan-card:nth-child(4n) {
+  transform: rotate(10deg) translateY(12px);
+  z-index: 2;
 }
 
 .wb-cover-card.on,
 .wb-fan-card.on {
-  z-index: 4;
-  opacity: 1;
-  transform: rotate(0deg) translateY(-10px) scale(1.06);
+  z-index: 10;
+  transform: rotate(0deg) translateY(-16px) scale(1.06);
   box-shadow: 0 18px 36px rgba(14, 26, 61, 0.24);
 }
 
@@ -3667,6 +3679,14 @@ button.quiet-back {
   color: var(--wb-mute, var(--mute));
 }
 
+.wb-section-note {
+  background: var(--ink);
+  color: #fff;
+  font-size: 10px;
+  padding: 2px 6px;
+  font-weight: 500;
+}
+
 .wb-list,
 .wb-entries {
   display: flex;
@@ -3678,8 +3698,7 @@ button.quiet-back {
 .wb-card,
 .wb-entry,
 .wb-editor-head,
-.wb-search input,
-.wb-dock {
+.wb-search input {
   background: var(--wb-glass, rgba(255, 255, 255, 0.64));
   backdrop-filter: blur(28px) saturate(115%);
   -webkit-backdrop-filter: blur(28px) saturate(115%);
@@ -4051,30 +4070,43 @@ button.quiet-back {
 
 .wb-dock {
   position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  z-index: 8;
-  margin: 0 auto;
-  padding: 8px 10px;
-  min-height: var(--wb-dock-h, 56px);
-  border-radius: 999px;
+  left: 0;
+  right: 0;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 15;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   justify-content: center;
-  align-items: center;
-  max-width: 40rem;
+  pointer-events: none;
 }
 
-.app-frame .wb-dock-btn {
+.app-frame .wb-dock,
+.app-frame div.wb-dock {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.app-frame .wb-dock-btn,
+.app-frame button.wb-dock-btn {
+  pointer-events: auto;
   flex: none;
   min-height: 44px;
-  min-width: 44px;
-  padding: 8px 22px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
   background: var(--ink);
   color: #fff;
+  border: 1px solid var(--ink);
+  box-shadow: none;
 }
 
 .app-frame .wb-add-rule {
