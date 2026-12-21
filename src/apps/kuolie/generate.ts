@@ -76,7 +76,16 @@ export async function pruneKuolieRecords() {
   for (const row of applications) {
     if (row.status === "expired" || row.status === "declined") {
       await kuolieData.deleteApplication(row.id);
+      continue;
     }
+    const inboundDemo =
+      row.status === "pending" &&
+      row.toWriterId === SEED_IDS.humanWriter &&
+      row.fromWriterId !== SEED_IDS.humanWriter;
+    if (!inboundDemo) continue;
+    const trial = trials.find((item) => item.applicationId === row.id);
+    if (trial && (trial.status === "active" || trial.status === "converted")) continue;
+    await kuolieData.deleteApplication(row.id);
   }
 }
 

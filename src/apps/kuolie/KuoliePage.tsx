@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useMemo,
   useState,
   type CSSProperties,
   type KeyboardEvent,
@@ -26,8 +25,9 @@ import { LlmError } from "@kernel/llm";
 import { ChevronLeft, Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
 import { FramePortal } from "../../ui/FramePortal";
 import { Modal, PaperToast, type ModalSpec } from "../../ui/Modal";
-import { Planet } from "../../ui/Planet";
+import { WriterMark } from "../../ui/WriterMark";
 import { Sheet } from "../../ui/Sheet";
+import { NameCard } from "./NameCard";
 import { emptyPhotos, meData, PROFILE_ID } from "@apps/me/data";
 import { kuolieData } from "./data";
 import { FACE_IDS, FACE_REGISTRY, resolveFace, type FaceLayout } from "./faces";
@@ -85,6 +85,7 @@ export function KuoliePage() {
     name: string;
   } | null>(null);
   const [trialErr, setTrialErr] = useState<string | null>(null);
+  const [openActsId, setOpenActsId] = useState<string | null>(null);
 
   const ordered = [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const writerOf = (id: string) => writers.rows.find((row) => row.id === id);
@@ -115,6 +116,26 @@ export function KuoliePage() {
   }, [toast]);
 
   useEffect(() => {
+    if (!trialErr) return;
+    const id = window.setTimeout(() => setTrialErr(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [trialErr]);
+
+  useEffect(() => {
+    setOpenActsId(null);
+  }, [openTrialId]);
+
+  useEffect(() => {
+    function hide(event: PointerEvent) {
+      const node = event.target as HTMLElement | null;
+      if (node?.closest(".bubble") || node?.closest(".trial-msg-acts")) return;
+      setOpenActsId(null);
+    }
+    window.addEventListener("pointerdown", hide);
+    return () => window.removeEventListener("pointerdown", hide);
+  }, []);
+
+  useEffect(() => {
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.key !== "Escape" || modal) return;
       setOpenTrialId(null);
@@ -128,7 +149,6 @@ export function KuoliePage() {
   }
 
   const meProfile = profiles.rows.find((row) => row.id === PROFILE_ID);
-  const dismissedNoticeIds = meProfile?.dismissedAppNoticeIds ?? [];
   const promptedTrialIds = meProfile?.promptedTrialIds ?? [];
 
   async function patchProfile(patch: Partial<MeProfile>) {
@@ -261,8 +281,8 @@ export function KuoliePage() {
       icon: "user",
       title: due ? "试聊到期了。成为好友？" : "成为好友",
       summary: due
-        ? "第三天到了。确认后会成为好友；婉拒则关窗并过期。好友不等于戏里的关系。"
-        : "确认后试聊窗口会关掉。好友只表示愿意继续往来，不等于戏里的关系。",
+        ? "第三天到了。确认后试聊窗口会关掉；婉拒则关窗并过期。好友只表示愿意继续往来。戏内关系在正式聊天窗内讨论。"
+        : "确认后试聊窗口会关掉。好友只表示愿意继续往来。戏内关系在正式聊天窗内讨论。",
       confirmLabel: "确认成为好友",
       cancelLabel: due ? "婉拒并过期" : "取消",
       onCancel: due
@@ -382,7 +402,7 @@ export function KuoliePage() {
       else await rerollTrialReply(openTrial, writers.rows);
       trials.reload();
     } catch (err) {
-      ping(err instanceof Error ? err.message : String(err));
+      noteTrial(err instanceof Error ? err.message : String(err));
     } finally {
       setGenerating(false);
       setStatusLine(null);
@@ -409,7 +429,6 @@ export function KuoliePage() {
 
   function noteTrial(message: string) {
     setTrialErr(message);
-    ping(message);
   }
 
   function trialLede(trial: KuolieTrial) {
@@ -417,14 +436,9 @@ export function KuoliePage() {
       return "河已经并进同一条。岸上仍是两个人。";
     }
     if (isTrialWritable(trial)) {
-      return `这扇窗开到 ${dayLabel(trial.endsAt)}。只谈皮下，不入戏，也不急着认。`;
+      return `这扇窗口开到${dayLabel(trial.endsAt)}，请多了解对方再做决定吧。这里不写戏，只了解对方`;
     }
     return "窗已经合上。字还在，话停在这里。";
-  }
-
-  async function dismissNotice(appId: string) {
-    const ids = [...new Set([...dismissedNoticeIds, appId])].slice(-NOTICE_ID_CAP);
-    await patchProfile({ dismissedAppNoticeIds: ids });
   }
 
   useEffect(() => {
@@ -499,15 +513,7 @@ export function KuoliePage() {
         </p>
       ) : null}
       {statusLine && !openTrial ? <p className="kl-status-line">{statusLine}</p> : null}
-      {!ties ? (
-        <TickerSection
-          applications={applications.rows}
-          dismissedIds={dismissedNoticeIds}
-          nameOf={nameOf}
-          onOpenTies={() => setParams({ pane: "ties" }, { replace: true })}
-          onDismiss={(id) => void dismissNotice(id)}
-        />
-      ) : null}
+      {!ties ? <TickerSection /> : null}
       {ties ? (
         <div className="cols kl-pad">
           <TieColumn
@@ -563,7 +569,7 @@ export function KuoliePage() {
       <Sheet open={Boolean(openTrial)} variant="trial">
         {openTrial ? (
           <>
-            <header className="trial-head">
+            <header className="trial-head" data-trial-remain={remainMinutes(openTrial.endsAt)}>
               <div className="trial-head-main">
                 <button
                   type="button"
@@ -579,7 +585,7 @@ export function KuoliePage() {
                   aria-label={`看${nameOf(otherWriter(openTrial))}主页`}
                   onClick={() => openWriterCard(otherWriter(openTrial))}
                 >
-                  <Planet size={40} delay={0} />
+                  <WriterMark writerId={otherWriter(openTrial)} size={40} delay={0} />
                 </button>
                 <button
                   type="button"
@@ -610,8 +616,14 @@ export function KuoliePage() {
                 (openTrial.lines ?? []).map((line) => {
                   const mine = line.writerId === SEED_IDS.humanWriter;
                   return (
-                    <div key={line.id} className={mine ? "m me" : "m"}>
-                      <div className="bubble">
+                    <div key={line.id} className={`${mine ? "m me" : "m"}${openActsId === line.id ? " is-open" : ""}`}>
+                      <div
+                        className="bubble"
+                        onClick={() => {
+                          if (!trialOpen) return;
+                          setOpenActsId((cur) => (cur === line.id ? null : line.id));
+                        }}
+                      >
                         {line.quote ? (
                           <div className="trial-quote">
                             <span>{line.quote.name || nameOf(line.quote.writerId)}</span>
@@ -682,7 +694,7 @@ export function KuoliePage() {
                   </div>
                 ) : null}
                 {trialErr ? (
-                  <p className="trial-err" role="alert">
+                  <p className="trial-toast" role="alert">
                     {trialErr}{" "}
                     {trialErr.includes("设置") ? (
                       <Link to="/settings">打开设置</Link>
@@ -699,7 +711,7 @@ export function KuoliePage() {
                   <input
                     value={draft}
                     maxLength={500}
-                    placeholder={generating ? "对方正在写…" : quote ? "接这句话…" : "写一句皮下的话"}
+                    placeholder={generating ? "对方正在写…" : quote ? "接这句话…" : "点击输入…"}
                     aria-label="试聊"
                     onChange={(event) => setDraft(event.target.value)}
                   />
@@ -838,7 +850,13 @@ function IntroCard({
       onKeyDown={mine ? undefined : onKey}
     >
       {mine ? <span className="kl-me">我</span> : null}
-      <FaceBody layout={card.face.layout} card={card} index={index} actions={actions} />
+      <FaceBody
+        layout={card.face.layout}
+        card={card}
+        writerId={post.writerId}
+        index={index}
+        actions={actions}
+      />
     </article>
   );
 }
@@ -846,11 +864,13 @@ function IntroCard({
 function FaceBody({
   layout,
   card,
+  writerId,
   index,
   actions,
 }: {
   layout: FaceLayout;
   card: { cn: string; blurb: string; tags: string[]; want: string };
+  writerId: string;
   index: number;
   actions: ReactNode;
 }) {
@@ -858,7 +878,7 @@ function FaceBody({
     return (
       <>
         <div className="bw">
-          <Planet size={72} delay={index * 180} />
+          <WriterMark writerId={writerId} size={72} delay={index * 180} />
           {card.tags.slice(0, 3).map((tag, tagIndex) => (
             <span key={tag} className={`oc o${tagIndex}`} style={{ transitionDelay: `${tagIndex * 70}ms` }}>
               {tag}
@@ -1166,81 +1186,6 @@ function ComposeIntro({
   );
 }
 
-function NameCard({
-  post,
-  writer,
-  onClose,
-}: {
-  post?: KuoliePost;
-  writer?: Writer;
-  onClose: () => void;
-}) {
-  if (!post && !writer) return null;
-  const cn = writer?.cn || post?.cn || "写作者";
-  const bio = writer?.bio || post?.blurb || post?.body || "";
-  const role = writer?.style;
-  const hint = writer?.onlineHint;
-  const tags = [
-    ...(post?.tags ?? []),
-    ...(writer?.boundaries ?? []),
-    post?.want,
-  ].filter((tag, i, all) => tag && all.indexOf(tag) === i).slice(0, 8);
-  return (
-    <FramePortal>
-      <div
-        className="scrim kl-id-scrim"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) onClose();
-        }}
-      >
-        <article className="kl-idcard" role="dialog" aria-modal="true" aria-labelledby="name-card-title">
-          <i className="kl-orb kl-orb-a" aria-hidden="true" />
-          <i className="kl-orb kl-orb-b" aria-hidden="true" />
-          <i className="kl-orb kl-orb-c" aria-hidden="true" />
-          <div className="kl-id-top">
-            {hint ? (
-              <span className="kl-id-status">
-                <i aria-hidden="true" />
-                {hint}
-              </span>
-            ) : (
-              <span />
-            )}
-            <button type="button" className="kl-close" aria-label="收起" onClick={onClose}>
-              <X size={14} strokeWidth={2} />
-            </button>
-          </div>
-          <div className="kl-id-hero">
-            <div className="kl-disc" aria-hidden="true">
-              <i className="kl-disc-ring" />
-              <span className="kl-disc-inner">
-                <Planet size={64} delay={80} />
-              </span>
-            </div>
-            <div className="kl-id-copy">
-              <h2 id="name-card-title">{cn}</h2>
-              {role ? <p className="kl-id-role">{role}</p> : null}
-            </div>
-          </div>
-          {bio ? <p className="kl-profile-bio">{bio}</p> : null}
-          {tags.length > 0 ? (
-            <div className="kl-tags">
-              {tags.map((tag, i) => (
-                <span key={tag} className={i % 2 === 0 ? "tilt-l" : "tilt-r"}>
-                  {tag}
-                </span>
-              ))}
-            </div>
-          ) : null}
-          <button type="button" className="kl-btn kl-btn-ghost kl-sheet-done" onClick={onClose}>
-            收起
-          </button>
-        </article>
-      </div>
-    </FramePortal>
-  );
-}
-
 function QuoteText({ text }: { text: string }) {
   const key = "他们下一句会怎么说";
   const at = text.indexOf(key);
@@ -1333,98 +1278,14 @@ function TieColumn({
   );
 }
 
-const KL_MARQUEE = [
-  "SIGNAL",
-  "OPEN CHANNEL",
-  "PASTPOINT",
-  "KUOLIE",
-  "OPEN CHANNEL",
-  "SIGNAL",
-  "PASTPOINT",
-  "KUOLIE",
-];
-
-function TickerSection({
-  applications,
-  dismissedIds,
-  nameOf,
-  onOpenTies,
-  onDismiss,
-}: {
-  applications: KuolieApplication[];
-  dismissedIds: string[];
-  nameOf: (id: string) => string;
-  onOpenTies: () => void;
-  onDismiss: (id: string) => void;
-}) {
-  const incoming = useMemo(
-    () =>
-      applications
-        .filter((row) => row.toWriterId === SEED_IDS.humanWriter && !dismissedIds.includes(row.id))
-        .slice()
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [applications, dismissedIds],
-  );
-  const [step, setStep] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const n = incoming.length;
-
-  useEffect(() => {
-    setStep(0);
-  }, [incoming.map((row) => row.id).join("|")]);
-
-  useEffect(() => {
-    if (n <= 1 || paused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setStep((cur) => (cur + 1) % n), 2800);
-    return () => window.clearInterval(id);
-  }, [n, paused]);
-
+function TickerSection() {
   return (
     <section className="kl-ticker" aria-label="往来摘要">
-      <div
-        className="kl-vbox is-board"
-        onPointerEnter={() => setPaused(true)}
-        onPointerLeave={() => setPaused(false)}
-      >
-        <div
-          className="kl-vtrack"
-          style={{ transform: `translateY(calc(var(--ticker-h) * ${-Math.min(step, Math.max(n - 1, 0))}))` }}
-        >
-          {n === 0 ? (
-            <div className="kl-vitem">
-              <span>暂未有新消息</span>
-            </div>
-          ) : (
-            incoming.map((row) => (
-              <div key={row.id} className="kl-vitem">
-                <button type="button" className="kl-vlink" onClick={onOpenTies}>
-                  <span className="kl-vname">{nameOf(row.fromWriterId)}</span>
-                  <span className="kl-vrest">投来申请</span>
-                </button>
-                <button
-                  type="button"
-                  className="kl-vdismiss"
-                  aria-label="关掉这条通知"
-                  onClick={() => onDismiss(row.id)}
-                >
-                  <X size={13} strokeWidth={2} />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-      <div className="kl-marquee" aria-hidden="true">
-        <div className="kl-marquee-track">
-          {[...KL_MARQUEE, ...KL_MARQUEE].map((tag, i) => (
-            <span
-              key={`${tag}-${i}`}
-              className={`kl-marquee-text${i % 3 === 0 ? " is-on" : ""}${i % 5 === 0 ? " is-blue" : ""}`}
-            >
-              {tag}
-            </span>
-          ))}
+      <div className="kl-vbox is-board is-static">
+        <div className="kl-vtrack">
+          <div className="kl-vitem">
+            <span>暂未有新消息</span>
+          </div>
         </div>
       </div>
     </section>
@@ -1441,6 +1302,12 @@ function dayLabel(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return `${date.getMonth() + 1}月${date.getDate()}日`;
+}
+
+function remainMinutes(iso: string) {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (Number.isNaN(ms)) return "";
+  return String(Math.max(0, Math.round(ms / 60000)));
 }
 
 export default KuoliePage;

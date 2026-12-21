@@ -468,10 +468,12 @@ button.quiet-back {
   place-items: center;
 }
 
-.planet {
+.planet,
+.writer-mark {
   display: block;
   overflow: visible;
   pointer-events: none;
+  color: var(--blue);
 }
 
 .planet-glow {
@@ -1194,7 +1196,8 @@ button.quiet-back {
   margin: 2px 0 0;
   color: var(--mute);
   font-size: 11px;
-  line-height: 1.4;
+  line-height: 1.45;
+  white-space: normal;
 }
 
 .trial-head-actions {
@@ -1305,15 +1308,25 @@ button.quiet-back {
   border-left-color: rgba(255, 255, 255, 0.7);
 }
 
-.trial-err {
+.trial-toast {
   margin: 0;
-  font-size: 12px;
-  color: #b45309;
-  line-height: 1.45;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--glass);
+  border: 1px solid rgba(186, 210, 255, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-weight: 550;
+  box-shadow: 0 12px 28px -18px rgba(47, 107, 255, 0.4);
+  animation: pp-fade 0.35s var(--sp) both;
 }
 
-.trial-err a {
-  font-weight: 650;
+.trial-toast a {
+  font-weight: 700;
+  color: var(--blue);
 }
 
 .trial-msgs {
@@ -4836,41 +4849,6 @@ button.quiet-back {
   flex: none;
 }
 
-.kl-marquee {
-  overflow: hidden;
-  white-space: nowrap;
-  padding: 4px 0;
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-}
-
-.kl-marquee-track {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  animation: kl-marquee 22s linear infinite;
-}
-
-.kl-marquee-text {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-  color: rgba(15, 23, 42, 0.25);
-}
-
-.kl-marquee-text.is-on {
-  color: rgba(15, 23, 42, 0.72);
-}
-
-.kl-marquee-text.is-blue {
-  color: var(--blue-core);
-}
-
-@keyframes kl-marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
 .kl-feed {
   padding: 12px 20px;
   display: flex;
@@ -5122,6 +5100,15 @@ button.quiet-back {
   margin: 0 auto 12px;
 }
 
+.app-frame:has(.app-pane[data-app="kuolie"]) .dlg .icw {
+  display: inline-flex;
+  margin: 6px 0 28px;
+}
+
+.app-frame:has(.app-pane[data-app="kuolie"]) .dlg h3 {
+  margin-top: 0;
+}
+
 @keyframes kl-sheet-up {
   from { transform: translateY(24px); opacity: 0; }
 }
@@ -5153,10 +5140,10 @@ button.quiet-back {
 
 .kl-idcard {
   position: relative;
-  width: min(100%, 390px);
+  width: min(100%, 440px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   border-radius: 32px;
   background: rgba(255, 255, 255, 0.66);
   backdrop-filter: blur(28px) saturate(180%);
@@ -5165,7 +5152,7 @@ button.quiet-back {
   box-shadow:
     0 24px 64px -16px rgba(47, 107, 255, 0.16),
     inset 0 1px 1px rgba(255, 255, 255, 0.9);
-  padding: 18px 20px 20px;
+  padding: 22px 24px 22px;
   animation: kl-sheet-up 0.45s var(--sp) both;
   text-align: left;
 }
@@ -5284,8 +5271,6 @@ button.quiet-back {
 
 .kl-profile-bio {
   margin: 0;
-  max-height: 28vh;
-  overflow-y: auto;
   font-size: 13px;
   color: var(--ink);
   line-height: 1.55;
@@ -5513,7 +5498,14 @@ button.quiet-back {
 
 .kl-idcard {
   overflow: auto;
-  max-height: min(86dvh, 640px);
+  max-height: min(92dvh, 760px);
+  scrollbar-width: none;
+}
+
+.kl-idcard::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .kl-orb {
@@ -5580,7 +5572,7 @@ button.quiet-back {
 }
 
 .trial-msg-acts {
-  display: flex;
+  display: none;
   gap: 4px;
   margin: 4px 2px 10px;
   justify-content: flex-start;
@@ -5590,10 +5582,18 @@ button.quiet-back {
   justify-content: flex-end;
 }
 
+.app-frame .m.is-open .trial-msg-acts {
+  display: flex;
+}
+
+.paper-sheet.is-trial .bubble {
+  cursor: pointer;
+}
+
 .app-frame .trial-ico,
 .app-frame button.trial-ico {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 12px;
@@ -5779,9 +5779,13 @@ button.quiet-back {
   border: 1px solid rgba(186, 210, 255, 0.5);
 }
 
+/* 预留：试聊剩余时间沙漏，这一轮不实现 */
+.trial-hourglass {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kl-vbox.is-board .kl-vtrack,
-  .kl-marquee-track,
   .kl-vtrack,
   .app-pane[data-app="kuolie"] .kl-card,
   .kl-sheet,
