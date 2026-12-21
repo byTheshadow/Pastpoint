@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
 import { useStoreList } from "@apps/_shared/useStore";
 import { createId } from "@kernel/ids";
@@ -269,51 +269,44 @@ export function KuoliePage() {
 
   return (
     <AppPane appId="kuolie">
-      <header className="kl-topbar">
-        <div className="kl-brand">
-          扩<span>列</span>
-        </div>
-        <div className="kl-tools">
-          {ties ? null : (
-            <>
-              <button
-                type="button"
-                className="kl-tool"
-                aria-label="发一条自介"
-                onClick={() => setComposeOpen(true)}
-              >
-                <KlIcon name="plus" />
-              </button>
-              <button
-                type="button"
-                className="kl-tool"
-                aria-label="更新"
-                disabled={busy}
-                onClick={() => void refreshFeed()}
-              >
-                <KlIcon name="refresh" busy={busy} />
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            className="kl-tool"
-            aria-label={ties ? "自介" : "往来"}
-            onClick={() => setParams(ties ? {} : { pane: "ties" }, { replace: true })}
-          >
-            <KlIcon name={ties ? "grid" : "inbox"} />
-          </button>
-        </div>
-      </header>
+      <Link className="kl-home" to="/" aria-label="回河面">
+        回河面
+      </Link>
+      <div className="kl-tools">
+        {ties ? null : (
+          <>
+            <button
+              type="button"
+              className="kl-tool"
+              aria-label="发一条自介"
+              onClick={() => setComposeOpen(true)}
+            >
+              <KlIcon name="plus" />
+            </button>
+            <button
+              type="button"
+              className="kl-tool"
+              aria-label="刷新"
+              disabled={busy}
+              onClick={() => void refreshFeed()}
+            >
+              <KlIcon name="refresh" busy={busy} />
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          className="kl-tool"
+          aria-label={ties ? "自介" : "往来"}
+          onClick={() => setParams(ties ? {} : { pane: "ties" }, { replace: true })}
+        >
+          <KlIcon name={ties ? "grid" : "inbox"} />
+        </button>
+      </div>
       {problem ? <p className="warn kl-pad">{problem}</p> : null}
       {feedError ? <p className="warn paper-err kl-pad">{feedError}</p> : null}
       {!ties ? (
-        <TickerSection
-          applications={applications.rows}
-          trials={trials.rows}
-          posts={ordered}
-          nameOf={nameOf}
-        />
+        <TickerSection applications={applications.rows} nameOf={nameOf} />
       ) : null}
       {ties ? (
         <div className="cols kl-pad">
@@ -343,7 +336,7 @@ export function KuoliePage() {
       ) : (
         <div className="kl-feed">
           {ordered.length === 0 ? (
-            <p className="empty kl-empty">还没有自介。点右上角写下一条，或点刷新让河面来人。</p>
+            <p className="empty kl-empty">还没有自介。点右上角加号写一条，或点刷新让河面来人。</p>
           ) : (
             ordered.map((post, index) => (
               <IntroCard
@@ -854,12 +847,12 @@ function ComposeIntro({
           {error ? <p className="dlg-error">{error}</p> : null}
         </div>
         <div className="r">
-          <button type="button" className="pill" disabled={busy} onClick={onClose}>
+          <button type="button" className="kl-btn kl-btn-ghost" disabled={busy} onClick={onClose}>
             取消
           </button>
           <button
             type="button"
-            className="pill pri"
+            className="kl-btn kl-btn-pri"
             disabled={busy || !blurb.trim() || !want.trim()}
             onClick={() => void confirm()}
           >
@@ -882,45 +875,40 @@ function NameCard({
   onClose: () => void;
 }) {
   if (!post) return null;
-  const card = present(post, writer);
-  const tags = (writer?.boundaries?.length ? writer.boundaries : card.tags).slice(0, 6);
+  const cn = writer?.cn || post.cn || "写作者";
+  const bio = writer?.bio || post.blurb || post.body;
+  const style = writer?.style || "未写";
+  const online = writer?.onlineHint || "未写";
+  const tags = (writer?.boundaries?.length ? writer.boundaries : post.tags ?? []).slice(0, 6);
   return (
     <FramePortal>
       <div
-        className="scrim kl-sheet-scrim"
+        className="scrim kl-id-scrim"
         onClick={(event) => {
           if (event.target === event.currentTarget) onClose();
         }}
       >
-        <article className="kl-sheet kl-profile" role="dialog" aria-modal="true" aria-labelledby="name-card-title">
+        <article className="kl-idcard" role="dialog" aria-modal="true" aria-labelledby="name-card-title">
           <div className="kl-handle" aria-hidden="true" />
-          <header className="kl-profile-head">
-            <div>
-              <p className="kl-kicker">主页</p>
-              <h2 id="name-card-title">{card.cn}</h2>
-            </div>
-            <button type="button" className="kl-close" aria-label="收起" onClick={onClose}>
-              ×
-            </button>
-          </header>
-          <p className="kl-profile-bio">{writer?.bio ?? card.blurb}</p>
-          <div className="kl-paper">
-            <dl className="kl-meta">
-              <div>
-                <dt>文风</dt>
-                <dd>{writer?.style ?? "—"}</dd>
-              </div>
-              <div>
-                <dt>在线</dt>
-                <dd>{writer?.onlineHint ?? "未写"}</dd>
-              </div>
-            </dl>
+          <button type="button" className="kl-close" aria-label="收起" onClick={onClose}>
+            ×
+          </button>
+          <div className="kl-id-face">
+            <Planet size={72} delay={80} />
+          </div>
+          <h2 id="name-card-title">{cn}</h2>
+          <p className="kl-profile-bio">{bio}</p>
+          <div className="kl-facts">
+            <p>{style}</p>
+            <p>{online}</p>
+          </div>
+          {tags.length > 0 ? (
             <div className="kl-tags">
               {tags.map((tag) => (
                 <span key={tag}>{tag}</span>
               ))}
             </div>
-          </div>
+          ) : null}
           <button type="button" className="kl-btn kl-btn-ghost kl-sheet-done" onClick={onClose}>
             收起
           </button>
@@ -981,7 +969,8 @@ function TieColumn({
               const writable = trial ? isTrialWritable(trial) : false;
               return (
                 <article key={row.id} className="tie-card">
-                  <span className={`stamp stamp-${status}`} aria-hidden="true">
+                  <span className={`kl-status kl-status-${status}`}>
+                    <i aria-hidden="true" />
                     {GROUP_LABEL[status]}
                   </span>
                   <b>{nameOf(row)}</b>
@@ -1020,108 +1009,59 @@ function TieColumn({
   );
 }
 
+const KL_MARQUEE = [
+  "SIGNAL",
+  "OPEN CHANNEL",
+  "PASTPOINT",
+  "KUOLIE",
+  "OPEN CHANNEL",
+  "SIGNAL",
+  "PASTPOINT",
+  "KUOLIE",
+];
+
 function TickerSection({
   applications,
-  trials,
-  posts,
   nameOf,
 }: {
   applications: KuolieApplication[];
-  trials: KuolieTrial[];
-  posts: KuoliePost[];
   nameOf: (id: string) => string;
 }) {
-  const items = tickerLines(applications, trials, nameOf);
-  const tags = marqueeTags(posts);
+  const incoming = applications
+    .filter((row) => row.toWriterId === SEED_IDS.humanWriter)
+    .slice()
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <section className="kl-ticker" aria-label="往来摘要">
-      <div className={`kl-vbox${items.length < 2 ? " is-static" : ""}`}>
-        <div className="kl-vtrack" style={{ "--ticker-n": Math.max(items.length, 1) } as CSSProperties}>
-          {(items.length === 0
-            ? [{ id: "empty", who: "还没有往来。点一张卡，投出申请。", label: "空" }]
-            : items
-          ).map((item) => (
-            <div key={item.id} className="kl-vitem">
-              <span>{item.who}</span>
-              <span className="status-dot">{item.label}</span>
+      <div className="kl-vbox is-static">
+        <div className="kl-vtrack">
+          {incoming.length === 0 ? (
+            <div className="kl-vitem">
+              <span>如果有人向你投递申请，可以在往来里查阅。</span>
             </div>
+          ) : (
+            incoming.slice(0, 4).map((row) => (
+              <div key={row.id} className="kl-vitem">
+                <span>{nameOf(row.fromWriterId)} 投来申请</span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+      <div className="kl-marquee" aria-hidden="true">
+        <div className="kl-marquee-track">
+          {[...KL_MARQUEE, ...KL_MARQUEE].map((tag, i) => (
+            <span
+              key={`${tag}-${i}`}
+              className={`kl-marquee-text${i % 3 === 0 ? " is-on" : ""}${i % 5 === 0 ? " is-blue" : ""}`}
+            >
+              {tag}
+            </span>
           ))}
         </div>
       </div>
-      {tags.length > 0 ? (
-        <div className="kl-marquee">
-          <div className="kl-marquee-track">
-            {[...tags, ...tags].map((tag, i) => (
-              <span
-                key={`${tag}-${i}`}
-                className={`kl-marquee-text${i % 3 === 0 ? " is-on" : ""}${i % 5 === 0 ? " is-blue" : ""}`}
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <p className="empty kl-pad">标签会跟着自介一起出现。</p>
-      )}
     </section>
   );
-}
-
-function tickerLines(
-  applications: KuolieApplication[],
-  trials: KuolieTrial[],
-  nameOf: (id: string) => string,
-) {
-  const fromApps = applications
-    .slice()
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 3)
-    .map((row) => {
-      const trial = trials.find((item) => item.applicationId === row.id);
-      const label =
-        row.status === "pending"
-          ? "待回应"
-          : row.status === "active"
-            ? "试聊中"
-            : row.status === "converted"
-              ? "好友"
-              : row.status === "declined"
-                ? "已婉拒"
-                : "关窗";
-      const who = nameOf(row.fromWriterId === SEED_IDS.humanWriter ? row.toWriterId : row.fromWriterId);
-      const mine = row.fromWriterId === SEED_IDS.humanWriter;
-      return {
-        id: row.id,
-        who: mine ? `投给 ${who}` : `${who} 投来`,
-        label: trial?.status === "expired" ? "关窗" : label,
-      };
-    });
-  if (fromApps.length > 0) return fromApps;
-  return trials
-    .slice()
-    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-    .slice(0, 3)
-    .map((trial) => ({
-      id: trial.id,
-      who: nameOf(otherWriter(trial)),
-      label: trial.status === "expired" ? "关窗" : trial.status === "converted" ? "好友" : "试聊",
-    }));
-}
-
-function marqueeTags(posts: KuoliePost[]) {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const post of posts) {
-    for (const tag of [...(post.tags ?? []), post.want]) {
-      const text = tag.trim();
-      if (!text || seen.has(text)) continue;
-      seen.add(text);
-      out.push(text);
-      if (out.length >= 12) return out;
-    }
-  }
-  return out;
 }
 
 function dayLabel(iso: string) {
