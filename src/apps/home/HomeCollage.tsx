@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
 import { combineStoreStatus, useStoreList } from "@apps/_shared/useStore";
 import type {
@@ -15,11 +15,11 @@ import { SEED_IDS } from "@kernel/seed";
 import { Settings } from "../../ui/icons";
 import "./home-collage.css";
 
-const WHISPERS = [
-  "✦ 过点星只路过，不催场",
-  "✦ 正式场才会停在主卡上",
-  "✦ 空着也可以先去扩列或约戏",
-  "✦ TAP：星不说话，只记这一拍",
+const FORTUNES = [
+  "✨ 星运：宜写长段",
+  "🌙 灵感：深夜+100%",
+  "☔ 关键词：雨夜重逢",
+  "🎧 宜听着歌对戏",
 ];
 
 const CAL_CELLS = Array.from({ length: 24 }, (_, i) => String(i + 1));
@@ -40,6 +40,10 @@ function otherSkin(room: PlayRoom, skins: Skin[]): Skin | undefined {
   if (left?.writerId === SEED_IDS.humanWriter) return right;
   if (right?.writerId === SEED_IDS.humanWriter) return left;
   return right ?? left;
+}
+
+function reduceMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export function HomeCollage() {
@@ -72,6 +76,7 @@ export function HomeCollage() {
     [rooms.rows],
   );
   const hero = openFormal[0];
+  const heroEmpty = !loading && !hero;
   const heroSkin = hero ? otherSkin(hero, skins.rows) : undefined;
   const heroQuote = useMemo(() => {
     if (!hero) return "";
@@ -108,53 +113,96 @@ export function HomeCollage() {
     }
     return out;
   }, [feed.rows, writers.rows]);
+  const kuolieEmpty = !loading && peekNames.length === 0;
 
   const latestYuexi = newest(posts.rows);
+  const yuexiEmpty = !loading && !latestYuexi;
   const yuexiDay = latestYuexi
     ? new Date(latestYuexi.createdAt).getDate()
     : new Date().getDate();
 
   const unread = inbox.rows.filter((item) => !item.read).length;
   const xiluCount = records.rows.length;
+  const xiluEmpty = !loading && xiluCount === 0;
 
   const [toast, setToast] = useState<string | null>(null);
-  const [wIdx, setWIdx] = useState(0);
+  const [fIdx, setFIdx] = useState(0);
   const toastTimer = useRef(0);
+  const fxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
-  function whisper() {
-    setToast(WHISPERS[wIdx]);
-    setWIdx((i) => (i + 1) % WHISPERS.length);
+  function showToast(msg: string) {
+    setToast(msg);
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 2100);
   }
 
+  function cycleFortune() {
+    const next = (fIdx + 1) % FORTUNES.length;
+    setFIdx(next);
+    showToast(`今日星运更新：${FORTUNES[next]}`);
+  }
+
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (reduceMotion()) return;
+    const layer = fxRef.current;
+    if (!layer) return;
+    const x = e.clientX;
+    const y = e.clientY;
+    const ripple = document.createElement("div");
+    ripple.className = "home-collage-ripple";
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+    layer.appendChild(ripple);
+    window.setTimeout(() => ripple.remove(), 950);
+    for (let i = 0; i < 3; i++) {
+      const spark = document.createElement("span");
+      spark.className = "home-collage-spark";
+      spark.textContent = i % 2 === 0 ? "✦" : "·";
+      spark.style.left = `${x}px`;
+      spark.style.top = `${y}px`;
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 26 + Math.random() * 28;
+      spark.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+      spark.style.setProperty("--ty", `${Math.sin(angle) * dist - 14}px`);
+      layer.appendChild(spark);
+      window.setTimeout(() => spark.remove(), 820);
+    }
+  }
+
   const bandRight = loading
     ? "…"
-    : openFormal.length
-      ? `${openFormal.length} 场对戏中`
-      : "暂无正式场";
+    : `${openFormal.length} 场对戏中`;
 
-  const folderTag = loading
-    ? "…"
-    : feed.rows.length
-      ? `${feed.rows.length} 则帖`
-      : writers.rows.filter((w) => w.kind === "simulated").length
-        ? `${writers.rows.filter((w) => w.kind === "simulated").length} 位写手`
-        : "空";
+  const folderTag = kuolieEmpty
+    ? "去逛逛"
+    : loading
+      ? "…"
+      : feed.rows.length
+        ? `${feed.rows.length} 则帖`
+        : writers.rows.filter((w) => w.kind === "simulated").length
+          ? `${writers.rows.filter((w) => w.kind === "simulated").length} 位写手`
+          : "去逛逛";
+
+  const peekSlots = [
+    { key: "p1", label: peekNames[0] ?? "✦", empty: !peekNames[0] },
+    { key: "p2", label: peekNames[1] ?? "?", empty: !peekNames[1] },
+  ];
 
   return (
-    <div className="home-collage">
+    <div className="home-collage" onPointerDown={onPointerDown}>
       <div className="home-collage-ambient" aria-hidden="true">
         <div className="home-collage-orb home-collage-orb-1" />
         <div className="home-collage-orb home-collage-orb-2" />
+        <div className="home-collage-orb home-collage-orb-3" />
       </div>
       <div className="home-collage-calgrid" aria-hidden="true">
         {CAL_CELLS.map((n) => (
           <span key={n}>{n}</span>
         ))}
       </div>
+      <div className="home-collage-fx" ref={fxRef} aria-hidden="true" />
       <div className={`home-collage-toast${toast ? " is-on" : ""}`} role="status">
         {toast}
       </div>
@@ -163,7 +211,10 @@ export function HomeCollage() {
         <header className="home-collage-masthead">
           <div className="home-collage-slab" aria-hidden="true" />
           <div className="home-collage-brand">
-            <div className="home-collage-kicker">+ PASSING STAR</div>
+            <div className="home-collage-kicker">
+              <span className="home-collage-spin">✦</span>
+              <span>PASSING STAR</span>
+            </div>
             <div className="home-collage-titlewrap">
               <h1 className="home-collage-zh">过点星</h1>
               <span className="home-collage-script">Starry</span>
@@ -176,7 +227,7 @@ export function HomeCollage() {
               aria-label={unread > 0 ? `来信 ${unread} 封未读` : "来信 · 信箱空着"}
             >
               <span>来信</span>
-              {unread > 0 ? <span className="home-collage-mailn">{unread}</span> : null}
+              <span className={`home-collage-mailn${unread === 0 ? " empty" : ""}`}>{unread}</span>
             </Link>
             <Link className="home-collage-gear" to="/settings" aria-label="设置">
               <Settings size={16} />
@@ -185,13 +236,13 @@ export function HomeCollage() {
         </header>
 
         <section className="home-collage-band">
-          <span className="home-collage-meta-tl">01 / ACTIVE</span>
+          <span className="home-collage-meta-tl">{heroEmpty ? "01 / READY" : "01 / ACTIVE"}</span>
           <span className="home-collage-meta-tr">{bandRight}</span>
           <div className="home-collage-giant" aria-hidden="true">
             <span>DU</span>
             <span>XI</span>
           </div>
-          <Link className="home-collage-hero" to={heroTo}>
+          <Link className={`home-collage-hero${heroEmpty ? " is-empty" : ""}`} to={heroTo}>
             <span className="home-collage-vector" aria-hidden="true">
               <i className="tl" />
               <i className="tr" />
@@ -215,11 +266,11 @@ export function HomeCollage() {
               </>
             ) : (
               <>
-                <div className="home-collage-badge">● 对戏</div>
-                <div className="home-collage-htitle">对戏</div>
-                <div className="home-collage-hsub">还没有正式场</div>
+                <div className="home-collage-badge">✦ 尚无进行中的戏场</div>
+                <div className="home-collage-htitle">点亮第一场对戏</div>
+                <div className="home-collage-hsub">写下第一句开场白，或去扩列广场寻找同频搭档</div>
                 <div className="home-collage-hcta">
-                  <span>点进对戏</span>
+                  <span>+ 发起新对戏</span>
                   <span>↗</span>
                 </div>
               </>
@@ -229,11 +280,19 @@ export function HomeCollage() {
 
         <section className="home-collage-split">
           <Link className="home-collage-folder" to="/kuolie">
-            {peekNames[0] ? <div className="home-collage-peek peek-1">{peekNames[0]}</div> : null}
-            {peekNames[1] ? <div className="home-collage-peek peek-2">{peekNames[1]}</div> : null}
+            {peekSlots.map((slot, i) => (
+              <div
+                key={slot.key}
+                className={`home-collage-peek peek-${i + 1}${slot.empty ? " empty-peek" : ""}`}
+              >
+                {slot.label}
+              </div>
+            ))}
             <div className="home-collage-folderbody">
               <div className="home-collage-foldername">扩列</div>
-              <div className="home-collage-foldersub">同频星友大厅</div>
+              <div className="home-collage-foldersub">
+                {kuolieEmpty ? "去偶遇第一位星友" : "同频星友大厅"}
+              </div>
               <span className="home-collage-folderpill">{folderTag}</span>
             </div>
           </Link>
@@ -241,11 +300,20 @@ export function HomeCollage() {
           <Link className="home-collage-cal" to="/yuexi">
             <div className="home-collage-caltop">
               <span>约戏</span>
-              <span>{latestYuexi ? new Date(latestYuexi.createdAt).toLocaleDateString("zh-CN", { month: "2-digit", day: "2-digit" }) : ""}</span>
+              <span>
+                {yuexiEmpty
+                  ? "空闲"
+                  : latestYuexi
+                    ? new Date(latestYuexi.createdAt).toLocaleDateString("zh-CN", {
+                        month: "2-digit",
+                        day: "2-digit",
+                      })
+                    : ""}
+              </span>
             </div>
             <div className="home-collage-calday">{yuexiDay}</div>
             <div className="home-collage-calsub">
-              {loading ? "…" : latestYuexi ? latestYuexi.title : "还没有约戏帖"}
+              {loading ? "…" : latestYuexi ? latestYuexi.title : "暂无预约 · 点击插旗"}
             </div>
           </Link>
         </section>
@@ -256,29 +324,48 @@ export function HomeCollage() {
             <span>
               {loading
                 ? "…"
-                : xiluCount
-                  ? `已收录 ${xiluCount} 篇完整对戏归档`
-                  : "还没有收录"}
+                : xiluEmpty
+                  ? "还没有归档故事 · 等待你的第一篇"
+                  : `已收录 ${xiluCount} 篇完整对戏归档`}
             </span>
           </div>
           <div className="home-collage-fan" aria-hidden="true">
-            <div className="home-collage-fm fm-1" />
-            <div className="home-collage-fm fm-2" />
-            <div className="home-collage-fm fm-3">{String(xiluCount).padStart(2, "0")}</div>
+            <div className={`home-collage-fm fm-1${xiluEmpty ? " is-blank" : ""}`} />
+            <div className={`home-collage-fm fm-2${xiluEmpty ? " is-blank" : ""}`} />
+            <div className={`home-collage-fm fm-3${xiluEmpty ? " is-blank" : ""}`}>
+              {String(xiluCount).padStart(2, "0")}
+            </div>
           </div>
         </Link>
 
-        <footer className="home-collage-keys">
-          <div className="home-collage-keyrow">
-            <Link className="home-collage-mech" to="/worldbook">
+        <footer className="home-collage-floatfoot">
+          <div className="home-collage-tags">
+            <Link className="home-collage-tag tag-a" to="/worldbook">
               ✳ 设定集
             </Link>
-            <Link className="home-collage-mech" to="/me">
+            <Link className="home-collage-tag tag-c" to="/me">
               ☺ 我的
             </Link>
+            <button type="button" className="home-collage-sticker" onClick={cycleFortune}>
+              {FORTUNES[fIdx]}
+            </button>
           </div>
-          <button type="button" className="home-collage-space" onClick={whisper}>
-            ✦ 过点星 · TAP FOR STAR WHISPER ✦
+          <button
+            type="button"
+            className="home-collage-stamp"
+            onClick={cycleFortune}
+            title="点击抽取今日星运"
+            aria-label="抽取今日星运"
+          >
+            <svg className="home-collage-stamp-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <path id="home-collage-stamp-path" d="M 50, 50 m -34, 0 a 34,34 0 1,1 68,0 a 34,34 0 1,1 -68,0" />
+              </defs>
+              <text fontSize="8.4" fontWeight="700" fill="#0b2140" letterSpacing="2.2">
+                <textPath href="#home-collage-stamp-path">PASSING • STAR • 2026 •</textPath>
+              </text>
+            </svg>
+            <span className="home-collage-stamp-core">✦</span>
           </button>
         </footer>
       </main>
