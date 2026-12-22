@@ -124,6 +124,15 @@ export function Bell(props: IconProps) {
   );
 }
 
+export function ArrowUpRight(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M7 17 17 7" />
+      <path d="M7 7h10v10" />
+    </Base>
+  );
+}
+
 export function Settings(props: IconProps) {
   return (
     <Base {...props}>

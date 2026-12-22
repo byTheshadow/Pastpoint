@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import type { AppId } from "@kernel/apps";
+import { applyHomeSkin, hydrateHomeSkin, readHomeSkin } from "@kernel/theme";
 import { GlassIcon, type GlassIconName } from "../ui/GlassIcon";
 import { PaperDefs } from "../ui/PaperDefs";
 
@@ -20,10 +21,16 @@ export function AppShell() {
   const isHome = location.pathname === "/";
 
   useEffect(() => {
+    applyHomeSkin(readHomeSkin());
+    void hydrateHomeSkin();
+  }, []);
+
+  useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     const html = document.documentElement;
     if (isHome) {
-      meta?.setAttribute("content", "#f3f7fd");
+      const paper = getComputedStyle(html).getPropertyValue("--hc-paper").trim() || "#f4f7fd";
+      meta?.setAttribute("content", paper);
       html.classList.add("home-paper");
       return () => {
         html.classList.remove("home-paper");

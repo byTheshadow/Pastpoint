@@ -20,6 +20,7 @@ import { enableSystemNotifications, permissionState, sendTestNotification } from
 import { GlassIcon } from "../../ui/GlassIcon";
 import { Bell, Pause, Play } from "../../ui/icons";
 import { PaperHeader } from "../../ui/PaperHeader";
+import { HOME_SKINS, persistHomeSkin, readHomeSkin, type HomeSkinId } from "@kernel/theme";
 import {
   hasStoredKey,
   loadFallbackFields,
@@ -60,6 +61,7 @@ export function SettingsPage() {
   const [standalone, setStandalone] = useState(false);
   const [notifyBusy, setNotifyBusy] = useState(false);
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("unsupported");
+  const [homeSkin, setHomeSkin] = useState<HomeSkinId>(() => readHomeSkin());
   const [busyPrimary, setBusyPrimary] = useState(false);
   const [busyFallback, setBusyFallback] = useState(false);
   const [busySave, setBusySave] = useState(false);
@@ -309,6 +311,32 @@ export function SettingsPage() {
           </>
         }
       />
+      <section className="paper-group">
+        <div className="paper-hd">
+          <span className="icw">
+            <GlassIcon name="half" size={56} />
+          </span>
+          <h2>外观</h2>
+        </div>
+        <div className="paper-box">
+          <p className="muted">主页默认白蓝。以后会接其他色系，现在只开这一套。</p>
+          <div className="paper-row">
+            {(Object.values(HOME_SKINS) as { id: HomeSkinId; label: string }[]).map((skin) => (
+              <button
+                key={skin.id}
+                type="button"
+                className={homeSkin === skin.id ? "pill pri" : "pill"}
+                onClick={() => {
+                  setHomeSkin(skin.id);
+                  void persistHomeSkin(skin.id);
+                }}
+              >
+                {skin.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
       <section className="paper-group">
         <div className="paper-hd">
           <span className="icw">

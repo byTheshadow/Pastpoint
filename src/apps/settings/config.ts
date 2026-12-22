@@ -12,6 +12,7 @@ const IDS = {
   gistId: "gh_gist_id",
   keepAlive: "keep_alive",
   pushSub: "push_subscription",
+  homeSkin: "home_skin",
 } as const;
 
 type Row = { id: string; value: string };
