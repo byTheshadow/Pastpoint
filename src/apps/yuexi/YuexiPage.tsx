@@ -242,7 +242,7 @@ export function YuexiPage() {
                 className="yx-btn-enter"
                 onClick={() => setBriefing(activePost)}
               >
-                回戏
+                投递
               </button>
               <button
                 type="button"
@@ -323,7 +323,7 @@ export function YuexiPage() {
                       <span className="yx-thread-bot">
                         <span className="yx-thread-skin">{skin?.name ?? "皮"}</span>
                         <span className="yx-thread-flag">
-                          {post.filled || joined ? "已回" : "空位"}
+                          {post.filled || joined ? "已投递" : "空位"}
                         </span>
                       </span>
                     </span>
@@ -576,23 +576,45 @@ function SkinNotebook({
   skin?: Skin;
   onClose: () => void;
 }) {
+  const mark = (skin?.name ?? "皮").slice(0, 1);
   return (
     <FramePortal>
       <div
-        className="scrim"
+        className="scrim yx-id-scrim"
         onClick={(event) => {
           if (event.target === event.currentTarget) onClose();
         }}
       >
-        <article className="dlg yx-brief" role="dialog" aria-modal="true" aria-labelledby="nb-title">
-          <div className="dlg-body">
-            <p className="yx-brief-kicker">看人设</p>
-            <h3 id="nb-title">{skin?.name ?? "未署名的皮"}</h3>
-            <p className="yx-brief-rel">{post.relationWanted}</p>
+        <article className="yx-idcard" role="dialog" aria-modal="true" aria-labelledby="nb-title">
+          <i className="yx-orb yx-orb-a" aria-hidden="true" />
+          <i className="yx-orb yx-orb-b" aria-hidden="true" />
+          <i className="yx-orb yx-orb-c" aria-hidden="true" />
+          <div className="yx-id-top">
+            <span className="yx-id-status">
+              <i aria-hidden="true" />
+              皮的设定
+            </span>
+            <button type="button" className="yx-id-close" aria-label="收起" onClick={onClose}>
+              ×
+            </button>
+          </div>
+          <div className="yx-id-scroll">
+            <div className="yx-id-profile">
+              <span className="yx-id-av" aria-hidden="true">
+                {mark}
+              </span>
+              <div className="yx-id-meta">
+                <div className="yx-id-name-row">
+                  <h2 id="nb-title">{skin?.name ?? "未署名的皮"}</h2>
+                  {post.style ? <span className="yx-id-pill">{post.style}</span> : null}
+                </div>
+                <p className="yx-id-handle">{post.relationWanted}</p>
+              </div>
+            </div>
             <PartnerSkinFields skin={skin} />
           </div>
-          <div className="r">
-            <button type="button" className="pill" onClick={onClose}>
+          <div className="yx-id-dock">
+            <button type="button" className="yx-id-fold" onClick={onClose}>
               收起
             </button>
           </div>
@@ -740,19 +762,23 @@ function ReplyBriefing({
           if (event.target === event.currentTarget && !busy) onClose();
         }}
       >
-        <article className="dlg yx-brief" role="dialog" aria-modal="true" aria-labelledby="yx-brief-title">
-          <div className="dlg-body">
+        <article className="yx-brief" role="dialog" aria-modal="true" aria-labelledby="yx-brief-title">
+          <div className="yx-brief-body">
             <p className="yx-brief-kicker">约戏简报</p>
             <h3 id="yx-brief-title">{post.title}</h3>
-            <p>{post.premise}</p>
-            <p className="yx-brief-rel">
-              {post.relationWanted} · {post.style}
-            </p>
-            <p className="yx-brief-kicker">对方的皮 · {partner?.name ?? "未署名"}</p>
-            <PartnerSkinFields skin={partner} />
+            <div className="yx-brief-glass">
+              <p>{post.premise}</p>
+              <p className="yx-brief-rel">
+                {post.relationWanted} · {post.style}
+              </p>
+            </div>
+            <div className="yx-brief-glass">
+              <p className="yx-brief-kicker">对方的设定 · {partner?.name ?? "未署名"}</p>
+              <PartnerSkinFields skin={partner} />
+            </div>
             {canEnter ? null : (
-              <div className="dlg-fields yx-brief-form">
-                <p className="yx-brief-kicker">你的皮</p>
+              <div className="yx-brief-glass yx-brief-form">
+                <p className="yx-brief-kicker">你的设定</p>
                 <label>
                   名字
                   <input
@@ -795,19 +821,19 @@ function ReplyBriefing({
                 </label>
               </div>
             )}
-            {error ? <p className="dlg-error">{error}</p> : null}
+            {error ? <p className="yx-brief-error">{error}</p> : null}
           </div>
-          <div className="r">
-            <button type="button" className="pill" disabled={busy} onClick={onClose}>
+          <div className="yx-brief-dock">
+            <button type="button" className="yx-brief-ghost" disabled={busy} onClick={onClose}>
               取消
             </button>
             <button
               type="button"
-              className="pill pri"
+              className="yx-brief-go"
               disabled={busy}
               onClick={() => void confirm()}
             >
-              {busy ? "请稍等…" : canEnter ? "进入这一场" : "确认回戏"}
+              {busy ? "请稍等…" : canEnter ? "进入这一场" : "确认投递"}
             </button>
           </div>
         </article>
@@ -847,18 +873,20 @@ function DeleteTapeDialog({
           if (event.target === event.currentTarget && !busy) onClose();
         }}
       >
-        <article className="dlg yx-brief" role="dialog" aria-modal="true" aria-labelledby="yx-del-title">
-          <div className="dlg-body">
+        <article className="yx-brief" role="dialog" aria-modal="true" aria-labelledby="yx-del-title">
+          <div className="yx-brief-body">
             <p className="yx-brief-kicker">拿掉磁带</p>
             <h3 id="yx-del-title">{post.title}</h3>
-            <p>这场已经正式开场。确定从广场目录里删掉这盘磁带？对戏房还在。</p>
-            {error ? <p className="dlg-error">{error}</p> : null}
+            <div className="yx-brief-glass">
+              <p>这场已经正式开场。确定从广场目录里删掉这盘磁带？对戏房还在。</p>
+            </div>
+            {error ? <p className="yx-brief-error">{error}</p> : null}
           </div>
-          <div className="r">
-            <button type="button" className="pill" disabled={busy} onClick={onClose}>
+          <div className="yx-brief-dock">
+            <button type="button" className="yx-brief-ghost" disabled={busy} onClick={onClose}>
               留下
             </button>
-            <button type="button" className="pill pri" disabled={busy} onClick={() => void confirm()}>
+            <button type="button" className="yx-brief-go" disabled={busy} onClick={() => void confirm()}>
               {busy ? "请稍等…" : "删除"}
             </button>
           </div>

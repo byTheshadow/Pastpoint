@@ -35,7 +35,7 @@ type WorkflowCard = {
 };
 
 const PHOTO_SLOTS = [0, 1, 2] as const;
-const PHOTO_CHIP = ["照片一", "照片二", "照片三"] as const;
+const PLAZA_SLOT = ["第1张", "第2张", "第3张"] as const;
 const ARCHIVE_PAGE = 9;
 
 export function MePage() {
@@ -272,16 +272,32 @@ export function MePage() {
             <i className="me-win-dot d3" />
             <span className="me-card-pill">CARD · 01</span>
           </div>
-          <span className="me-edit-hint">
-            <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
-            编辑
-          </span>
+          <button
+            type="button"
+            className="me-edit-hint"
+            onClick={(event) => {
+              event.stopPropagation();
+              if (heroEdit) {
+                void persistCard().then(() => setHeroEdit(false));
+                return;
+              }
+              setHeroEdit(true);
+            }}
+          >
+            {heroEdit ? (
+              "完成"
+            ) : (
+              <>
+                <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
+                编辑
+              </>
+            )}
+          </button>
         </div>
 
         <div className="me-hero-info">
           <label className="me-nick-field">
             <span className="visually-hidden">网名</span>
-            <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
             <input
               className="me-nick"
               value={nick}
@@ -294,7 +310,6 @@ export function MePage() {
           </label>
           <label className="me-sign-field">
             <span className="visually-hidden">个性签名</span>
-            <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
             <textarea
               className="me-sign"
               value={signature}
@@ -322,22 +337,21 @@ export function MePage() {
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                onClick={() => {
+                onClick={(event) => {
+                  event.stopPropagation();
                   setSlot(i);
                   openPicker(i);
                 }}
-                aria-label={photos[i] ? `更换${PHOTO_CHIP[i]}` : `放入${PHOTO_CHIP[i]}`}
+                aria-label={photos[i] ? "更换这格照片" : "放入照片"}
               >
                 <span className="me-frame-canvas">
                   {photos[i] ? (
                     <img src={photos[i]!} alt="" />
                   ) : (
-                    <span className="me-frame-empty">{PHOTO_CHIP[i]}</span>
+                    <span className="me-frame-empty" />
                   )}
                 </span>
-                <span className={isPlaza ? "me-slot-chip is-plaza" : "me-slot-chip"}>
-                  {isPlaza ? "扩列" : PHOTO_CHIP[i]}
-                </span>
+                {isPlaza ? <span className="me-slot-chip is-plaza">扩列</span> : null}
               </button>
             );
           })}
@@ -351,7 +365,7 @@ export function MePage() {
               <span className="me-plaza-preview is-empty" aria-hidden />
             )}
             <div className="me-plaza-copy">
-              <p>这张用于扩列</p>
+              <p>这张用于扩列的头像</p>
               <p>从三格选一张，或另传一张压缩图。</p>
               <div className="me-plaza-acts">
                 {PHOTO_SLOTS.map((i) => (
@@ -360,15 +374,21 @@ export function MePage() {
                     type="button"
                     className={plazaFromSlot === i ? "me-plaza-btn is-on" : "me-plaza-btn"}
                     disabled={!photos[i]}
-                    onClick={() => void useSlotAsPlaza(i)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void useSlotAsPlaza(i);
+                    }}
                   >
-                    {PHOTO_CHIP[i]}
+                    {PLAZA_SLOT[i]}
                   </button>
                 ))}
                 <button
                   type="button"
                   className="me-plaza-btn"
-                  onClick={() => plazaFileRef.current?.click()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    plazaFileRef.current?.click();
+                  }}
                 >
                   另传
                 </button>
@@ -378,7 +398,14 @@ export function MePage() {
         ) : null}
 
         {heroPhoto ? (
-          <button type="button" className="me-clear" onClick={() => void clearPhoto(slot)}>
+          <button
+            type="button"
+            className="me-clear"
+            onClick={(event) => {
+              event.stopPropagation();
+              void clearPhoto(slot);
+            }}
+          >
             清除这格
           </button>
         ) : null}
@@ -570,7 +597,7 @@ function SkinDialog({
   const [history, setHistory] = useState(skin ? skinHistory(skin) : "");
   const [extra, setExtra] = useState(skin ? skinExtra(skin) : "");
   const [avatar, setAvatar] = useState(skin?.avatar ?? "");
-  const [busy, setBusy] = useState(false);
+  const [sheetBusy, setSheetBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -580,7 +607,7 @@ function SkinDialog({
       setError("先写皮的名字。");
       return;
     }
-    setBusy(true);
+    setSheetBusy(true);
     setError(null);
     try {
       const next = packSkinFields({
@@ -598,7 +625,20 @@ function SkinDialog({
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setBusy(false);
+      setSheetBusy(false);
+    }
+  }
+
+  async function pickAvatar(file: File | undefined) {
+    if (!file) return;
+    setSheetBusy(true);
+    setError(null);
+    try {
+      setAvatar(await photoToDataUrl(file));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSheetBusy(false);
     }
   }
 
@@ -607,15 +647,47 @@ function SkinDialog({
       <div
         className="scrim me-scrim"
         onClick={(event) => {
-          if (event.target === event.currentTarget && !busy) onClose();
+          if (event.target === event.currentTarget && !sheetBusy) onClose();
         }}
       >
-        <div className="dlg me-dlg" role="dialog" aria-modal="true" aria-labelledby="me-skin-title">
-          <div className="dlg-body">
-            <p className="me-dlg-kicker">镜中我</p>
-            <h3 id="me-skin-title">{skin ? "编辑这张皮" : "新的镜中我"}</h3>
-            <p>皮上人设。不是扩列时给人看的本人名片。</p>
-            <label className="field">
+        <div className="me-sheet" role="dialog" aria-modal="true" aria-labelledby="me-skin-title">
+          <div className="me-sheet-handle" aria-hidden />
+          <div className="me-sheet-hd">
+            <h3 id="me-skin-title">
+              <span aria-hidden>❖</span>
+              镜中我 · 设定编辑器
+            </h3>
+            <button
+              type="button"
+              className="me-sheet-close"
+              disabled={sheetBusy}
+              onClick={onClose}
+              aria-label="关闭"
+            >
+              ×
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="me-studio"
+            disabled={sheetBusy}
+            onClick={() => fileRef.current?.click()}
+          >
+            <span className="me-studio-stage">
+              {avatar ? (
+                <img src={avatar} alt="" />
+              ) : (
+                <span className="me-studio-prompt">
+                  <strong>点击上传立绘 / 形象</strong>
+                  <span>压缩后写入这张皮</span>
+                </span>
+              )}
+            </span>
+          </button>
+
+          <div className="me-studio-form">
+            <label className="me-studio-field">
               名字
               <input
                 value={name}
@@ -624,7 +696,7 @@ function SkinDialog({
                 placeholder={SKIN_PLACEHOLDERS.name}
               />
             </label>
-            <label className="field">
+            <label className="me-studio-field">
               背景
               <textarea
                 value={background}
@@ -633,7 +705,7 @@ function SkinDialog({
                 placeholder={SKIN_PLACEHOLDERS.background}
               />
             </label>
-            <label className="field">
+            <label className="me-studio-field">
               经历
               <textarea
                 value={history}
@@ -642,7 +714,7 @@ function SkinDialog({
                 placeholder={SKIN_PLACEHOLDERS.history}
               />
             </label>
-            <label className="field">
+            <label className="me-studio-field">
               补充
               <textarea
                 value={extra}
@@ -651,26 +723,35 @@ function SkinDialog({
                 placeholder={SKIN_PLACEHOLDERS.extra}
               />
             </label>
-            <div className="me-avatar-row">
-              {avatar ? <img src={avatar} alt="" className="me-avatar-preview" /> : null}
-              <button type="button" className="pill" onClick={() => fileRef.current?.click()}>
-                {avatar ? "更换头像" : "加入头像"}
-              </button>
+            {error ? <p className="dlg-error">{error}</p> : null}
+            <div className="me-studio-acts">
               {avatar ? (
-                <button type="button" className="pill" onClick={() => setAvatar("")}>
-                  去掉
+                <button
+                  type="button"
+                  className="me-sheet-ghost"
+                  disabled={sheetBusy}
+                  onClick={() => setAvatar("")}
+                >
+                  去掉头像
                 </button>
               ) : null}
+              <button
+                type="button"
+                className="me-sheet-ghost"
+                disabled={sheetBusy}
+                onClick={onClose}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="me-sheet-save"
+                disabled={sheetBusy}
+                onClick={() => void save()}
+              >
+                {sheetBusy ? "请稍等…" : "收下"}
+              </button>
             </div>
-            {error ? <p className="dlg-error">{error}</p> : null}
-          </div>
-          <div className="r">
-            <button type="button" className="pill" disabled={busy} onClick={onClose}>
-              取消
-            </button>
-            <button type="button" className="pill pri" disabled={busy} onClick={() => void save()}>
-              收下
-            </button>
           </div>
           <input
             ref={fileRef}
@@ -680,10 +761,7 @@ function SkinDialog({
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
-              if (!file) return;
-              void photoToDataUrl(file)
-                .then(setAvatar)
-                .catch((err) => setError(err instanceof Error ? err.message : String(err)));
+              void pickAvatar(file);
             }}
           />
         </div>
