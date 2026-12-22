@@ -3,6 +3,7 @@ import { FACE_IDS } from "@apps/kuolie/faces";
 import { createId } from "@kernel/ids";
 import { LlmError, chatCompletions } from "@kernel/llm";
 import type { KuoliePost, KuolieTrial, Skin, Writer } from "@kernel/models";
+import { packSkinFields } from "@kernel/skin";
 import { feedSystem, loadWorldbook, buildTrialTurns } from "@kernel/prompt";
 import { SEED_IDS } from "@kernel/seed";
 import { db } from "@kernel/storage";
@@ -238,7 +239,7 @@ export async function ensureMirrorForFriend(writerId: string) {
       role: "system",
       content:
         feedSystem("kuolie-feed", world) +
-        "\n现在他们已成为好友。为这位写作者按需生成一份镜中我（皮上人设）。只输出 JSON：name, summary, voice, mirror。mirror 是给人设页看的正文。",
+        "\n现在他们已成为好友。为这位写作者按需生成一份镜中我（皮上人设）。只输出 JSON：name, background, history, extra。四栏分别是名字、背景、经历、补充。文学一点，不要条目清单。",
     },
     {
       role: "user",
@@ -247,22 +248,23 @@ export async function ensureMirrorForFriend(writerId: string) {
   ]);
   const rec = parseObject(text);
   const name = str(rec?.name) || writer.cn;
-  const summary = str(rec?.summary) || writer.bio;
-  const voice = str(rec?.voice) || writer.style;
-  const mirror = str(rec?.mirror) || summary;
+  const background = str(rec?.background) || str(rec?.summary) || writer.bio;
+  const history = str(rec?.history);
+  const extra = str(rec?.extra) || str(rec?.voice) || writer.style;
+  const packed = packSkinFields({
+    id: createId<SkinId>("skn"),
+    writerId: writer.id,
+    name,
+    background,
+    history,
+    extra,
+    isMain: true,
+  });
   let skin = skins.find((row) => row.writerId === writerId && row.isMain);
   if (!skin) {
-    skin = {
-      id: createId<SkinId>("skn"),
-      writerId: writer.id,
-      name,
-      summary,
-      voice,
-      isMain: true,
-      mirror,
-    };
+    skin = packed;
   } else {
-    skin = { ...skin, mirror, name: skin.name || name, summary: skin.summary || summary, voice: skin.voice || voice };
+    skin = { ...skin, ...packed, id: skin.id };
   }
   await db.put("kernel", "kernel_skins", skin);
 }

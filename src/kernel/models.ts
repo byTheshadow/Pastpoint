@@ -33,9 +33,17 @@ export type Skin = {
   id: SkinId;
   writerId: WriterId;
   name: string;
+  /** 旧字段，新编辑走 background。 */
   summary: string;
+  /** 旧字段，新编辑走 extra。 */
   voice: string;
   isMain: boolean;
+  /** 背景 */
+  background?: string;
+  /** 经历 */
+  history?: string;
+  /** 补充 */
+  extra?: string;
   /** 镜中我：皮上人设。约戏生成时就有；扩列要到正式好友才按需生成。 */
   mirror?: string;
   /** 皮的头像，data URL。 */
@@ -47,6 +55,8 @@ export type MeProfile = {
   nick: string;
   signature: string;
   photos: [string | null, string | null, string | null];
+  /** 扩列里本人头像。不走 WriterMark 兜底。 */
+  plazaAvatar?: string | null;
   /** 扩列上栏 ticker 已关掉的申请 id，不删申请本身。 */
   dismissedAppNoticeIds?: string[];
   /** 试聊到期「成为好友？」已问过的 trial id。 */

@@ -1,4 +1,5 @@
 import { db } from "./storage";
+import { composeMirror, skinExtra } from "./skin";
 import type {
   PlayRoom,
   RoomMessage,
@@ -83,14 +84,14 @@ export function buildPlayTurns(
     skinId: other.id,
     roomId: room.id,
   });
-  const mirror = other.mirror || other.summary;
+  const mirror = composeMirror(other);
   const system = [
     IRON_LAWS,
     worldbookBlock(books),
     `你扮演皮「${other.name}」的镜中我。`,
     mirror,
-    `口吻：${other.voice}`,
-    `对方的皮是「${human.name}」。只知其皮上摘要：${human.summary}`,
+    skinExtra(other) ? `补充：${skinExtra(other)}` : "",
+    `对方的皮是「${human.name}」。只知其皮上摘要：${composeMirror(human) || human.summary}`,
     `不要把「${other.name}」写作者本人的皮下生活写进戏文。约戏认识的人，本人要在聊天里慢慢被了解，不要一次摊开。`,
     `这一场目前是${room.stage === "try" ? "试戏" : "正式场"}，当场关系：${room.relation}。`,
     "只输出这一条戏文，不要旁白，不要替对方说话。",

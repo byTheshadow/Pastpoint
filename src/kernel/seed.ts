@@ -50,6 +50,9 @@ const HUMAN_SKIN: Skin = {
   summary: "误点的人，手里捏着一张过期票。",
   voice: "少话，观察多。",
   isMain: true,
+  background: "误点的人，手里捏着一张过期票。",
+  history: "船已经走了。月台只剩雾和还没对上的时刻表。",
+  extra: "少话，观察多。",
 };
 
 const LAMP_SKIN: Skin = {
@@ -59,6 +62,9 @@ const LAMP_SKIN: Skin = {
   summary: "码头信号灯的看守，记得每一班没来的船。",
   voice: "短句，像报时。",
   isMain: true,
+  background: "码头信号灯的看守。",
+  history: "记得每一班没来的船。",
+  extra: "短句，像报时。本人的事不要一次说完。",
   mirror: "码头信号灯的看守。记得每一班没来的船。短句，像报时。本人的事不要一次说完。",
 };
 

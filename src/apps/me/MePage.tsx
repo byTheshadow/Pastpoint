@@ -17,6 +17,13 @@ import type {
   Writer,
 } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
+import {
+  packSkinFields,
+  SKIN_PLACEHOLDERS,
+  skinBackground,
+  skinExtra,
+  skinHistory,
+} from "@kernel/skin";
 import { FramePortal } from "../../ui/FramePortal";
 import { emptyPhotos, meData, photoToDataUrl, PROFILE_ID } from "./data";
 
@@ -29,6 +36,7 @@ type WorkflowCard = {
 
 const PHOTO_SLOTS = [0, 1, 2] as const;
 const PHOTO_CHIP = ["照片一", "照片二", "照片三"] as const;
+const ARCHIVE_PAGE = 9;
 
 export function MePage() {
   const writers = useStoreList<Writer>("kernel_writers");
@@ -51,20 +59,24 @@ export function MePage() {
   const [nick, setNick] = useState("");
   const [signature, setSignature] = useState("");
   const [photos, setPhotos] = useState<MeProfile["photos"]>(emptyPhotos());
+  const [plazaAvatar, setPlazaAvatar] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [slot, setSlot] = useState<(typeof PHOTO_SLOTS)[number]>(0);
   const [stack, setStack] = useState(0);
   const [editing, setEditing] = useState<Skin | "new" | null>(null);
   const [heroEdit, setHeroEdit] = useState(false);
   const [peeling, setPeeling] = useState(false);
+  const [archivePage, setArchivePage] = useState(0);
   const photoIndex = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const plazaFileRef = useRef<HTMLInputElement>(null);
   const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setNick(stored?.nick ?? me?.cn ?? "");
     setSignature(stored?.signature ?? me?.bio ?? "");
     setPhotos(stored?.photos ?? emptyPhotos());
+    setPlazaAvatar(stored?.plazaAvatar ?? null);
   }, [stored, me?.cn, me?.bio]);
 
   const friendCount = friendships.rows.filter(
@@ -133,15 +145,33 @@ export function MePage() {
     ? workflow.map((_, i) => workflow[(stack + i) % workflow.length]!)
     : [];
 
-  const heroPhoto = photos[slot];
-  const archiveScroll = mySkins.length > 6;
+  const archiveItems = useMemo(
+    () => [...mySkins.map((skin) => ({ kind: "skin" as const, skin })), { kind: "add" as const }],
+    [mySkins],
+  );
+  const archivePages = Math.max(1, Math.ceil(archiveItems.length / ARCHIVE_PAGE));
+  const archiveSlice = archiveItems.slice(
+    archivePage * ARCHIVE_PAGE,
+    archivePage * ARCHIVE_PAGE + ARCHIVE_PAGE,
+  );
 
-  async function persistCard(nextNick = nick, nextSign = signature, nextPhotos = photos) {
+  const heroPhoto = photos[slot];
+  const plazaFromSlot = plazaAvatar
+    ? (PHOTO_SLOTS.find((i) => photos[i] === plazaAvatar) ?? null)
+    : null;
+
+  async function persistCard(
+    nextNick = nick,
+    nextSign = signature,
+    nextPhotos = photos,
+    nextPlaza = plazaAvatar,
+  ) {
     const profile: MeProfile = {
       id: PROFILE_ID,
       nick: nextNick.trim(),
       signature: nextSign.trim(),
       photos: nextPhotos,
+      plazaAvatar: nextPlaza,
       dismissedAppNoticeIds: stored?.dismissedAppNoticeIds,
       promptedTrialIds: stored?.promptedTrialIds,
     };
@@ -162,9 +192,12 @@ export function MePage() {
     try {
       const url = await photoToDataUrl(file);
       const next = [...photos] as MeProfile["photos"];
+      const prev = next[index];
       next[index] = url;
       setPhotos(next);
-      await persistCard(nick, signature, next);
+      const nextPlaza = plazaAvatar && plazaAvatar === prev ? url : plazaAvatar;
+      if (nextPlaza !== plazaAvatar) setPlazaAvatar(nextPlaza);
+      await persistCard(nick, signature, next, nextPlaza);
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : String(err));
     }
@@ -172,9 +205,34 @@ export function MePage() {
 
   async function clearPhoto(index: number) {
     const next = [...photos] as MeProfile["photos"];
+    const prev = next[index];
     next[index] = null;
     setPhotos(next);
-    await persistCard(nick, signature, next);
+    const nextPlaza = plazaAvatar && plazaAvatar === prev ? null : plazaAvatar;
+    if (nextPlaza !== plazaAvatar) setPlazaAvatar(nextPlaza);
+    await persistCard(nick, signature, next, nextPlaza);
+  }
+
+  async function useSlotAsPlaza(index: number) {
+    const url = photos[index];
+    if (!url) {
+      plazaFileRef.current?.click();
+      return;
+    }
+    setPlazaAvatar(url);
+    await persistCard(nick, signature, photos, url);
+  }
+
+  async function pickPlaza(file: File | undefined) {
+    if (!file) return;
+    setPhotoError(null);
+    try {
+      const url = await photoToDataUrl(file);
+      setPlazaAvatar(url);
+      await persistCard(nick, signature, photos, url);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : String(err));
+    }
   }
 
   function tiltHero(event: PointerEvent<HTMLElement>) {
@@ -193,6 +251,12 @@ export function MePage() {
 
   return (
     <AppPane appId="me">
+      <div className="me-ambient" aria-hidden>
+        <i className="me-blob a" />
+        <i className="me-blob b" />
+        <i className="me-blob c" />
+      </div>
+
       <section
         ref={heroRef}
         className={heroEdit ? "me-hero is-edit" : "me-hero"}
@@ -201,86 +265,125 @@ export function MePage() {
         onPointerMove={tiltHero}
         onPointerLeave={untiltHero}
       >
-        <i className="me-mist a" aria-hidden />
-        <i className="me-mist b" aria-hidden />
-        <svg className="me-chrome" viewBox="0 0 64 64" aria-hidden>
-          <defs>
-            <linearGradient id="meChrome" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="30%" stopColor="#cbd5e1" />
-              <stop offset="50%" stopColor="#3b82f6" />
-              <stop offset="75%" stopColor="#f8fafc" />
-              <stop offset="100%" stopColor="#475569" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M32 2 C34 22 42 30 62 32 C42 34 34 42 32 62 C30 42 22 34 2 32 C22 30 30 22 32 2 Z"
-            fill="url(#meChrome)"
-            stroke="#ffffff"
-            strokeWidth="1.5"
-          />
-        </svg>
-
-        <div className="me-hero-top">
-          <div className="me-hero-info">
-            <label className="me-nick-field">
-              <span className="visually-hidden">网名</span>
-              <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
-              <input
-                className="me-nick"
-                value={nick}
-                onChange={(e) => setNick(e.target.value)}
-                onBlur={() => void persistCard()}
-                maxLength={24}
-                placeholder="网名"
-                readOnly={!heroEdit}
-              />
-            </label>
-            <label className="me-sign-field">
-              <span className="visually-hidden">个性签名</span>
-              <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
-              <textarea
-                className="me-sign"
-                value={signature}
-                onChange={(e) => setSignature(e.target.value)}
-                onBlur={() => void persistCard()}
-                rows={2}
-                maxLength={160}
-                placeholder="一两句皮下的话"
-                readOnly={!heroEdit}
-              />
-            </label>
+        <div className="me-hero-bar">
+          <div className="me-win">
+            <i className="me-win-dot d1" />
+            <i className="me-win-dot d2" />
+            <i className="me-win-dot d3" />
+            <span className="me-card-pill">CARD · 01</span>
           </div>
+          <span className="me-edit-hint">
+            <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
+            编辑
+          </span>
+        </div>
+
+        <div className="me-hero-info">
+          <label className="me-nick-field">
+            <span className="visually-hidden">网名</span>
+            <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
+            <input
+              className="me-nick"
+              value={nick}
+              onChange={(e) => setNick(e.target.value)}
+              onBlur={() => void persistCard()}
+              maxLength={24}
+              placeholder="网名"
+              readOnly={!heroEdit}
+            />
+          </label>
+          <label className="me-sign-field">
+            <span className="visually-hidden">个性签名</span>
+            <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
+            <textarea
+              className="me-sign"
+              value={signature}
+              onChange={(e) => setSignature(e.target.value)}
+              onBlur={() => void persistCard()}
+              rows={2}
+              maxLength={160}
+              placeholder="一两句皮下的话"
+              readOnly={!heroEdit}
+            />
+          </label>
         </div>
 
         <div className="me-photos" aria-label="照片格">
-          {PHOTO_SLOTS.map((i) => (
-            <button
-              key={i}
-              type="button"
-              className={slot === i ? "me-frame is-on" : "me-frame"}
-              onClick={() => {
-                setSlot(i);
-                openPicker(i);
-              }}
-              aria-label={photos[i] ? `更换${PHOTO_CHIP[i]}` : `放入${PHOTO_CHIP[i]}`}
-            >
-              <span className="me-frame-canvas">
-                {photos[i] ? (
-                  <img src={photos[i]!} alt="" />
-                ) : (
-                  <span className="me-frame-empty">{PHOTO_CHIP[i]}</span>
-                )}
-              </span>
-            </button>
-          ))}
+          {PHOTO_SLOTS.map((i) => {
+            const isPlaza = plazaAvatar != null && photos[i] === plazaAvatar;
+            return (
+              <button
+                key={i}
+                type="button"
+                className={[
+                  "me-frame",
+                  slot === i ? "is-on" : "",
+                  isPlaza ? "is-plaza" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                onClick={() => {
+                  setSlot(i);
+                  openPicker(i);
+                }}
+                aria-label={photos[i] ? `更换${PHOTO_CHIP[i]}` : `放入${PHOTO_CHIP[i]}`}
+              >
+                <span className="me-frame-canvas">
+                  {photos[i] ? (
+                    <img src={photos[i]!} alt="" />
+                  ) : (
+                    <span className="me-frame-empty">{PHOTO_CHIP[i]}</span>
+                  )}
+                </span>
+                <span className={isPlaza ? "me-slot-chip is-plaza" : "me-slot-chip"}>
+                  {isPlaza ? "扩列" : PHOTO_CHIP[i]}
+                </span>
+              </button>
+            );
+          })}
         </div>
+
+        {heroEdit ? (
+          <div className="me-plaza">
+            {plazaAvatar ? (
+              <img src={plazaAvatar} alt="" className="me-plaza-preview" />
+            ) : (
+              <span className="me-plaza-preview is-empty" aria-hidden />
+            )}
+            <div className="me-plaza-copy">
+              <p>这张用于扩列</p>
+              <p>从三格选一张，或另传一张压缩图。</p>
+              <div className="me-plaza-acts">
+                {PHOTO_SLOTS.map((i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={plazaFromSlot === i ? "me-plaza-btn is-on" : "me-plaza-btn"}
+                    disabled={!photos[i]}
+                    onClick={() => void useSlotAsPlaza(i)}
+                  >
+                    {PHOTO_CHIP[i]}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="me-plaza-btn"
+                  onClick={() => plazaFileRef.current?.click()}
+                >
+                  另传
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {heroPhoto ? (
           <button type="button" className="me-clear" onClick={() => void clearPhoto(slot)}>
             清除这格
           </button>
         ) : null}
         {photoError ? <p className="warn">{photoError}</p> : null}
+
         <p className="me-role">
           <span className="me-dot" aria-hidden />
           皮下的你 · 不是扩列名片
@@ -294,6 +397,17 @@ export function MePage() {
             const file = e.target.files?.[0];
             e.target.value = "";
             void pickPhoto(photoIndex.current, file);
+          }}
+        />
+        <input
+          ref={plazaFileRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            void pickPlaza(file);
           }}
         />
       </section>
@@ -366,28 +480,61 @@ export function MePage() {
         <span>(03)</span>
       </div>
       <div className="me-board-wrap">
-        <p className="me-board-title">
-          <span aria-hidden>✳</span>
-          镜中我
-        </p>
-        <div className={archiveScroll ? "me-board is-scroll" : "me-board"}>
-          {mySkins.map((skin) => (
-            <button key={skin.id} type="button" className="me-tile" onClick={() => setEditing(skin)}>
-              {skin.avatar ? (
-                <img src={skin.avatar} alt="" />
-              ) : (
-                <span className="me-tile-mark" aria-hidden>
-                  {skin.name.slice(0, 1)}
-                </span>
-              )}
-              <b className="me-tile-label">{skin.name}</b>
-            </button>
-          ))}
-          <button type="button" className="me-tile is-add" onClick={() => setEditing("new")}>
-            <span className="me-tile-mark">+</span>
-            <b className="me-tile-label">新的镜中我</b>
-          </button>
+        <div className="me-board-hd">
+          <p className="me-board-title">
+            <span aria-hidden>✳</span>
+            镜中我
+          </p>
+          {archivePages > 1 ? (
+            <span className="me-board-page">
+              {archivePage + 1} / {archivePages} 页
+            </span>
+          ) : null}
         </div>
+        <div className="me-board">
+          {archiveSlice.map((item) =>
+            item.kind === "add" ? (
+              <button
+                key="add"
+                type="button"
+                className="me-tile is-add"
+                onClick={() => setEditing("new")}
+              >
+                <span className="me-tile-mark">+</span>
+                <b className="me-tile-label">新的镜中我</b>
+              </button>
+            ) : (
+              <button
+                key={item.skin.id}
+                type="button"
+                className="me-tile"
+                onClick={() => setEditing(item.skin)}
+              >
+                {item.skin.avatar ? (
+                  <img src={item.skin.avatar} alt="" />
+                ) : (
+                  <span className="me-tile-mark" aria-hidden>
+                    {item.skin.name.slice(0, 1)}
+                  </span>
+                )}
+                <b className="me-tile-label">{item.skin.name}</b>
+              </button>
+            ),
+          )}
+        </div>
+        {archivePages > 1 ? (
+          <div className="me-board-dots">
+            {Array.from({ length: archivePages }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                className={i === archivePage ? "me-dot-page is-on" : "me-dot-page"}
+                aria-label={`第 ${i + 1} 页`}
+                onClick={() => setArchivePage(i)}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {editing ? (
@@ -419,8 +566,9 @@ function SkinDialog({
   onSaved: () => void;
 }) {
   const [name, setName] = useState(skin?.name ?? "");
-  const [voice, setVoice] = useState(skin?.voice ?? "");
-  const [mirror, setMirror] = useState(skin?.mirror ?? "");
+  const [background, setBackground] = useState(skin ? skinBackground(skin) : "");
+  const [history, setHistory] = useState(skin ? skinHistory(skin) : "");
+  const [extra, setExtra] = useState(skin ? skinExtra(skin) : "");
   const [avatar, setAvatar] = useState(skin?.avatar ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -435,16 +583,16 @@ function SkinDialog({
     setBusy(true);
     setError(null);
     try {
-      const next: Skin = {
+      const next = packSkinFields({
         id: skin?.id ?? createId<SkinId>("skn"),
         writerId: SEED_IDS.humanWriter,
         name: trimmed,
-        summary: oneLine(mirror || voice || trimmed, 48),
-        voice: voice.trim(),
-        isMain: skin?.isMain ?? false,
-        mirror: mirror.trim() || undefined,
+        background,
+        history,
+        extra,
         avatar: avatar || undefined,
-      };
+        isMain: skin?.isMain ?? false,
+      });
       await identity.putSkin(next);
       onSaved();
     } catch (err) {
@@ -469,19 +617,38 @@ function SkinDialog({
             <p>皮上人设。不是扩列时给人看的本人名片。</p>
             <label className="field">
               名字
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={24}
+                placeholder={SKIN_PLACEHOLDERS.name}
+              />
             </label>
             <label className="field">
-              声口
-              <input value={voice} onChange={(e) => setVoice(e.target.value)} maxLength={80} />
-            </label>
-            <label className="field">
-              镜中我
+              背景
               <textarea
-                value={mirror}
-                onChange={(e) => setMirror(e.target.value)}
-                rows={5}
-                placeholder="这张皮怎么说话、记得什么"
+                value={background}
+                onChange={(e) => setBackground(e.target.value)}
+                rows={3}
+                placeholder={SKIN_PLACEHOLDERS.background}
+              />
+            </label>
+            <label className="field">
+              经历
+              <textarea
+                value={history}
+                onChange={(e) => setHistory(e.target.value)}
+                rows={3}
+                placeholder={SKIN_PLACEHOLDERS.history}
+              />
+            </label>
+            <label className="field">
+              补充
+              <textarea
+                value={extra}
+                onChange={(e) => setExtra(e.target.value)}
+                rows={3}
+                placeholder={SKIN_PLACEHOLDERS.extra}
               />
             </label>
             <div className="me-avatar-row">

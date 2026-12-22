@@ -12,14 +12,23 @@ import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useSt
 import { xifangData } from "@apps/xifang/data";
 import { kernel } from "@kernel/context";
 import { createId } from "@kernel/ids";
-import type { ApplicationId } from "@kernel/ids";
-import type { Skin, YuexiApplication, YuexiPost } from "@kernel/models";
+import type { ApplicationId, SkinId } from "@kernel/ids";
+import { identity } from "@kernel/identity";
+import type { PlayRoom, Skin, YuexiApplication, YuexiPost } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
+import {
+  composeMirror,
+  packSkinFields,
+  skinBackground,
+  skinExtra,
+  skinHistory,
+  SKIN_PLACEHOLDERS,
+} from "@kernel/skin";
 import { FramePortal } from "../../ui/FramePortal";
 import { yuexiData } from "./data";
 import { generateYuexiBatch } from "./generate";
 
-type ThreadFilter = "all" | "open" | "joined";
+type ThreadFilter = "all" | "latest";
 
 const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 
@@ -28,11 +37,13 @@ export function YuexiPage() {
   const posts = useStoreList<YuexiPost>("yuexi_posts");
   const apps = useStoreList<YuexiApplication>("yuexi_applications");
   const skins = useStoreList<Skin>("kernel_skins");
+  const rooms = useStoreList<PlayRoom>("xifang_rooms");
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notebook, setNotebook] = useState<YuexiPost | null>(null);
-  const [spinning, setSpinning] = useState(false);
+  const [briefing, setBriefing] = useState<YuexiPost | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<YuexiPost | null>(null);
   const [filter, setFilter] = useState<ThreadFilter>("all");
   const [now, setNow] = useState(() => new Date());
   const [statusHint, setStatusHint] = useState<string | null>(null);
@@ -61,70 +72,27 @@ export function YuexiPage() {
     );
   }
 
+  function formalRoomOf(postId: string) {
+    return rooms.rows.find(
+      (row) =>
+        row.fromPostId === postId &&
+        row.stage === "formal" &&
+        row.status === "open",
+    );
+  }
+
+  function isFormalTape(postId: string) {
+    if (formalRoomOf(postId)) return true;
+    return apps.rows.some(
+      (row) =>
+        row.postId === postId &&
+        row.fromWriterId === SEED_IDS.humanWriter &&
+        row.status === "formal",
+    );
+  }
+
   function skinOf(post: YuexiPost) {
     return skins.rows.find((row) => row.id === post.skinId);
-  }
-
-  async function apply(post: YuexiPost, reasonText: string) {
-    setBusy(true);
-    setError(null);
-    setStatusHint("正在更新…");
-    try {
-      const existing = apps.rows.find(
-        (row) => row.postId === post.id && row.fromWriterId === SEED_IDS.humanWriter,
-      );
-      if (existing?.status === "trying" || existing?.status === "formal") {
-        const rooms = await xifangData.listRooms();
-        const room = rooms.find((row) => row.fromPostId === post.id);
-        if (room) {
-          navigate(`/xifang/${room.id}`);
-          return;
-        }
-      }
-      const application: YuexiApplication = {
-        id: existing?.id ?? createId<ApplicationId>("yap"),
-        postId: post.id,
-        fromWriterId: SEED_IDS.humanWriter,
-        fromSkinId: SEED_IDS.humanSkin,
-        reason: reasonText.trim(),
-        status: "trying",
-        createdAt: existing?.createdAt ?? new Date().toISOString(),
-      };
-      await yuexiData.putApplication(application);
-      await yuexiData.putPost({ ...post, filled: true });
-      kernel.bus.publish({
-        type: "yuexi.application.accepted",
-        source: "yuexi",
-        payload: {
-          applicationId: application.id,
-          postId: post.id,
-          userSkinId: SEED_IDS.humanSkin,
-          partnerSkinId: post.skinId,
-          relation: post.relationWanted,
-        },
-      });
-      apps.reload();
-      posts.reload();
-      await waitForRoom(post.id);
-      const rooms = await xifangData.listRooms();
-      const room = rooms.find((row) => row.fromPostId === post.id);
-      if (!room) throw new Error("试戏房还没打开。再试一次。");
-      navigate(`/xifang/${room.id}`);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      setError(message);
-      throw new Error(message);
-    } finally {
-      setBusy(false);
-      setStatusHint(null);
-    }
-  }
-
-  function onReply(post: YuexiPost) {
-    const existing = apps.rows.find(
-      (row) => row.postId === post.id && row.fromWriterId === SEED_IDS.humanWriter,
-    );
-    void apply(post, existing?.reason ?? "").catch(() => undefined);
   }
 
   function refreshBatch() {
@@ -140,19 +108,37 @@ export function YuexiPage() {
       });
   }
 
+  async function removePost(post: YuexiPost, confirmed = false) {
+    if (isFormalTape(post.id) && !confirmed) {
+      setPendingDelete(post);
+      return;
+    }
+    setError(null);
+    await yuexiData.deletePost(post.id);
+    if (selected === post.id) setSelected(null);
+    if (briefing?.id === post.id) setBriefing(null);
+    if (notebook?.id === post.id) setNotebook(null);
+    posts.reload();
+  }
+
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
   const weekday = WEEKDAYS[now.getDay()] ?? "";
   const sideLabel = activeIndex % 2 === 0 ? "SIDE A" : "SIDE B";
   const latestSkin = latest ? skinOf(latest) : undefined;
-  const listed = ordered.filter((post) => {
-    const joined = joinedOf(post.id);
-    if (filter === "open") return !post.filled && !joined;
-    if (filter === "joined") return post.filled || joined;
-    return true;
-  });
+  const listed = useMemo(() => {
+    if (filter === "latest") {
+      return [...ordered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    }
+    return ordered;
+  }, [ordered, filter]);
 
-  const storeStatus = combineStoreStatus(posts.status, apps.status, skins.status);
+  const storeStatus = combineStoreStatus(
+    posts.status,
+    apps.status,
+    skins.status,
+    rooms.status,
+  );
 
   return (
     <AppPane appId="yuexi">
@@ -177,6 +163,7 @@ export function YuexiPage() {
           posts.reload();
           apps.reload();
           skins.reload();
+          rooms.reload();
         }}
       >
       <section className="yx-stage-head">
@@ -230,7 +217,6 @@ export function YuexiPage() {
         posts={ordered}
         skins={skins.rows}
         selectedId={selectedId}
-        spinning={spinning}
         onSelect={setSelected}
       />
 
@@ -249,25 +235,14 @@ export function YuexiPage() {
           ))}
         </div>
         <div className="yx-control-btns">
-          <button
-            type="button"
-            className={spinning ? "yx-btn-spin on" : "yx-btn-spin"}
-            aria-pressed={spinning}
-            aria-label={spinning ? "停止走带" : "转动磁带"}
-            disabled={!activePost}
-            onClick={() => setSpinning((cur) => !cur)}
-          >
-            <SpinIcon playing={spinning} />
-          </button>
           {activePost ? (
             <>
               <button
                 type="button"
                 className="yx-btn-enter"
-                disabled={busy}
-                onClick={() => onReply(activePost)}
+                onClick={() => setBriefing(activePost)}
               >
-                {joinedOf(activePost.id) ? "进入这一场" : "回戏"}
+                回戏
               </button>
               <button
                 type="button"
@@ -288,12 +263,11 @@ export function YuexiPage() {
             <span>磁带目录</span>
             <span className="yx-count">{listed.length}</span>
           </div>
-          <div className="yx-tabs" role="tablist" aria-label="筛选">
+          <div className="yx-tabs" role="tablist" aria-label="排序">
             {(
               [
                 ["all", "全部"],
-                ["open", "空位"],
-                ["joined", "已应"],
+                ["latest", "最新"],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -309,54 +283,62 @@ export function YuexiPage() {
             ))}
           </div>
         </div>
-        <div className="yx-threads">
+        <div className="yx-threads" key={filter}>
           {listed.length === 0 ? (
             <p className="yx-empty-hint">
               {ordered.length === 0 ? "目录是空的。" : "这一栏没有符合筛选的约戏。"}
             </p>
           ) : (
-            listed.map((post) => {
+            listed.map((post, listIndex) => {
               const skin = skinOf(post);
               const joined = joinedOf(post.id);
               const idx = ordered.findIndex((row) => row.id === post.id);
               const on = post.id === selectedId;
               return (
-                <button
+                <div
                   key={post.id}
-                  type="button"
                   className={on ? "yx-thread on" : "yx-thread"}
-                  onClick={() => setSelected(post.id)}
+                  style={{ "--yx-stagger": `${listIndex * 42}ms` } as CSSProperties}
                 >
-                  <span
-                    className={`yx-spine yx-tint-${idx % 2 === 0 ? "cyan" : "lime"}`}
-                    aria-hidden="true"
-                  />
-                  <span
-                    className={`yx-thread-av yx-tint-${idx % 2 === 0 ? "cyan" : "lime"}`}
-                    aria-hidden="true"
+                  <button
+                    type="button"
+                    className="yx-thread-main"
+                    onClick={() => setSelected(post.id)}
                   >
-                    {(skin?.name ?? "皮").slice(0, 1)}
-                    {on && spinning ? (
-                      <span className="yx-eq">
-                        <i />
-                        <i />
-                        <i />
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="yx-thread-body">
-                    <span className="yx-thread-top">
-                      <span className="yx-thread-name">{post.title}</span>
-                      <span className="yx-serial">#{padIndex(idx + 1)}</span>
+                    <span
+                      className={`yx-spine yx-tint-${idx % 2 === 0 ? "cyan" : "lime"}`}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className={`yx-thread-av yx-tint-${idx % 2 === 0 ? "cyan" : "lime"}`}
+                      aria-hidden="true"
+                    >
+                      {(skin?.name ?? "皮").slice(0, 1)}
                     </span>
-                    <span className="yx-thread-bot">
-                      <span className="yx-thread-skin">{skin?.name ?? "皮"}</span>
-                      <span className="yx-thread-flag">
-                        {post.filled || joined ? "已回" : "空位"}
+                    <span className="yx-thread-body">
+                      <span className="yx-thread-top">
+                        <span className="yx-thread-name">{post.title}</span>
+                        <span className="yx-serial">#{padIndex(idx + 1)}</span>
+                      </span>
+                      <span className="yx-thread-bot">
+                        <span className="yx-thread-skin">{skin?.name ?? "皮"}</span>
+                        <span className="yx-thread-flag">
+                          {post.filled || joined ? "已回" : "空位"}
+                        </span>
                       </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    className="yx-thread-del"
+                    aria-label={`删除 ${post.title}`}
+                    onClick={() => void removePost(post).catch((err) => {
+                      setError(err instanceof Error ? err.message : String(err));
+                    })}
+                  >
+                    <TrashMark />
+                  </button>
+                </div>
               );
             })
           )}
@@ -370,6 +352,43 @@ export function YuexiPage() {
           onClose={() => setNotebook(null)}
         />
       ) : null}
+      {briefing ? (
+        <ReplyBriefing
+          post={briefing}
+          partner={skins.rows.find((row) => row.id === briefing.skinId)}
+          existingApp={apps.rows.find(
+            (row) =>
+              row.postId === briefing.id && row.fromWriterId === SEED_IDS.humanWriter,
+          )}
+          existingSkin={skins.rows.find((row) => {
+            const app = apps.rows.find(
+              (row) =>
+                row.postId === briefing.id && row.fromWriterId === SEED_IDS.humanWriter,
+            );
+            return app ? row.id === app.fromSkinId : false;
+          })}
+          formalRoom={formalRoomOf(briefing.id) ?? null}
+          onClose={() => setBriefing(null)}
+          onEntered={() => {
+            apps.reload();
+            posts.reload();
+            skins.reload();
+            rooms.reload();
+          }}
+          onNavigate={(roomId) => navigate(`/xifang/${roomId}`)}
+        />
+      ) : null}
+      {pendingDelete ? (
+        <DeleteTapeDialog
+          post={pendingDelete}
+          onClose={() => setPendingDelete(null)}
+          onConfirm={async () => {
+            const target = pendingDelete;
+            setPendingDelete(null);
+            await removePost(target, true);
+          }}
+        />
+      ) : null}
       </StoreGate>
     </AppPane>
   );
@@ -379,13 +398,11 @@ function CassetteCarousel({
   posts,
   skins,
   selectedId,
-  spinning,
   onSelect,
 }: {
   posts: YuexiPost[];
   skins: Skin[];
   selectedId: string | null;
-  spinning: boolean;
   onSelect: (id: string) => void;
 }) {
   const stageRef = useRef<HTMLElement | null>(null);
@@ -451,8 +468,9 @@ function CassetteCarousel({
           const scale = Math.max(0.76, 1 - abs * 0.17);
           const rotateY = Math.max(-28, Math.min(28, offset * -22));
           const rotateZ = offset * -5.5 + (offset === 0 ? -2.2 : 0);
+          const lift = offset === 0 ? -6 : abs * 10;
           const style: CSSProperties = {
-            transform: `translate3d(${offset * 72}%, ${abs * 10}px, ${-abs * 90}px) scale(${scale}) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg)`,
+            transform: `translate3d(${offset * 72}%, ${lift}px, ${-abs * 90}px) scale(${scale}) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg)`,
             opacity: Math.max(0.22, 1 - abs * 0.45),
             zIndex: Math.round(40 - abs * 10),
             filter: abs > 0.35 ? `blur(${Math.min(2.5, (abs - 0.35) * 2.4)}px)` : "none",
@@ -460,7 +478,7 @@ function CassetteCarousel({
           return (
             <article
               key={post.id}
-              className={`yx-cass yx-tint-${tint}${offset === 0 && spinning ? " is-spinning" : ""}`}
+              className={`yx-cass yx-tint-${tint}${offset === 0 ? " is-front" : ""}`}
               style={style}
               onClick={() => {
                 if (skipClick.current) {
@@ -566,21 +584,284 @@ function SkinNotebook({
           if (event.target === event.currentTarget) onClose();
         }}
       >
-        <article className="kl-idcard yx-skin-card" role="dialog" aria-modal="true" aria-labelledby="nb-title">
-          <i className="kl-orb kl-orb-a" aria-hidden="true" />
-          <i className="kl-orb kl-orb-b" aria-hidden="true" />
-          <p className="notebook-kicker">镜中我</p>
-          <h3 id="nb-title">{skin?.name ?? "未署名的皮"}</h3>
-          <p className="kl-profile-bio">{skin?.mirror ?? skin?.summary ?? "还没有镜中我。"}</p>
-          {skin?.voice ? (
-            <div className="kl-tags">
-              <span>{skin.voice}</span>
-            </div>
+        <article className="dlg yx-brief" role="dialog" aria-modal="true" aria-labelledby="nb-title">
+          <div className="dlg-body">
+            <p className="yx-brief-kicker">看人设</p>
+            <h3 id="nb-title">{skin?.name ?? "未署名的皮"}</h3>
+            <p className="yx-brief-rel">{post.relationWanted}</p>
+            <PartnerSkinFields skin={skin} />
+          </div>
+          <div className="r">
+            <button type="button" className="pill" onClick={onClose}>
+              收起
+            </button>
+          </div>
+        </article>
+      </div>
+    </FramePortal>
+  );
+}
+
+function PartnerSkinFields({ skin }: { skin?: Skin }) {
+  const background = skin ? skinBackground(skin) : "";
+  const history = skin ? skinHistory(skin) : "";
+  const extra = skin ? skinExtra(skin) : "";
+  const mirror = skin ? composeMirror(skin) : "";
+  const hasParts = Boolean(background || history || extra);
+  if (!skin) {
+    return <p>这盘磁带还没有皮。</p>;
+  }
+  return (
+    <div className="yx-brief-skin">
+      {hasParts ? (
+        <>
+          {background ? (
+            <section>
+              <h4>背景</h4>
+              <p>{background}</p>
+            </section>
           ) : null}
-          <p className="yx-skin-rel">{post.relationWanted}</p>
-          <button type="button" className="kl-btn kl-btn-ghost kl-sheet-done" onClick={onClose}>
-            收起
-          </button>
+          {history ? (
+            <section>
+              <h4>经历</h4>
+              <p>{history}</p>
+            </section>
+          ) : null}
+          {extra ? (
+            <section>
+              <h4>补充</h4>
+              <p>{extra}</p>
+            </section>
+          ) : null}
+        </>
+      ) : (
+        <p>{mirror || "还没有镜中我。"}</p>
+      )}
+    </div>
+  );
+}
+
+function ReplyBriefing({
+  post,
+  partner,
+  existingApp,
+  existingSkin,
+  formalRoom,
+  onClose,
+  onEntered,
+  onNavigate,
+}: {
+  post: YuexiPost;
+  partner?: Skin;
+  existingApp?: YuexiApplication;
+  existingSkin?: Skin;
+  formalRoom: PlayRoom | null;
+  onClose: () => void;
+  onEntered: () => void;
+  onNavigate: (roomId: string) => void;
+}) {
+  const [name, setName] = useState(existingSkin?.name ?? "");
+  const [background, setBackground] = useState(existingSkin ? skinBackground(existingSkin) : "");
+  const [history, setHistory] = useState(existingSkin ? skinHistory(existingSkin) : "");
+  const [extra, setExtra] = useState(existingSkin ? skinExtra(existingSkin) : "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const canEnter = Boolean(formalRoom);
+
+  async function confirm() {
+    if (formalRoom) {
+      onNavigate(formalRoom.id);
+      return;
+    }
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError("先写自己皮的名字。");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const userSkin = packSkinFields({
+        id: existingSkin?.id ?? createId<SkinId>("skn"),
+        writerId: SEED_IDS.humanWriter,
+        name: trimmed,
+        background,
+        history,
+        extra,
+        avatar: existingSkin?.avatar,
+        isMain: existingSkin?.isMain ?? false,
+      });
+      await identity.putSkin(userSkin);
+      const application: YuexiApplication = {
+        id: existingApp?.id ?? createId<ApplicationId>("yap"),
+        postId: post.id,
+        fromWriterId: SEED_IDS.humanWriter,
+        fromSkinId: userSkin.id,
+        reason: "",
+        status: "formal",
+        createdAt: existingApp?.createdAt ?? new Date().toISOString(),
+      };
+      await yuexiData.putApplication(application);
+      await yuexiData.putPost({ ...post, filled: true });
+      kernel.bus.publish({
+        type: "yuexi.application.accepted",
+        source: "yuexi",
+        payload: {
+          applicationId: application.id,
+          postId: post.id,
+          userSkinId: userSkin.id,
+          partnerSkinId: post.skinId,
+          relation: post.relationWanted,
+          stage: "formal",
+        },
+      });
+      onEntered();
+      await waitForRoom(post.id);
+      const listed = await xifangData.listRooms();
+      const room = listed.find(
+        (row) =>
+          row.fromPostId === post.id &&
+          row.status === "open",
+      );
+      if (!room) throw new Error("正式场还没打开。再试一次。");
+      onNavigate(room.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <FramePortal>
+      <div
+        className="scrim"
+        onClick={(event) => {
+          if (event.target === event.currentTarget && !busy) onClose();
+        }}
+      >
+        <article className="dlg yx-brief" role="dialog" aria-modal="true" aria-labelledby="yx-brief-title">
+          <div className="dlg-body">
+            <p className="yx-brief-kicker">约戏简报</p>
+            <h3 id="yx-brief-title">{post.title}</h3>
+            <p>{post.premise}</p>
+            <p className="yx-brief-rel">
+              {post.relationWanted} · {post.style}
+            </p>
+            <p className="yx-brief-kicker">对方的皮 · {partner?.name ?? "未署名"}</p>
+            <PartnerSkinFields skin={partner} />
+            {canEnter ? null : (
+              <div className="dlg-fields yx-brief-form">
+                <p className="yx-brief-kicker">你的皮</p>
+                <label>
+                  名字
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    maxLength={24}
+                    placeholder={SKIN_PLACEHOLDERS.name}
+                    disabled={busy}
+                  />
+                </label>
+                <label>
+                  背景
+                  <textarea
+                    value={background}
+                    onChange={(event) => setBackground(event.target.value)}
+                    rows={3}
+                    placeholder={SKIN_PLACEHOLDERS.background}
+                    disabled={busy}
+                  />
+                </label>
+                <label>
+                  经历
+                  <textarea
+                    value={history}
+                    onChange={(event) => setHistory(event.target.value)}
+                    rows={3}
+                    placeholder={SKIN_PLACEHOLDERS.history}
+                    disabled={busy}
+                  />
+                </label>
+                <label>
+                  补充
+                  <textarea
+                    value={extra}
+                    onChange={(event) => setExtra(event.target.value)}
+                    rows={3}
+                    placeholder={SKIN_PLACEHOLDERS.extra}
+                    disabled={busy}
+                  />
+                </label>
+              </div>
+            )}
+            {error ? <p className="dlg-error">{error}</p> : null}
+          </div>
+          <div className="r">
+            <button type="button" className="pill" disabled={busy} onClick={onClose}>
+              取消
+            </button>
+            <button
+              type="button"
+              className="pill pri"
+              disabled={busy}
+              onClick={() => void confirm()}
+            >
+              {busy ? "请稍等…" : canEnter ? "进入这一场" : "确认回戏"}
+            </button>
+          </div>
+        </article>
+      </div>
+    </FramePortal>
+  );
+}
+
+function DeleteTapeDialog({
+  post,
+  onClose,
+  onConfirm,
+}: {
+  post: YuexiPost;
+  onClose: () => void;
+  onConfirm: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onConfirm();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <FramePortal>
+      <div
+        className="scrim"
+        onClick={(event) => {
+          if (event.target === event.currentTarget && !busy) onClose();
+        }}
+      >
+        <article className="dlg yx-brief" role="dialog" aria-modal="true" aria-labelledby="yx-del-title">
+          <div className="dlg-body">
+            <p className="yx-brief-kicker">拿掉磁带</p>
+            <h3 id="yx-del-title">{post.title}</h3>
+            <p>这场已经正式开场。确定从广场目录里删掉这盘磁带？对戏房还在。</p>
+            {error ? <p className="dlg-error">{error}</p> : null}
+          </div>
+          <div className="r">
+            <button type="button" className="pill" disabled={busy} onClick={onClose}>
+              留下
+            </button>
+            <button type="button" className="pill pri" disabled={busy} onClick={() => void confirm()}>
+              {busy ? "请稍等…" : "删除"}
+            </button>
+          </div>
         </article>
       </div>
     </FramePortal>
@@ -637,18 +918,23 @@ function RefreshIcon({ spinning }: { spinning: boolean }) {
   );
 }
 
-function SpinIcon({ playing }: { playing: boolean }) {
-  if (playing) {
-    return (
-      <svg className="yx-svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <rect x="6" y="5" width="4" height="14" rx="1" />
-        <rect x="14" y="5" width="4" height="14" rx="1" />
-      </svg>
-    );
-  }
+function TrashMark() {
   return (
-    <svg className="yx-svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M8 5.5v13l11-6.5z" />
+    <svg
+      className="yx-svg"
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 7h16" />
+      <path d="M9 7V5h6v2" />
+      <path d="M6 7l1 13h10l1-13" />
     </svg>
   );
 }

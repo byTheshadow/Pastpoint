@@ -25,10 +25,10 @@ import { LlmError } from "@kernel/llm";
 import { ChevronLeft, Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
 import { FramePortal } from "../../ui/FramePortal";
 import { Modal, PaperToast, type ModalSpec } from "../../ui/Modal";
-import { WriterMark } from "../../ui/WriterMark";
+import { Face } from "../../ui/Face";
 import { Sheet } from "../../ui/Sheet";
 import { NameCard } from "./NameCard";
-import { emptyPhotos, meData, PROFILE_ID } from "@apps/me/data";
+import { emptyPhotos, meData, plazaAvatarOf, PROFILE_ID } from "@apps/me/data";
 import { kuolieData } from "./data";
 import { FACE_IDS, FACE_REGISTRY, resolveFace, type FaceLayout } from "./faces";
 import {
@@ -150,6 +150,8 @@ export function KuoliePage() {
 
   const meProfile = profiles.rows.find((row) => row.id === PROFILE_ID);
   const promptedTrialIds = meProfile?.promptedTrialIds ?? [];
+  const plazaSrc = plazaAvatarOf(meProfile);
+  const plazaNick = meProfile?.nick || nameOf(SEED_IDS.humanWriter);
 
   async function patchProfile(patch: Partial<MeProfile>) {
     const current = (await meData.get()) ?? {
@@ -542,6 +544,9 @@ export function KuoliePage() {
             empty="还没有投出。去自介里点一张卡。"
             rows={outgoing}
             nameOf={(row) => nameOf(row.toWriterId)}
+            writerIdOf={(row) => row.toWriterId}
+            plazaSrc={plazaSrc}
+            plazaNick={plazaNick}
             trials={trials.rows}
             busy={busy}
             onOpenTrial={setOpenTrialId}
@@ -554,6 +559,9 @@ export function KuoliePage() {
             empty="还没有人投来。"
             rows={incoming}
             nameOf={(row) => nameOf(row.fromWriterId)}
+            writerIdOf={(row) => row.fromWriterId}
+            plazaSrc={plazaSrc}
+            plazaNick={plazaNick}
             trials={trials.rows}
             busy={busy}
             onOpenTrial={setOpenTrialId}
@@ -574,6 +582,8 @@ export function KuoliePage() {
                 key={post.id}
                 post={post}
                 writer={writerOf(post.writerId)}
+                plazaSrc={plazaSrc}
+                plazaNick={plazaNick}
                 index={index}
                 selected={selected === post.id}
                 onToggle={() => setSelected((cur) => (cur === post.id ? null : post.id))}
@@ -610,7 +620,13 @@ export function KuoliePage() {
                   aria-label={`看${nameOf(otherWriter(openTrial))}主页`}
                   onClick={() => openWriterCard(otherWriter(openTrial))}
                 >
-                  <WriterMark writerId={otherWriter(openTrial)} size={40} delay={0} />
+                  <KlFace
+                    writerId={otherWriter(openTrial)}
+                    size={40}
+                    delay={0}
+                    plazaSrc={plazaSrc}
+                    plazaNick={plazaNick}
+                  />
                 </button>
                 <button
                   type="button"
@@ -770,6 +786,8 @@ export function KuoliePage() {
         <NameCard
           post={ordered.find((row) => row.writerId === cardWriterId)}
           writer={writerOf(cardWriterId)}
+          plazaSrc={plazaSrc}
+          nick={plazaNick}
           onClose={() => setCardWriterId(null)}
         />
       ) : null}
@@ -811,6 +829,8 @@ function present(post: KuoliePost, writer?: Writer) {
 function IntroCard({
   post,
   writer,
+  plazaSrc,
+  plazaNick,
   index,
   selected,
   onToggle,
@@ -819,6 +839,8 @@ function IntroCard({
 }: {
   post: KuoliePost;
   writer?: Writer;
+  plazaSrc?: string;
+  plazaNick?: string;
   index: number;
   selected: boolean;
   onToggle: () => void;
@@ -879,6 +901,8 @@ function IntroCard({
         layout={card.face.layout}
         card={card}
         writerId={post.writerId}
+        plazaSrc={plazaSrc}
+        plazaNick={plazaNick}
         index={index}
         actions={actions}
       />
@@ -886,16 +910,45 @@ function IntroCard({
   );
 }
 
+function KlFace({
+  writerId,
+  size,
+  delay,
+  plazaSrc,
+  plazaNick,
+}: {
+  writerId: string;
+  size: number;
+  delay: number;
+  plazaSrc?: string;
+  plazaNick?: string;
+}) {
+  const mine = writerId === SEED_IDS.humanWriter;
+  return (
+    <Face
+      writerId={writerId}
+      src={mine ? plazaSrc : undefined}
+      name={mine ? plazaNick : undefined}
+      size={size}
+      delay={delay}
+    />
+  );
+}
+
 function FaceBody({
   layout,
   card,
   writerId,
+  plazaSrc,
+  plazaNick,
   index,
   actions,
 }: {
   layout: FaceLayout;
   card: { cn: string; blurb: string; tags: string[]; want: string };
   writerId: string;
+  plazaSrc?: string;
+  plazaNick?: string;
   index: number;
   actions: ReactNode;
 }) {
@@ -903,7 +956,7 @@ function FaceBody({
     return (
       <>
         <div className="bw">
-          <WriterMark writerId={writerId} size={72} delay={index * 180} />
+          <KlFace writerId={writerId} size={72} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
           {card.tags.slice(0, 3).map((tag, tagIndex) => (
             <span key={tag} className={`oc o${tagIndex}`} style={{ transitionDelay: `${tagIndex * 70}ms` }}>
               {tag}
@@ -923,7 +976,7 @@ function FaceBody({
         <div className="lt">{card.blurb}</div>
         <div className="gl env">
           <span className="kl-face-mark sm">
-            <WriterMark writerId={writerId} size={36} delay={index * 180} />
+            <KlFace writerId={writerId} size={36} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
           </span>
           <h3>{card.cn}</h3>
           <p className="bio">{card.tags.join(" · ")}</p>
@@ -942,7 +995,7 @@ function FaceBody({
         </div>
         <div className="who">
           <span className="kl-face-mark">
-            <WriterMark writerId={writerId} size={40} delay={index * 180} />
+            <KlFace writerId={writerId} size={40} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
           </span>
           <div>
             <h3>{card.cn}</h3>
@@ -958,7 +1011,7 @@ function FaceBody({
       <>
         <div className="tp">
           <span className="kl-face-mark sm">
-            <WriterMark writerId={writerId} size={36} delay={index * 180} />
+            <KlFace writerId={writerId} size={36} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
           </span>
           <h3>{card.cn}</h3>
           <p className="bio">{card.blurb}</p>
@@ -977,7 +1030,7 @@ function FaceBody({
     return (
       <>
         <span className="kl-face-mark sm">
-          <WriterMark writerId={writerId} size={36} delay={index * 180} />
+          <KlFace writerId={writerId} size={36} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
         </span>
         <p className="bio">
           <QuoteText text={card.blurb} />
@@ -1001,7 +1054,7 @@ function FaceBody({
         </div>
         <div className="os-body">
           <span className="kl-face-mark">
-            <WriterMark writerId={writerId} size={48} delay={index * 180} />
+            <KlFace writerId={writerId} size={48} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
           </span>
           <div>
             <h3>{card.cn}</h3>
@@ -1025,7 +1078,7 @@ function FaceBody({
         <div className="strip-grid">
           <div className="photo-strip" aria-hidden="true">
             <span className="strip-cell kl-strip-mark">
-              <WriterMark writerId={writerId} size={44} delay={index * 180} />
+              <KlFace writerId={writerId} size={44} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
             </span>
             {card.tags.slice(0, 2).map((tag) => (
               <span key={tag} className="strip-cell">
@@ -1059,7 +1112,7 @@ function FaceBody({
           <i className="anchor br" />
           <div className="glass-3d-row">
             <span className="kl-face-mark">
-              <WriterMark writerId={writerId} size={48} delay={index * 180} />
+              <KlFace writerId={writerId} size={48} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
             </span>
             <div>
               {card.tags[0] ? <span className="kl-kicker">{card.tags[0]}</span> : null}
@@ -1080,7 +1133,7 @@ function FaceBody({
       <>
         <div className="kl-edit-head">
           <span className="kl-face-mark sm">
-            <WriterMark writerId={writerId} size={32} delay={index * 180} />
+            <KlFace writerId={writerId} size={32} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
           </span>
           <h3 className="edit-name">{card.cn}</h3>
           <span className="kl-edit-no">{String(index + 1).padStart(2, "0")}</span>
@@ -1100,7 +1153,7 @@ function FaceBody({
   return (
     <>
       <span className="kl-face-mark">
-        <WriterMark writerId={writerId} size={48} delay={index * 180} />
+        <KlFace writerId={writerId} size={48} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
       </span>
       <div className="copy">
         <h3>{card.cn}</h3>
@@ -1252,6 +1305,9 @@ function TieColumn({
   empty,
   rows,
   nameOf,
+  writerIdOf,
+  plazaSrc,
+  plazaNick,
   trials,
   busy,
   onOpenTrial,
@@ -1265,6 +1321,9 @@ function TieColumn({
   empty: string;
   rows: KuolieApplication[];
   nameOf: (row: KuolieApplication) => string;
+  writerIdOf: (row: KuolieApplication) => string;
+  plazaSrc?: string;
+  plazaNick?: string;
   trials: KuolieTrial[];
   busy: boolean;
   onOpenTrial: (id: string) => void;
@@ -1294,7 +1353,18 @@ function TieColumn({
                     <i aria-hidden="true" />
                     {GROUP_LABEL[status]}
                   </span>
-                  <b>{nameOf(row)}</b>
+                  <b>
+                    <span className="kl-face-mark sm">
+                      <KlFace
+                        writerId={writerIdOf(row)}
+                        size={28}
+                        delay={0}
+                        plazaSrc={plazaSrc}
+                        plazaNick={plazaNick}
+                      />
+                    </span>
+                    {nameOf(row)}
+                  </b>
                   <p className="bio">{row.reason}</p>
                   {trial && writable ? <p className="bio">试聊至 {dayLabel(trial.endsAt)}</p> : null}
                   {trial?.status === "expired" ? <p className="bio">试聊已关窗</p> : null}

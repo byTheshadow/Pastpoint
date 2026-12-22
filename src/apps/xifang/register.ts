@@ -17,6 +17,7 @@ async function openTryRoom(
     userSkinId: SkinId;
     partnerSkinId: SkinId;
     relation: string;
+    stage?: "try" | "formal";
   },
   bus: EventBus,
 ) {
@@ -31,7 +32,7 @@ async function openTryRoom(
   const room: PlayRoom = {
     id: createId<RoomId>("rm"),
     kind: "play",
-    stage: "try",
+    stage: payload.stage === "formal" ? "formal" : "try",
     leftSkinId: payload.partnerSkinId,
     rightSkinId: payload.userSkinId,
     relation: payload.relation,

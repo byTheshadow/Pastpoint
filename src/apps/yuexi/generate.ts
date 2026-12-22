@@ -5,6 +5,7 @@ import { LlmError, chatCompletions } from "@kernel/llm";
 import type { Skin, Writer, YuexiPost } from "@kernel/models";
 import { feedSystem, loadWorldbook } from "@kernel/prompt";
 import { db } from "@kernel/storage";
+import { packSkinFields } from "@kernel/skin";
 import { yuexiData } from "./data";
 
 const BATCH = 3;
@@ -14,9 +15,9 @@ type Draft = {
   bio: string;
   style: string;
   skinName: string;
-  summary: string;
-  voice: string;
-  mirror: string;
+  background: string;
+  history: string;
+  extra: string;
   title: string;
   premise: string;
   relationWanted: string;
@@ -35,7 +36,7 @@ export async function generateYuexiBatch() {
       role: "system",
       content:
         feedSystem("yuexi-feed", world) +
-        "\n为约戏广场生成招募。只输出 JSON 数组。每项：cn, bio, style, skinName, summary, voice, mirror, title, premise, relationWanted, postStyle。cn/bio 是写作者本人（应戏的人看不见）。mirror 是镜中我，看人设只展示它。",
+        "\n为约戏广场生成招募。只输出 JSON 数组。每项：cn, bio, style, skinName, background, history, extra, title, premise, relationWanted, postStyle。cn/bio 是写作者本人（应戏的人看不见）。background/history/extra 是皮的镜中我（名字以外的三栏），看人设只展示皮，不展示写作者本人。",
     },
     {
       role: "user",
@@ -56,15 +57,15 @@ export async function generateYuexiBatch() {
       onlineHint: "夜里在",
       createdAt: new Date(now + index).toISOString(),
     };
-    const skin: Skin = {
+    const skin: Skin = packSkinFields({
       id: createId<SkinId>("skn"),
       writerId: writer.id,
       name: card.skinName,
-      summary: card.summary,
-      voice: card.voice,
+      background: card.background,
+      history: card.history,
+      extra: card.extra,
       isMain: true,
-      mirror: card.mirror || card.summary,
-    };
+    });
     const post: YuexiPost = {
       id: createId<PostId>("pst"),
       writerId: writer.id,
@@ -81,6 +82,7 @@ export async function generateYuexiBatch() {
     await db.put("kernel", "kernel_skins", skin);
     await yuexiData.putPost(post);
   }
+  await yuexiData.capFeed();
 }
 
 function parseDrafts(text: string): Draft[] {
@@ -106,9 +108,9 @@ function parseDrafts(text: string): Draft[] {
         bio: str(rec.bio) || str(rec.premise),
         style: str(rec.style) || "短打",
         skinName,
-        summary: str(rec.summary) || str(rec.mirror) || str(rec.premise),
-        voice: str(rec.voice) || "留白",
-        mirror: str(rec.mirror) || str(rec.summary),
+        background: str(rec.background) || str(rec.summary) || str(rec.mirror) || str(rec.premise),
+        history: str(rec.history),
+        extra: str(rec.extra) || str(rec.voice) || "留白",
         title,
         premise: str(rec.premise),
         relationWanted: str(rec.relationWanted) || "初见",

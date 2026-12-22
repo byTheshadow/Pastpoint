@@ -37,6 +37,7 @@ export type DomainEvent =
         userSkinId: SkinId;
         partnerSkinId: SkinId;
         relation: string;
+        stage?: "try" | "formal";
       };
     }
   | {

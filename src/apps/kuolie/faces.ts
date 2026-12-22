@@ -41,6 +41,7 @@ export const FACE_REGISTRY: Record<string, FaceSpec> = {
 };
 
 export const FACE_IDS: IntroFace[] = [
+  // 生成时可以选不同 face id
   "berry",
   "letter",
   "chip",

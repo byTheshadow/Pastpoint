@@ -319,13 +319,13 @@ function CoverRail({
   }
 
   if (books.length === 0) {
-    return <div className="wb-rail is-empty" aria-label="世界书封面" />;
+    return <div className="wb-fan is-empty" aria-label="世界书封面" />;
   }
 
   return (
     <div
       ref={railRef}
-      className="wb-rail wb-fan"
+      className={books.length === 1 ? "wb-fan is-solo" : "wb-fan"}
       aria-label="世界书封面"
       onScroll={() => {
         if (frame.current) return;
@@ -341,7 +341,7 @@ function CoverRail({
           <article
             key={book.id}
             data-book-id={book.id}
-            className={on ? "wb-cover-card wb-fan-card on" : "wb-cover-card wb-fan-card"}
+            className={on ? "wb-fan-card on" : "wb-fan-card"}
             style={{
               ["--wb-swatch" as string]: book.color,
               color: inkFor(book.color),
