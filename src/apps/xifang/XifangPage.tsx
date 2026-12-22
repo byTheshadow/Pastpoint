@@ -1,12 +1,13 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
-import { useStoreList } from "@apps/_shared/useStore";
-import type { PlayRoom, RoomMessage, Skin } from "@kernel/models";
+import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useStore";
+import type { MeProfile, PlayRoom, PlayScene, RoomMessage, Skin } from "@kernel/models";
 import { LlmError } from "@kernel/llm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { kernel } from "@kernel/context";
 import { xifangData } from "./data";
 import {
+  appendScene,
   messagesForRoom,
   persistUserLine,
   requestReply,
@@ -15,8 +16,9 @@ import {
   type PlayQuote,
 } from "./play";
 import { SEED_IDS } from "@kernel/seed";
-import { Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
-import { WriterMark } from "../../ui/WriterMark";
+import { ChevronLeft, Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
+import { Face } from "../../ui/Face";
+import { FramePortal } from "../../ui/FramePortal";
 
 export function XifangPage() {
   const { roomId } = useParams();
@@ -28,9 +30,11 @@ function RoomList() {
   const rooms = useStoreList<PlayRoom>("xifang_rooms");
   const messages = useStoreList<RoomMessage>("xifang_messages");
   const skins = useStoreList<Skin>("kernel_skins");
+  const profiles = useStoreList<MeProfile>("me_profile");
   const nameOf = (id: string) => skins.rows.find((skin) => skin.id === id)?.name ?? "皮";
-  const writerOf = (id: string) => skins.rows.find((skin) => skin.id === id)?.writerId ?? id;
   const ordered = [...rooms.rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const plazaSrc = profiles.rows[0]?.plazaAvatar?.trim() || undefined;
+  const plazaNick = profiles.rows[0]?.nick;
 
   return (
     <AppPane appId="xifang">
@@ -38,45 +42,61 @@ function RoomList() {
         <h1>对戏</h1>
         <p>只放正在进行的这一场。点进去，才是正文。</p>
       </header>
-      {rooms.error ? <p className="warn">{rooms.error}</p> : null}
-      {ordered.length === 0 ? (
-        <p className="empty xf-empty">
-          还没有开场。去<Link to="/yuexi">约戏</Link>回一帖，守灯人会接下并开试戏。
-        </p>
-      ) : (
-        <div className="xf-list">
-          {ordered.map((room) => {
-            const thread = messages.rows
-              .filter((row) => row.roomId === room.id)
-              .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-            const last = thread.at(-1);
-            const otherId =
-              room.leftSkinId === SEED_IDS.humanSkin ? room.rightSkinId : room.leftSkinId;
-            const mineId =
-              room.leftSkinId === SEED_IDS.humanSkin || room.rightSkinId === SEED_IDS.humanSkin
-                ? SEED_IDS.humanSkin
-                : room.rightSkinId;
-            return (
-              <Link key={room.id} className="xf-row" to={`/xifang/${room.id}`}>
-                <div className="xf-pair" aria-hidden="true">
-                  <WriterMark writerId={writerOf(otherId)} size={40} delay={40} />
-                  <WriterMark writerId={writerOf(mineId)} size={32} delay={120} />
-                </div>
-                <div className="xf-row-copy">
-                  <h3>
-                    {nameOf(otherId)}
-                    <span> · 你演{nameOf(mineId)}</span>
-                  </h3>
-                  <p>{last ? clip(last.body) : "还没有人开口"}</p>
-                </div>
-                <span className={room.stage === "try" ? "xf-stage" : "xf-stage is-formal"}>
-                  {room.stage === "try" ? "试戏" : "正式场"}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      <StoreGate
+        status={combineStoreStatus(rooms.status, messages.status, skins.status, profiles.status)}
+        onRetry={() => {
+          rooms.reload();
+          messages.reload();
+          skins.reload();
+          profiles.reload();
+        }}
+      >
+        {rooms.error ? <p className="warn">{rooms.error}</p> : null}
+        {ordered.length === 0 ? (
+          <p className="empty xf-empty">
+            还没有开场。去<Link to="/yuexi">约戏</Link>回一帖，守灯人会接下并开试戏。
+          </p>
+        ) : (
+          <div className="xf-list">
+            {ordered.map((room) => {
+              const thread = messages.rows
+                .filter((row) => row.roomId === room.id)
+                .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+              const last = thread.at(-1);
+              const otherId =
+                room.leftSkinId === SEED_IDS.humanSkin ? room.rightSkinId : room.leftSkinId;
+              const mineId =
+                room.leftSkinId === SEED_IDS.humanSkin || room.rightSkinId === SEED_IDS.humanSkin
+                  ? SEED_IDS.humanSkin
+                  : room.rightSkinId;
+              const otherSkin = skins.rows.find((skin) => skin.id === otherId);
+              const mineSkin = skins.rows.find((skin) => skin.id === mineId);
+              return (
+                <Link key={room.id} className="xf-row" to={`/xifang/${room.id}`}>
+                  <div className="xf-pair" aria-hidden="true">
+                    <span className="xf-list-av is-lg">
+                      <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={40} delay={40} />
+                    </span>
+                    <span className="xf-list-av is-sm">
+                      <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={32} delay={120} />
+                    </span>
+                  </div>
+                  <div className="xf-row-copy">
+                    <h3>
+                      {nameOf(otherId)}
+                      <span> · 你演{nameOf(mineId)}</span>
+                    </h3>
+                    <p>{last ? clip(last.body) : "还没有人开口"}</p>
+                  </div>
+                  <span className={room.stage === "try" ? "xf-stage" : "xf-stage is-formal"}>
+                    {room.stage === "try" ? "试戏" : "正式场"}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </StoreGate>
     </AppPane>
   );
 }
@@ -85,6 +105,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const navigate = useNavigate();
   const rooms = useStoreList<PlayRoom>("xifang_rooms");
   const skins = useStoreList<Skin>("kernel_skins");
+  const profiles = useStoreList<MeProfile>("me_profile");
   const [room, setRoom] = useState<PlayRoom | null>(null);
   const [messages, setMessages] = useState<RoomMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -95,10 +116,16 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const [missing, setMissing] = useState(false);
   const [quote, setQuote] = useState<PlayQuote | null>(null);
   const [openActsId, setOpenActsId] = useState<string | null>(null);
+  const [sceneOpen, setSceneOpen] = useState(false);
+  const [sceneTitle, setSceneTitle] = useState("");
+  const [sceneNote, setSceneNote] = useState("");
+  const [sceneBusy, setSceneBusy] = useState(false);
+  const [expandedScene, setExpandedScene] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const names = useMemo(() => new Map(skins.rows.map((skin) => [skin.id, skin.name])), [skins.rows]);
-  const writerOf = (id: string) => skins.rows.find((skin) => skin.id === id)?.writerId ?? id;
+  const plazaSrc = profiles.rows[0]?.plazaAvatar?.trim() || undefined;
+  const plazaNick = profiles.rows[0]?.nick;
 
   async function reloadMessages() {
     setMessages(await messagesForRoom(roomId));
@@ -116,6 +143,8 @@ function RoomScreen({ roomId }: { roomId: string }) {
       }
       setMissing(false);
       setRoom(found);
+      const latest = found.scenes?.at(-1)?.id ?? null;
+      setExpandedScene((cur) => cur ?? latest);
       await reloadMessages();
     })();
     return () => {
@@ -126,7 +155,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     endRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
-  }, [messages, generating]);
+  }, [messages, generating, room?.scenes]);
 
   useEffect(() => {
     if (!error) return;
@@ -136,6 +165,8 @@ function RoomScreen({ roomId }: { roomId: string }) {
 
   useEffect(() => {
     setOpenActsId(null);
+    setSceneOpen(false);
+    setExpandedScene(null);
   }, [roomId]);
 
   useEffect(() => {
@@ -204,6 +235,46 @@ function RoomScreen({ roomId }: { roomId: string }) {
     rooms.reload();
   }
 
+  async function onCreateScene() {
+    if (!room || sceneBusy) return;
+    const title = sceneTitle.trim();
+    const note = sceneNote.trim();
+    if (!title) return;
+    setSceneBusy(true);
+    try {
+      const next = await appendScene(room, title, note);
+      setRoom(next);
+      setExpandedScene(next.scenes?.at(-1)?.id ?? null);
+      setSceneTitle("");
+      setSceneNote("");
+      setSceneOpen(false);
+      rooms.reload();
+    } catch (err) {
+      fail(err);
+    } finally {
+      setSceneBusy(false);
+    }
+  }
+
+  const storeStatus = combineStoreStatus(rooms.status, skins.status, profiles.status);
+
+  if (storeStatus !== "ready") {
+    return (
+      <AppPane appId="xifang" tone="chat">
+        <StoreGate
+          status={storeStatus}
+          onRetry={() => {
+            rooms.reload();
+            skins.reload();
+            profiles.reload();
+          }}
+        >
+          {null}
+        </StoreGate>
+      </AppPane>
+    );
+  }
+
   if (!room && !missing) {
     return (
       <AppPane appId="xifang" tone="chat">
@@ -224,120 +295,190 @@ function RoomScreen({ roomId }: { roomId: string }) {
   }
 
   const otherId = room.leftSkinId === SEED_IDS.humanSkin ? room.rightSkinId : room.leftSkinId;
+  const mineSkin = skins.rows.find((skin) => skin.id === SEED_IDS.humanSkin);
+  const otherSkin = skins.rows.find((skin) => skin.id === otherId);
   const mineName = names.get(SEED_IDS.humanSkin) ?? "末班乘客";
   const otherName = names.get(otherId) ?? "皮";
+  const scenes = room.scenes ?? [];
+  const stream = mergeStream(scenes, messages);
 
   return (
     <AppPane appId="xifang" tone="chat">
       <div className="chat xf-chat">
         <header className="xf-head">
           <Link className="xf-back" to="/xifang" aria-label="回到对戏">
-            ‹
+            <ChevronLeft size={18} strokeWidth={2} />
           </Link>
-          <div className="xf-head-pair" aria-hidden="true">
-            <WriterMark writerId={writerOf(otherId)} size={36} delay={0} />
-            <WriterMark writerId={writerOf(SEED_IDS.humanSkin)} size={28} delay={80} />
-          </div>
-          <div className="xf-head-copy">
-            <h2>
-              {otherName}
-              <span> · {mineName}</span>
-            </h2>
-            <p>
-              {room.relation} · {room.stage === "try" ? "试戏" : "正式场"}
-            </p>
-          </div>
-          {room.stage === "try" ? (
-            <button type="button" className="pill" onClick={() => void promote()}>
-              开正式场
+          <div className="xf-head-right">
+            <div className="xf-head-pair">
+              <span className="xf-top-av" title={otherName}>
+                <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={0} />
+              </span>
+              <span className="xf-top-av" title={mineName}>
+                <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={80} />
+              </span>
+            </div>
+            {room.stage === "try" ? (
+              <button type="button" className="xf-formal" onClick={() => void promote()}>
+                开正式场
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="xf-icon-btn"
+              aria-label="开启新的一幕"
+              title="开启新的一幕"
+              onClick={() => setSceneOpen(true)}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
             </button>
-          ) : null}
+          </div>
         </header>
         <div aria-live="polite">
-          {messages.map((msg) => {
+          {stream.map((item) => {
+            if (item.kind === "scene") {
+              const open = expandedScene === item.scene.id;
+              return (
+                <div
+                  key={item.scene.id}
+                  className={open ? "xf-scene is-open" : "xf-scene"}
+                >
+                  <button
+                    type="button"
+                    className="xf-scene-pill"
+                    onClick={() => setExpandedScene(open ? null : item.scene.id)}
+                  >
+                    <span className="xf-scene-badge">✦ 第{item.index + 1}幕</span>
+                    <span>{item.scene.title}</span>
+                    <span className="xf-scene-chev" aria-hidden="true">
+                      ▾
+                    </span>
+                  </button>
+                  {open ? (
+                    <div className="xf-scene-card">
+                      <p className="xf-scene-eye">
+                        {room.stage === "try" ? "这一场 · 试戏" : "这一场 · 正式场"}
+                      </p>
+                      <h3>{item.scene.title}</h3>
+                      {item.scene.note ? <p>{item.scene.note}</p> : <p>还没有写下地点、时间或气氛。</p>}
+                      <div className="xf-scene-cast">
+                        <span className="xf-cast">
+                          <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
+                          {otherName}
+                        </span>
+                        <span className="xf-cast">
+                          <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
+                          {mineName}
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            }
+
+            const msg = item.msg;
             const mine =
               msg.layer === "out-of-character"
                 ? msg.writerId === SEED_IDS.humanWriter
                 : msg.skinId === SEED_IDS.humanSkin;
             const otherPlay = msg.layer === "in-character" && !mine;
-            const kind = msg.layer === "out-of-character" ? "ooc" : "";
+            const oocLine = msg.layer === "out-of-character";
+            const speakerSkin = mine ? mineSkin : otherSkin;
+            const speakerName = mine ? mineName : otherName;
             return (
               <div
                 key={msg.id}
-                className={`m ${kind} ${mine ? "me" : ""}${openActsId === msg.id ? " is-open" : ""}`.trim()}
+                className={`m ${oocLine ? "ooc" : ""} ${mine ? "me" : ""}${openActsId === msg.id ? " is-open" : ""}`.trim()}
               >
-                <div
-                  className="bubble"
-                  onClick={() => setOpenActsId((cur) => (cur === msg.id ? null : msg.id))}
-                >
-                  {msg.quote ? (
-                    <div className="trial-quote">
-                      <span>{msg.quote.name || "引用"}</span>
-                      {clip(msg.quote.body)}
-                    </div>
-                  ) : null}
-                  {msg.body}
-                </div>
-                <div className="trial-msg-acts">
-                  <button
-                    type="button"
-                    className="trial-ico"
-                    aria-label="引用"
-                    onClick={() => {
-                      setQuote({
-                        body: msg.body,
-                        writerId: msg.writerId,
-                        name: mine ? mineName : otherName,
-                      });
-                      setOpenActsId(null);
-                    }}
+                {oocLine ? null : (
+                  <span className="xf-msg-avatar" aria-hidden="true">
+                    <PlayFace skin={speakerSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={0} />
+                  </span>
+                )}
+                <div className="xf-msg-stack">
+                  {oocLine ? null : <div className="xf-speaker">{speakerName}</div>}
+                  <div
+                    className="bubble"
+                    onClick={() => setOpenActsId((cur) => (cur === msg.id ? null : msg.id))}
                   >
-                    <Quote size={14} strokeWidth={1.8} />
-                  </button>
-                  {otherPlay ? (
+                    {msg.quote ? (
+                      <div className="trial-quote">
+                        <span>{msg.quote.name || "引用"}</span>
+                        {clip(msg.quote.body)}
+                      </div>
+                    ) : null}
+                    {msg.body}
+                  </div>
+                  <div className="trial-msg-acts">
                     <button
                       type="button"
                       className="trial-ico"
-                      aria-label="重来"
-                      disabled={generating}
+                      aria-label="引用"
                       onClick={() => {
-                        setGenerating(true);
-                        setError(null);
-                        void rerollLastInCharacter(room, msg.id)
-                          .then(() => {
-                            setOpenActsId(null);
-                            return reloadMessages();
-                          })
-                          .catch(fail)
-                          .finally(() => setGenerating(false));
+                        setQuote({
+                          body: msg.body,
+                          writerId: msg.writerId,
+                          name: mine ? mineName : otherName,
+                        });
+                        setOpenActsId(null);
                       }}
                     >
-                      <RotateCcw size={14} strokeWidth={1.8} />
+                      <Quote size={14} strokeWidth={1.8} />
                     </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="trial-ico"
-                    aria-label="删除"
-                    disabled={busy || generating}
-                    onClick={() => {
-                      void xifangData.deleteMessage(msg.id).then(() => reloadMessages());
-                    }}
-                  >
-                    <Trash2 size={14} strokeWidth={1.8} />
-                  </button>
+                    {otherPlay ? (
+                      <button
+                        type="button"
+                        className="trial-ico"
+                        aria-label="重来"
+                        disabled={generating}
+                        onClick={() => {
+                          setGenerating(true);
+                          setError(null);
+                          void rerollLastInCharacter(room, msg.id)
+                            .then(() => {
+                              setOpenActsId(null);
+                              return reloadMessages();
+                            })
+                            .catch(fail)
+                            .finally(() => setGenerating(false));
+                        }}
+                      >
+                        <RotateCcw size={14} strokeWidth={1.8} />
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="trial-ico"
+                      aria-label="删除"
+                      disabled={busy || generating}
+                      onClick={() => {
+                        void xifangData.deleteMessage(msg.id).then(() => reloadMessages());
+                      }}
+                    >
+                      <Trash2 size={14} strokeWidth={1.8} />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
           })}
           {generating ? (
             <div className="m">
-              <div className="bubble">
-                <span className="typing">
-                  <span />
-                  <span />
-                  <span />
-                </span>
+              <span className="xf-msg-avatar" aria-hidden="true">
+                <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} />
+              </span>
+              <div className="xf-msg-stack">
+                <div className="xf-speaker">{otherName}</div>
+                <div className="bubble">
+                  <span className="typing">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                </div>
               </div>
             </div>
           ) : null}
@@ -403,8 +544,95 @@ function RoomScreen({ roomId }: { roomId: string }) {
           </button>
         </div>
       </form>
+      {sceneOpen ? (
+        <FramePortal>
+          <div
+            className="scrim"
+            onClick={(event) => {
+              if (event.target === event.currentTarget && !sceneBusy) setSceneOpen(false);
+            }}
+          >
+            <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="xf-scene-dlg">
+              <div className="dlg-body">
+                <h3 id="xf-scene-dlg">开启新的一幕</h3>
+                <p>写下这一幕的标题，以及地点、时间、气氛。</p>
+                <div className="dlg-fields">
+                  <label>
+                    标题
+                    <input
+                      value={sceneTitle}
+                      onChange={(event) => setSceneTitle(event.target.value)}
+                      placeholder="例如：初见 / 并不急着熟"
+                    />
+                  </label>
+                  <label>
+                    具体信息
+                    <textarea
+                      rows={4}
+                      value={sceneNote}
+                      onChange={(event) => setSceneNote(event.target.value)}
+                      placeholder="地点、时间、气氛…"
+                    />
+                  </label>
+                </div>
+                <div className="r">
+                  <button type="button" className="pill" disabled={sceneBusy} onClick={() => setSceneOpen(false)}>
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    className="pill pri"
+                    disabled={sceneBusy || !sceneTitle.trim()}
+                    onClick={() => void onCreateScene()}
+                  >
+                    开这一幕
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </FramePortal>
+      ) : null}
     </AppPane>
   );
+}
+
+function PlayFace({
+  skin,
+  plazaSrc,
+  plazaNick,
+  size,
+  delay = 0,
+}: {
+  skin?: Skin;
+  plazaSrc?: string;
+  plazaNick?: string;
+  size: number;
+  delay?: number;
+}) {
+  const human = !skin || skin.id === SEED_IDS.humanSkin || skin.writerId === SEED_IDS.humanWriter;
+  const src = human ? plazaSrc || skin?.avatar : skin?.avatar;
+  return (
+    <Face
+      writerId={skin?.writerId ?? SEED_IDS.humanWriter}
+      src={src}
+      name={human ? plazaNick || skin?.name : skin?.name}
+      size={size}
+      delay={delay}
+    />
+  );
+}
+
+function mergeStream(scenes: PlayScene[], messages: RoomMessage[]) {
+  const items: Array<
+    | { kind: "scene"; scene: PlayScene; index: number; t: string }
+    | { kind: "msg"; msg: RoomMessage; t: string }
+  > = [
+    ...scenes.map((scene, index) => ({ kind: "scene" as const, scene, index, t: scene.createdAt })),
+    ...messages.map((msg) => ({ kind: "msg" as const, msg, t: msg.createdAt })),
+  ];
+  items.sort((a, b) => a.t.localeCompare(b.t) || (a.kind === "scene" ? -1 : 1));
+  return items;
 }
 
 function clip(text: string) {

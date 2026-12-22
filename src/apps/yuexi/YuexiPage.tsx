@@ -576,89 +576,138 @@ function SkinNotebook({
   skin?: Skin;
   onClose: () => void;
 }) {
-  const mark = (skin?.name ?? "皮").slice(0, 1);
+  const name = skin?.name ?? "未署名的皮";
+  const mark = name.slice(0, 1);
   return (
     <FramePortal>
       <div
-        className="scrim yx-id-scrim"
+        className="scrim yx-skin-scrim"
         onClick={(event) => {
           if (event.target === event.currentTarget) onClose();
         }}
       >
-        <article className="yx-idcard" role="dialog" aria-modal="true" aria-labelledby="nb-title">
-          <i className="yx-orb yx-orb-a" aria-hidden="true" />
-          <i className="yx-orb yx-orb-b" aria-hidden="true" />
-          <i className="yx-orb yx-orb-c" aria-hidden="true" />
-          <div className="yx-id-top">
-            <span className="yx-id-status">
-              <i aria-hidden="true" />
+        <article className="yx-skin" role="dialog" aria-modal="true" aria-labelledby="yx-skin-title">
+          <i className="yx-skin-glow yx-skin-glow-a" aria-hidden="true" />
+          <i className="yx-skin-glow yx-skin-glow-b" aria-hidden="true" />
+          <i className="yx-skin-grid" aria-hidden="true" />
+          <header className="yx-skin-top">
+            <span className="yx-skin-pill">
+              <i className="yx-skin-live" aria-hidden="true" />
               本场人设
+              <em>// 01</em>
             </span>
-            <button type="button" className="yx-id-close" aria-label="收起" onClick={onClose}>
-              ×
+            <button type="button" className="yx-skin-close" aria-label="收起" onClick={onClose}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
             </button>
-          </div>
-          <div className="yx-id-scroll">
-            <div className="yx-id-profile">
-              <span className="yx-id-av" aria-hidden="true">
-                {mark}
-              </span>
-              <div className="yx-id-meta">
-                <div className="yx-id-name-row">
-                  <h2 id="nb-title">{skin?.name ?? "未署名的皮"}</h2>
-                  {post.style ? <span className="yx-id-pill">{post.style}</span> : null}
-                </div>
-                <p className="yx-id-handle">{post.relationWanted}</p>
+          </header>
+          <div className="yx-skin-scroll">
+            <section className="yx-skin-hero">
+              <div className="yx-skin-beacon">
+                <span className="yx-skin-ring" aria-hidden="true" />
+                <span className="yx-skin-av" aria-hidden="true">
+                  {mark}
+                </span>
               </div>
-            </div>
+              <div className="yx-skin-who">
+                <div className="yx-skin-name-row">
+                  <h2 id="yx-skin-title">{name}</h2>
+                  {post.style ? <span className="yx-skin-tag">{post.style}</span> : null}
+                </div>
+                <p className="yx-skin-meta">
+                  <span>{post.relationWanted || "同行"}</span>
+                  {post.title ? (
+                    <>
+                      <span className="yx-skin-slash">/</span>
+                      <span>{post.title}</span>
+                    </>
+                  ) : null}
+                </p>
+              </div>
+            </section>
+            <div className="yx-skin-hairline" aria-hidden="true" />
             <PartnerSkinFields skin={skin} />
           </div>
-          <div className="yx-id-dock">
-            <button type="button" className="yx-id-fold" onClick={onClose}>
+          <footer className="yx-skin-dock">
+            <button type="button" className="yx-skin-fold" onClick={onClose}>
               收起
             </button>
-          </div>
+          </footer>
         </article>
       </div>
     </FramePortal>
   );
 }
 
-function PartnerSkinFields({ skin }: { skin?: Skin }) {
+function PartnerSkinFields({ skin, nested = false }: { skin?: Skin; nested?: boolean }) {
   const background = skin ? skinBackground(skin) : "";
   const history = skin ? skinHistory(skin) : "";
   const extra = skin ? skinExtra(skin) : "";
   const mirror = skin ? composeMirror(skin) : "";
   const hasParts = Boolean(background || history || extra);
   if (!skin) {
-    return <p>这盘磁带还没有皮。</p>;
+    return <p className="yx-skin-empty">这盘磁带还没有皮。</p>;
+  }
+  if (!hasParts) {
+    return (
+      <section className={nested ? "yx-brief-skin-plain" : "yx-skin-lore"}>
+        {nested ? null : (
+          <p className="yx-skin-label">
+            <span>01</span>
+            镜中我
+          </p>
+        )}
+        <p className="yx-skin-copy">{mirror || "还没有镜中我。"}</p>
+      </section>
+    );
   }
   return (
-    <div className="yx-brief-skin">
-      {hasParts ? (
-        <>
-          {background ? (
-            <section>
-              <h4>背景</h4>
-              <p>{background}</p>
-            </section>
-          ) : null}
-          {history ? (
-            <section>
-              <h4>经历</h4>
-              <p>{history}</p>
-            </section>
-          ) : null}
-          {extra ? (
-            <section>
-              <h4>补充</h4>
-              <p>{extra}</p>
-            </section>
-          ) : null}
-        </>
-      ) : (
-        <p>{mirror || "还没有镜中我。"}</p>
-      )}
+    <div className="yx-brief-skin yx-skin-fields">
+      {background ? (
+        <section className="yx-skin-lore">
+          <p className="yx-skin-label">
+            {nested ? null : <span>01</span>}
+            背景
+          </p>
+          <p className="yx-skin-copy">{background}</p>
+        </section>
+      ) : null}
+      {history ? (
+        <section className="yx-skin-lore">
+          <p className="yx-skin-label">
+            {nested ? null : <span>02</span>}
+            经历
+          </p>
+          <p className="yx-skin-copy">{history}</p>
+        </section>
+      ) : null}
+      {extra ? (
+        <section className={nested ? "yx-skin-lore" : "yx-skin-strip"}>
+          {nested ? (
+            <>
+              <p className="yx-skin-label">补充</p>
+              <p className="yx-skin-copy">{extra}</p>
+            </>
+          ) : (
+            <>
+              <div>
+                <p className="yx-skin-label">
+                  <span>03</span>
+                  补充
+                </p>
+                <p className="yx-skin-note">{extra}</p>
+              </div>
+              <span className="yx-skin-bars" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            </>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -757,28 +806,55 @@ function ReplyBriefing({
   return (
     <FramePortal>
       <div
-        className="scrim"
+        className="scrim yx-brief-scrim"
         onClick={(event) => {
           if (event.target === event.currentTarget && !busy) onClose();
         }}
       >
         <article className="yx-brief" role="dialog" aria-modal="true" aria-labelledby="yx-brief-title">
+          <i className="yx-skin-glow yx-skin-glow-a" aria-hidden="true" />
+          <i className="yx-skin-glow yx-skin-glow-b" aria-hidden="true" />
+          <i className="yx-skin-grid" aria-hidden="true" />
+          <header className="yx-skin-top">
+            <span className="yx-skin-pill">
+              <i className="yx-skin-live" aria-hidden="true" />
+              约戏简报
+              <em>// 投递</em>
+            </span>
+          </header>
           <div className="yx-brief-body">
-            <p className="yx-brief-kicker">约戏简报</p>
-            <h3 id="yx-brief-title">{post.title}</h3>
-            <div className="yx-brief-glass">
-              <p>{post.premise}</p>
-              <p className="yx-brief-rel">
-                {post.relationWanted} · {post.style}
+            <section className="yx-skin-hero yx-brief-play">
+              <div className="yx-skin-who">
+                <div className="yx-skin-name-row">
+                  <h3 id="yx-brief-title">{post.title}</h3>
+                  {post.style ? <span className="yx-skin-tag">{post.style}</span> : null}
+                </div>
+                <p className="yx-skin-meta">
+                  <span>{post.relationWanted || "同行"}</span>
+                </p>
+              </div>
+            </section>
+            <div className="yx-skin-hairline" aria-hidden="true" />
+            <section className="yx-skin-lore">
+              <p className="yx-skin-label">
+                <span>01</span>
+                前提 · PREMISE
               </p>
-            </div>
-            <div className="yx-brief-glass">
-              <p className="yx-brief-kicker">对方的设定 · {partner?.name ?? "未署名"}</p>
-              <PartnerSkinFields skin={partner} />
-            </div>
+              <p className="yx-skin-copy">{post.premise}</p>
+            </section>
+            <section className="yx-brief-partner">
+              <p className="yx-skin-label">
+                <span>02</span>
+                对方的设定 · {partner?.name ?? "未署名"}
+              </p>
+              <PartnerSkinFields skin={partner} nested />
+            </section>
             {canEnter ? null : (
-              <div className="yx-brief-glass yx-brief-form">
-                <p className="yx-brief-kicker">你的设定</p>
+              <form className="yx-brief-form" onSubmit={(event) => event.preventDefault()}>
+                <p className="yx-skin-label">
+                  <span>03</span>
+                  你的设定
+                </p>
                 <label>
                   名字
                   <input
@@ -819,7 +895,7 @@ function ReplyBriefing({
                     disabled={busy}
                   />
                 </label>
-              </div>
+              </form>
             )}
             {error ? <p className="yx-brief-error">{error}</p> : null}
           </div>
@@ -868,7 +944,7 @@ function DeleteTapeDialog({
   return (
     <FramePortal>
       <div
-        className="scrim"
+        className="scrim yx-brief-scrim"
         onClick={(event) => {
           if (event.target === event.currentTarget && !busy) onClose();
         }}

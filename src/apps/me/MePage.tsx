@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { Pencil } from "../../ui/icons";
 import { AppPane } from "@apps/_shared/AppPane";
-import { useStoreList } from "@apps/_shared/useStore";
+import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useStore";
 import { identity } from "@kernel/identity";
 import { createId } from "@kernel/ids";
 import type { SkinId } from "@kernel/ids";
@@ -90,6 +89,17 @@ export function MePage() {
   );
   const openRooms = rooms.rows.filter((row) => row.status === "open");
   const windowCount = activeTrials.length + openRooms.length;
+  const storeStatus = combineStoreStatus(
+    writers.status,
+    skins.status,
+    friendships.status,
+    trials.status,
+    rooms.status,
+    messages.status,
+    worldbook.status,
+    books.status,
+    profiles.status,
+  );
 
   const workflow = useMemo(() => {
     const cards: WorkflowCard[] = [];
@@ -257,6 +267,23 @@ export function MePage() {
         <i className="me-blob c" />
       </div>
 
+      <StoreGate
+        status={storeStatus}
+        onRetry={() => {
+          writers.reload();
+          skins.reload();
+          friendships.reload();
+          trials.reload();
+          rooms.reload();
+          messages.reload();
+          worldbook.reload();
+          books.reload();
+          profiles.reload();
+        }}
+      >
+      <p className="me-about" aria-hidden="true">
+        about Me
+      </p>
       <section
         ref={heroRef}
         className={heroEdit ? "me-hero is-edit" : "me-hero"}
@@ -288,7 +315,19 @@ export function MePage() {
               "完成"
             ) : (
               <>
-                <Pencil size={12} className="me-edit-ico" strokeWidth={2} aria-hidden="true" />
+                <svg
+                  className="me-edit-star"
+                  viewBox="0 0 64 64"
+                  width="14"
+                  height="14"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M32 2 C34 22 42 30 62 32 C42 34 34 42 32 62 C30 42 22 34 2 32 C22 30 30 22 32 2 Z"
+                  />
+                </svg>
                 编辑
               </>
             )}
@@ -574,6 +613,7 @@ export function MePage() {
           }}
         />
       ) : null}
+      </StoreGate>
     </AppPane>
   );
 }

@@ -191,6 +191,13 @@ export type YuexiApplication = {
 
 export type RoomKind = "play";
 
+export type PlayScene = {
+  id: string;
+  title: string;
+  note: string;
+  createdAt: string;
+};
+
 export type PlayRoom = {
   id: RoomId;
   kind: RoomKind;
@@ -202,6 +209,8 @@ export type PlayRoom = {
   status: "open" | "archived";
   fromPostId: PostId | null;
   createdAt: string;
+  /** 这一场里的幕。不升 IDB 版本，挂在房间上。 */
+  scenes?: PlayScene[];
 };
 
 export type RoomMessageLayer = "in-character" | "out-of-character";

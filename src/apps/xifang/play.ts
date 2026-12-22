@@ -3,7 +3,7 @@ import { loadLlmConfig } from "@apps/settings/config";
 import { identity } from "@kernel/identity";
 import { createId } from "@kernel/ids";
 import type { MessageId, WriterId } from "@kernel/ids";
-import type { PlayRoom, RoomMessage } from "@kernel/models";
+import type { PlayRoom, PlayScene, RoomMessage } from "@kernel/models";
 import { buildPlayTurns, loadWorldbook } from "@kernel/prompt";
 import { xifangData } from "./data";
 import { SEED_IDS } from "@kernel/seed";
@@ -79,6 +79,21 @@ export async function requestReply(room: PlayRoom) {
 export async function sendInCharacter(room: PlayRoom, body: string, quote?: PlayQuote) {
   await persistUserLine(room, body, quote);
   await requestReply(room);
+}
+
+export async function appendScene(room: PlayRoom, title: string, note: string): Promise<PlayRoom> {
+  const scene: PlayScene = {
+    id: createId("scn"),
+    title: title.trim() || "新的一幕",
+    note: note.trim(),
+    createdAt: new Date().toISOString(),
+  };
+  const next: PlayRoom = {
+    ...room,
+    scenes: [...(room.scenes ?? []), scene],
+  };
+  await xifangData.putRoom(next);
+  return next;
 }
 
 export async function rerollLastInCharacter(room: PlayRoom, messageId: string) {
