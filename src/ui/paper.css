@@ -5400,7 +5400,8 @@ button.quiet-back {
 }
 
 .app-frame:has(.app-pane[data-app="kuolie"]) > .quiet-back,
-.app-frame:has(.app-pane[data-app="worldbook"]) > .quiet-back {
+.app-frame:has(.app-pane[data-app="worldbook"]) > .quiet-back,
+.app-frame:has(.app-pane[data-app="memory"]) > .quiet-back {
   /* 页内已有可点的「回河面」，避免叠两层挡住封面。 */
   visibility: hidden;
   pointer-events: none;

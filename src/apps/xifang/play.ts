@@ -1,12 +1,13 @@
-import { chatCompletions } from "@kernel/llm";
 import { loadLlmConfig } from "@apps/settings/config";
+import { memoryData } from "@apps/memory/data";
 import { identity } from "@kernel/identity";
 import { createId } from "@kernel/ids";
 import type { MessageId, WriterId } from "@kernel/ids";
+import { chatCompletions } from "@kernel/llm";
 import type { PlayRoom, PlayScene, RoomMessage } from "@kernel/models";
 import { buildPlayTurns, loadWorldbook } from "@kernel/prompt";
-import { xifangData } from "./data";
 import { SEED_IDS } from "@kernel/seed";
+import { xifangData } from "./data";
 
 export type PlayQuote = { body: string; writerId: WriterId; name?: string };
 
@@ -52,17 +53,18 @@ export async function persistUserLine(room: PlayRoom, body: string, quote?: Play
 export async function requestReply(room: PlayRoom) {
   const humanSkinId = SEED_IDS.humanSkin;
   const otherSkinId = room.leftSkinId === humanSkinId ? room.rightSkinId : room.leftSkinId;
-  const [other, human, world] = await Promise.all([
+  const [other, human, world, notes] = await Promise.all([
     identity.getSkin(otherSkinId),
     identity.getSkin(humanSkinId),
     loadWorldbook(),
+    memoryData.list(),
   ]);
   if (!other || !human) {
     throw new Error("这场的皮找不到了。");
   }
 
   const history = await messagesForRoom(room.id);
-  const turns = buildPlayTurns(room, human, other, world, history);
+  const turns = buildPlayTurns(room, human, other, world, history, notes);
   const reply = await chatCompletions(await loadLlmConfig(), turns);
 
   await xifangData.putMessage({

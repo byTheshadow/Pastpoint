@@ -20,6 +20,7 @@ export const STORE_OWNERS = {
   settings_kv: "settings",
   home_circle_events: "home",
   me_profile: "me",
+  memory_notes: "memory",
 } as const;
 
 export type StoreName = keyof typeof STORE_OWNERS;
@@ -35,7 +36,7 @@ export class StorageGuardError extends Error {
 
 function openRaw(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("pastpoint", 3);
+    const req = indexedDB.open("pastpoint", 4);
     req.onupgradeneeded = () => {
       const db = req.result;
       for (const name of ALL_STORES) {

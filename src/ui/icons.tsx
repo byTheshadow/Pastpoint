@@ -140,6 +140,15 @@ export function Bell(props: IconProps) {
   );
 }
 
+export function Search(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </Base>
+  );
+}
+
 export function ArrowUpRight(props: IconProps) {
   return (
     <Base {...props}>

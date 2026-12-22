@@ -11,6 +11,7 @@ import type {
   SaveId,
   SkinId,
   TrialId,
+  MemoryNoteId,
   WorldbookBookId,
   WorldbookEntryId,
   WriterId,
@@ -266,4 +267,18 @@ export type CircleEvent = {
 export type KvPair = {
   key: string;
   value: string;
+};
+
+export type MemoryNoteTag = "关键剧情" | "性格偏好" | "重要约定" | "细节习惯";
+
+export type MemoryNote = {
+  id: MemoryNoteId;
+  skinId: SkinId;
+  roomId: RoomId | null;
+  tag: MemoryNoteTag;
+  content: string;
+  pinned: boolean;
+  createdAt: string;
+  /** 未绑这一场时，用户自写的窗口名。 */
+  windowLabel?: string;
 };

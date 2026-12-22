@@ -1,6 +1,7 @@
 import { db } from "./storage";
 import { composeMirror, skinExtra } from "./skin";
 import type {
+  MemoryNote,
   PlayRoom,
   RoomMessage,
   Skin,
@@ -72,12 +73,30 @@ export function worldbookBlock(entries: WorldbookEntry[]) {
     .join("\n\n");
 }
 
+function memoryPromptBlock(notes: MemoryNote[] | undefined, skinId: string, roomId: string) {
+  if (!notes?.length) return "";
+  const rows = notes
+    .filter(
+      (note) =>
+        note.pinned &&
+        note.skinId === skinId &&
+        (note.roomId === roomId || note.roomId === null),
+    )
+    .slice(0, 8);
+  if (!rows.length) return "";
+  return (
+    "「记忆」\n" +
+    rows.map((note) => `${note.tag}：${note.content.trim()}`).filter(Boolean).join("\n")
+  );
+}
+
 export function buildPlayTurns(
   room: PlayRoom,
   human: Skin,
   other: Skin,
   world: WorldbookEntry[],
   history: RoomMessage[],
+  notes?: MemoryNote[],
 ): ChatTurn[] {
   const haystack = history.map((row) => row.body).join("\n");
   const books = selectWorldbook(world, "play", haystack, {
@@ -88,6 +107,7 @@ export function buildPlayTurns(
   const system = [
     IRON_LAWS,
     worldbookBlock(books),
+    memoryPromptBlock(notes, other.id, room.id),
     `你扮演皮「${other.name}」的镜中我。`,
     mirror,
     skinExtra(other) ? `补充：${skinExtra(other)}` : "",

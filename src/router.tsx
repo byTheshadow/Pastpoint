@@ -12,6 +12,7 @@ const XiluPage = lazy(() => import("@apps/xilu/XiluPage"));
 const MessagesPage = lazy(() => import("@apps/messages/MessagesPage"));
 const MePage = lazy(() => import("@apps/me/MePage"));
 const WorldbookPage = lazy(() => import("@apps/worldbook/WorldbookPage"));
+const MemoryPage = lazy(() => import("@apps/memory/MemoryPage"));
 const SettingsPage = lazy(() => import("@apps/settings/SettingsPage"));
 
 function sandbox(appId: AppId, Page: ComponentType) {
@@ -45,6 +46,7 @@ export const router = createHashRouter([
       { path: "messages", element: sandbox("messages", MessagesPage) },
       { path: "me", element: sandbox("me", MePage) },
       { path: "worldbook", element: sandbox("worldbook", WorldbookPage) },
+      { path: "memory", element: sandbox("memory", MemoryPage) },
       { path: "settings", element: sandbox("settings", SettingsPage) },
     ],
   },

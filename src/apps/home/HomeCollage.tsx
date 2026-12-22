@@ -336,6 +336,10 @@ export function HomeCollage() {
               <img src="./icons/float-worldbook.png" alt="" />
               设定集
             </Link>
+            <Link className="home-collage-tag tag-b" to="/memory">
+              <img src="./icons/float-memory.png" alt="" />
+              记忆
+            </Link>
             <Link className="home-collage-tag tag-c" to="/me">
               <img src="./icons/float-me.png" alt="" />
               我的

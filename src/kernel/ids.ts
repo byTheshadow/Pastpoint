@@ -14,6 +14,7 @@ export type InboxItemId = Brand<string, "InboxItemId">;
 export type WorldbookEntryId = Brand<string, "WorldbookEntryId">;
 export type WorldbookBookId = Brand<string, "WorldbookBookId">;
 export type CircleEventId = Brand<string, "CircleEventId">;
+export type MemoryNoteId = Brand<string, "MemoryNoteId">;
 
 export function createId<T extends string>(prefix: string): T {
   const rand = crypto.randomUUID();

@@ -1022,6 +1022,11 @@ html.home-paper {
   animation: home-collage-float-a 4.6s ease-in-out infinite alternate;
 }
 
+.home-collage-tag.tag-b {
+  transform: rotate(2.2deg) translateX(4px);
+  animation: home-collage-float-b 4.4s ease-in-out infinite alternate;
+}
+
 .home-collage-tag.tag-c {
   transform: rotate(-1.5deg) translateX(8px);
   animation: home-collage-float-c 4.9s ease-in-out infinite alternate;

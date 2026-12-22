@@ -1,7 +1,7 @@
 import type { AppId } from "@kernel/apps";
 import type { ReactNode } from "react";
 
-const AURA_APPS: AppId[] = ["kuolie", "yuexi", "worldbook", "settings", "me"];
+const AURA_APPS: AppId[] = ["kuolie", "yuexi", "worldbook", "memory", "settings", "me"];
 
 export function AppPane({
   appId,
