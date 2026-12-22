@@ -16,7 +16,7 @@ import {
   type PlayQuote,
 } from "./play";
 import { SEED_IDS } from "@kernel/seed";
-import { ChevronLeft, Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
+import { ChevronDown, ChevronLeft, Plus, Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
 import { Face } from "../../ui/Face";
 import { FramePortal } from "../../ui/FramePortal";
 
@@ -38,6 +38,9 @@ function RoomList() {
 
   return (
     <AppPane appId="xifang">
+      <Link className="kl-home" to="/">
+        回河面
+      </Link>
       <header className="xf-list-head">
         <h1>对戏</h1>
         <p>只放正在进行的这一场。点进去，才是正文。</p>
@@ -304,6 +307,13 @@ function RoomScreen({ roomId }: { roomId: string }) {
 
   return (
     <AppPane appId="xifang" tone="chat">
+      <Link className="kl-home" to="/">
+        回河面
+      </Link>
+      <div className="xf-mist" aria-hidden="true">
+        <i className="xf-mist-orb xf-mist-tr" />
+        <i className="xf-mist-orb xf-mist-bl" />
+      </div>
       <div className="chat xf-chat">
         <header className="xf-head">
           <Link className="xf-back" to="/xifang" aria-label="回到对戏">
@@ -330,13 +340,11 @@ function RoomScreen({ roomId }: { roomId: string }) {
               title="开启新的一幕"
               onClick={() => setSceneOpen(true)}
             >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
+              <Plus size={17} strokeWidth={2} />
             </button>
           </div>
         </header>
-        <div aria-live="polite">
+        <div className="xf-story" aria-live="polite">
           {stream.map((item) => {
             if (item.kind === "scene") {
               const open = expandedScene === item.scene.id;
@@ -350,31 +358,42 @@ function RoomScreen({ roomId }: { roomId: string }) {
                     className="xf-scene-pill"
                     onClick={() => setExpandedScene(open ? null : item.scene.id)}
                   >
-                    <span className="xf-scene-badge">✦ 第{item.index + 1}幕</span>
-                    <span>{item.scene.title}</span>
+                    <span className="xf-scene-badge">第{item.index + 1}幕</span>
+                    <span className="xf-scene-title">{item.scene.title}</span>
                     <span className="xf-scene-chev" aria-hidden="true">
-                      ▾
+                      <ChevronDown size={13} strokeWidth={2.2} />
                     </span>
                   </button>
-                  {open ? (
-                    <div className="xf-scene-card">
-                      <p className="xf-scene-eye">
-                        {room.stage === "try" ? "这一场 · 试戏" : "这一场 · 正式场"}
-                      </p>
-                      <h3>{item.scene.title}</h3>
-                      {item.scene.note ? <p>{item.scene.note}</p> : <p>还没有写下地点、时间或气氛。</p>}
-                      <div className="xf-scene-cast">
-                        <span className="xf-cast">
-                          <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
-                          {otherName}
-                        </span>
-                        <span className="xf-cast">
-                          <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
-                          {mineName}
-                        </span>
+                  <div className="xf-scene-acc">
+                    <div className="xf-scene-acc-inner">
+                      <div className="xf-scene-card">
+                        <p className="xf-scene-eye">
+                          {room.stage === "try" ? "这一场 · 试戏" : "这一场 · 正式场"}
+                        </p>
+                        <h3>{item.scene.title}</h3>
+                        {item.scene.note ? <p>{item.scene.note}</p> : <p>还没有写下地点、时间或气氛。</p>}
+                        <div className="xf-scene-foot">
+                          <div className="xf-scene-cast">
+                            <span className="xf-cast">
+                              <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
+                              {otherName}
+                            </span>
+                            <span className="xf-cast">
+                              <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
+                              {mineName}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            className="xf-next"
+                            onClick={() => setSceneOpen(true)}
+                          >
+                            开启下一幕
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  ) : null}
+                  </div>
                 </div>
               );
             }
@@ -399,19 +418,31 @@ function RoomScreen({ roomId }: { roomId: string }) {
                   </span>
                 )}
                 <div className="xf-msg-stack">
-                  {oocLine ? null : <div className="xf-speaker">{speakerName}</div>}
-                  <div
-                    className="bubble"
-                    onClick={() => setOpenActsId((cur) => (cur === msg.id ? null : msg.id))}
-                  >
-                    {msg.quote ? (
-                      <div className="trial-quote">
-                        <span>{msg.quote.name || "引用"}</span>
-                        {clip(msg.quote.body)}
+                  {oocLine ? (
+                    <div
+                      className="bubble"
+                      onClick={() => setOpenActsId((cur) => (cur === msg.id ? null : msg.id))}
+                    >
+                      <strong>{mine ? "你（皮下）" : `${speakerName}（皮下）`}：</strong>
+                      {msg.body}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="xf-speaker">{speakerName}</div>
+                      <div
+                        className="bubble"
+                        onClick={() => setOpenActsId((cur) => (cur === msg.id ? null : msg.id))}
+                      >
+                        {msg.quote ? (
+                          <div className="trial-quote">
+                            <span>{msg.quote.name || "引用"}</span>
+                            {clip(msg.quote.body)}
+                          </div>
+                        ) : null}
+                        {msg.body}
                       </div>
-                    ) : null}
-                    {msg.body}
-                  </div>
+                    </>
+                  )}
                   <div className="trial-msg-acts">
                     <button
                       type="button"
@@ -466,14 +497,15 @@ function RoomScreen({ roomId }: { roomId: string }) {
             );
           })}
           {generating ? (
-            <div className="m">
+            <div className="m xf-writing">
               <span className="xf-msg-avatar" aria-hidden="true">
                 <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} />
               </span>
               <div className="xf-msg-stack">
                 <div className="xf-speaker">{otherName}</div>
-                <div className="bubble">
-                  <span className="typing">
+                <div className="xf-writing-ind">
+                  <span>{otherName}正在落笔</span>
+                  <span className="typing xf-dots" aria-hidden="true">
                     <span />
                     <span />
                     <span />
@@ -486,7 +518,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
         </div>
       </div>
       <form
-        className="compose xf-compose"
+        className={ooc ? "compose xf-compose is-ooc" : "compose xf-compose"}
         onSubmit={(event) => {
           event.preventDefault();
           void onPersist();
@@ -509,12 +541,14 @@ function RoomScreen({ roomId }: { roomId: string }) {
             {error.includes("设置") ? <Link to="/settings">打开设置</Link> : null}
           </p>
         ) : null}
-        <div className="xf-compose-row">
-          <textarea
-            rows={2}
+        <div className="xf-capsule">
+          <input
+            type="text"
+            className="xf-input"
             value={draft}
             placeholder={ooc ? "写给对方写作者，不进戏" : `以${mineName}说话`}
             aria-label={ooc ? "皮下商量" : "戏文"}
+            autoComplete="off"
             onChange={(event) => setDraft(event.target.value)}
           />
           <button
@@ -527,7 +561,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           </button>
           <button
             type="submit"
-            className="trial-ico pri"
+            className="trial-ico pri xf-send"
             aria-label="只发送这句话"
             disabled={busy || !draft.trim()}
           >
@@ -535,7 +569,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           </button>
           <button
             type="button"
-            className="trial-ico pri"
+            className="trial-ico pri xf-spark"
             aria-label="请对方回复"
             disabled={generating || ooc}
             onClick={() => void onSpark()}
@@ -589,6 +623,11 @@ function RoomScreen({ roomId }: { roomId: string }) {
                   </button>
                 </div>
               </div>
+              {sceneBusy ? (
+                <div className="xf-busy" aria-live="polite">
+                  正在开这一幕…
+                </div>
+              ) : null}
             </div>
           </div>
         </FramePortal>
