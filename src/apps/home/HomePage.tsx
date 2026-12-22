@@ -1,7 +1,7 @@
-import { RiverSurface } from "./RiverSurface";
+import { HomeCollage } from "./HomeCollage";
 
 export function HomePage() {
-  return <RiverSurface />;
+  return <HomeCollage />;
 }
 
 export default HomePage;

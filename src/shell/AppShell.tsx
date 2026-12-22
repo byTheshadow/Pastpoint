@@ -20,12 +20,20 @@ export function AppShell() {
   const isHome = location.pathname === "/";
 
   useEffect(() => {
-    if (isHome) return;
     const meta = document.querySelector('meta[name="theme-color"]');
-    const previous = meta?.getAttribute("content");
+    const html = document.documentElement;
+    if (isHome) {
+      meta?.setAttribute("content", "#f3f7fd");
+      html.classList.add("home-paper");
+      return () => {
+        html.classList.remove("home-paper");
+        meta?.setAttribute("content", "#02040a");
+      };
+    }
+    html.classList.remove("home-paper");
     meta?.setAttribute("content", "#f5f7fa");
     return () => {
-      if (previous) meta?.setAttribute("content", previous);
+      meta?.setAttribute("content", "#02040a");
     };
   }, [isHome]);
 
