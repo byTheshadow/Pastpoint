@@ -12,12 +12,11 @@ import type {
   YuexiPost,
 } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
-import { GlassIcon, type GlassIconName } from "../../ui/GlassIcon";
 import { ArrowUpRight, Settings } from "../../ui/icons";
+import { HomeMeteors } from "./HomeMeteors";
 import "./home-collage.css";
 
 const CAL_CELLS = Array.from({ length: 24 }, (_, i) => String(i + 1));
-const METEORS = [0, 6.5, 13, 19.5];
 
 function newest<T extends { createdAt: string }>(rows: T[]): T | undefined {
   return [...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
@@ -41,18 +40,10 @@ function reduceMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function FloatMark({
-  src,
-  glass,
-  className,
-}: {
-  src?: string;
-  glass?: GlassIconName;
-  className: string;
-}) {
+function FloatMark({ src, className }: { src: string; className: string }) {
   return (
     <span className={`home-collage-mark ${className}`} aria-hidden="true">
-      {src ? <img src={src} alt="" /> : glass ? <GlassIcon name={glass} size={42} /> : null}
+      <img src={src} alt="" />
     </span>
   );
 }
@@ -187,11 +178,7 @@ export function HomeCollage() {
         <div className="home-collage-orb home-collage-orb-1" />
         <div className="home-collage-orb home-collage-orb-2" />
         <div className="home-collage-orb home-collage-orb-3" />
-        <div className="home-collage-meteors">
-          {METEORS.map((delay) => (
-            <i key={delay} className="home-collage-meteor" style={{ animationDelay: `${delay}s` }} />
-          ))}
-        </div>
+        <HomeMeteors />
       </div>
       <div className="home-collage-calgrid" aria-hidden="true">
         {CAL_CELLS.map((n) => (
@@ -235,7 +222,7 @@ export function HomeCollage() {
             <span>DU</span>
             <span>XI</span>
           </div>
-          <FloatMark glass="chat" className="mark-hero" />
+          <FloatMark src="./icons/float-duixi.png" className="mark-hero" />
           <Link className={`home-collage-hero${heroEmpty ? " is-empty" : ""}`} to={heroTo}>
             <span className="home-collage-vector" aria-hidden="true">
               <i className="tl" />
@@ -274,7 +261,7 @@ export function HomeCollage() {
 
         <section className="home-collage-split">
           <Link className="home-collage-folder" to="/kuolie">
-            <FloatMark src="./icons/kuolie.png" className="mark-folder" />
+            <FloatMark src="./icons/float-kuolie.png" className="mark-folder" />
             {peekSlots.map((slot, i) => (
               <div
                 key={slot.key}
@@ -293,7 +280,7 @@ export function HomeCollage() {
           </Link>
 
           <Link className="home-collage-cal" to="/yuexi">
-            <FloatMark src="./icons/yuexi.png" className="mark-cal" />
+            <FloatMark src="./icons/float-yuexi.png" className="mark-cal" />
             <div className="home-collage-caltop">
               <span>约戏</span>
               <span>
@@ -324,11 +311,9 @@ export function HomeCollage() {
                   ? "还没有归档故事 · 等待你的第一篇"
                   : `已收录 ${xiluCount} 篇完整对戏归档`}
             </span>
-            <p className="home-collage-deco">STILL WAITING FOR THE FIRST CUT</p>
-            <p className="home-collage-deco">KEEP THE LAST SCENE ON PAPER</p>
           </div>
           <div className="home-collage-xilu-side">
-            <FloatMark glass="file" className="mark-xilu" />
+            <FloatMark src="./icons/float-xilu.png" className="mark-xilu" />
             <div className="home-collage-fan" aria-hidden="true">
               <div className={`home-collage-fm fm-1${xiluEmpty ? " is-blank" : ""}`} />
               <div className={`home-collage-fm fm-2${xiluEmpty ? " is-blank" : ""}`} />
@@ -339,13 +324,20 @@ export function HomeCollage() {
           </div>
         </Link>
 
+        <p className="home-collage-deco" aria-hidden="true">
+          STILL WAITING FOR THE FIRST CUT
+          <br />
+          KEEP THE LAST SCENE ON PAPER
+        </p>
+
         <footer className="home-collage-floatfoot">
           <div className="home-collage-tags">
-            <Link className="home-collage-tag tag-a is-loud" to="/worldbook">
+            <Link className="home-collage-tag tag-a" to="/worldbook">
+              <img src="./icons/float-worldbook.png" alt="" />
               设定集
             </Link>
-            <Link className="home-collage-tag tag-c is-loud" to="/me">
-              <img src="./icons/me.png" alt="" />
+            <Link className="home-collage-tag tag-c" to="/me">
+              <img src="./icons/float-me.png" alt="" />
               我的
             </Link>
           </div>

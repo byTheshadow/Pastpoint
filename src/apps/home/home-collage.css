@@ -89,68 +89,13 @@ html.home-paper {
   }
 }
 
-.home-collage-meteors {
+.home-collage-meteor-canvas {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-}
-
-.home-collage-meteor {
-  position: absolute;
-  top: -8%;
-  left: -12%;
-  width: 168px;
-  height: 3px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--hc-meteor) 42%,
-    #ffffff 72%,
-    var(--hc-sky) 100%
-  );
-  box-shadow:
-    0 0 10px 2px color-mix(in srgb, var(--hc-sky) 70%, transparent),
-    0 0 28px 6px color-mix(in srgb, var(--hc-core) 45%, transparent),
-    8px 0 18px 2px #fff;
-  opacity: 0;
-  transform: rotate(-32deg);
-  animation: home-collage-meteor 18s linear infinite;
-}
-
-.home-collage-meteor:nth-child(2) {
-  top: 12%;
-  left: -18%;
-  width: 210px;
-}
-.home-collage-meteor:nth-child(3) {
-  top: 38%;
-  left: -8%;
-  width: 132px;
-}
-.home-collage-meteor:nth-child(4) {
-  top: 58%;
-  left: -22%;
-  width: 190px;
-}
-
-@keyframes home-collage-meteor {
-  0% {
-    opacity: 0;
-    transform: rotate(-32deg) translate3d(0, 0, 0);
-  }
-  6% {
-    opacity: 1;
-  }
-  14% {
-    opacity: 0;
-    transform: rotate(-32deg) translate3d(140vw, 92vh, 0);
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(-32deg) translate3d(140vw, 92vh, 0);
-  }
+  background: transparent;
 }
 
 .home-collage-calgrid {
@@ -455,53 +400,53 @@ html.home-paper {
 .home-collage-mark {
   position: absolute;
   z-index: 4;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
+  width: 64px;
+  height: 64px;
   display: grid;
   place-items: center;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), color-mix(in srgb, var(--hc-sky) 28%, #fff));
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow:
-    0 10px 22px color-mix(in srgb, var(--hc-deep) 16%, transparent),
-    inset 0 1px 0 #fff;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 10px 16px color-mix(in srgb, var(--hc-sky) 42%, transparent))
+    drop-shadow(0 4px 8px color-mix(in srgb, var(--hc-deep) 18%, transparent));
   pointer-events: none;
 }
 
-.home-collage-mark img,
-.home-collage-mark svg {
-  width: 58%;
-  height: 58%;
+.home-collage-mark img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 
 .home-collage-mark.mark-hero {
-  left: 10px;
-  top: 58px;
+  left: 4px;
+  top: 52px;
+  width: 72px;
+  height: 72px;
   animation: home-collage-mark-bob 4.8s ease-in-out infinite alternate;
 }
 
 .home-collage-mark.mark-folder {
-  left: -6px;
-  top: 4px;
-  width: 46px;
-  height: 46px;
+  left: -10px;
+  top: -2px;
+  width: 62px;
+  height: 62px;
   animation: home-collage-mark-bob 5.4s ease-in-out infinite alternate-reverse;
 }
 
 .home-collage-mark.mark-cal {
-  right: -8px;
-  top: -12px;
-  width: 42px;
-  height: 42px;
+  right: -12px;
+  top: -16px;
+  width: 58px;
+  height: 58px;
   animation: home-collage-mark-bob 4.2s ease-in-out infinite alternate;
 }
 
 .home-collage-mark.mark-xilu {
-  left: -8px;
-  top: -6px;
-  width: 48px;
-  height: 48px;
+  left: -14px;
+  top: -10px;
+  width: 60px;
+  height: 60px;
   animation: home-collage-mark-bob 5s ease-in-out infinite alternate;
 }
 
@@ -923,13 +868,15 @@ html.home-paper {
 }
 
 .home-collage-deco {
-  margin: 8px 0 0;
+  margin: 0;
+  padding: 10px 18px 4px;
+  text-align: left;
   font-family: "Space Grotesk", sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
   color: color-mix(in srgb, var(--hc-deep) 38%, transparent);
-  line-height: 1.35;
+  line-height: 1.55;
 }
 
 .home-collage-xilu-side {
@@ -1046,12 +993,11 @@ html.home-paper {
   min-width: 118px;
   padding: 10px 18px;
   border-radius: 18px;
-  background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--hc-sky) 18%, #fff) 100%);
-  backdrop-filter: blur(14px);
-  border: 1.5px solid color-mix(in srgb, var(--hc-core) 28%, #fff);
-  box-shadow:
-    0 5px 0 color-mix(in srgb, var(--hc-deep) 22%, transparent),
-    0 12px 22px color-mix(in srgb, var(--hc-deep) 14%, transparent);
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.14);
   font-family: inherit;
   font-size: 15px;
   font-weight: 800;
@@ -1061,15 +1007,10 @@ html.home-paper {
 }
 
 .home-collage-tag img {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
-}
-
-.home-collage-tag.is-loud.tag-a {
-  background: linear-gradient(180deg, var(--hc-core), var(--hc-deep));
-  color: #fff;
-  border-color: color-mix(in srgb, var(--hc-sky) 50%, #fff);
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--hc-sky) 35%, transparent));
 }
 
 .home-collage-tag:active {
@@ -1217,7 +1158,6 @@ html.home-paper {
   .home-collage-calgrid span,
   .home-collage-ripple,
   .home-collage-spark,
-  .home-collage-meteor,
   .home-collage-mark {
     animation: none;
   }
