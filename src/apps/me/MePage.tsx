@@ -583,6 +583,15 @@ function oneLine(text: string, max = 72) {
   return line.length > max ? `${line.slice(0, max)}…` : line;
 }
 
+type SkinPane = "name" | "background" | "history" | "extra";
+
+const SKIN_PANES: { id: SkinPane; label: string }[] = [
+  { id: "name", label: "名字" },
+  { id: "background", label: "背景" },
+  { id: "history", label: "经历" },
+  { id: "extra", label: "补充" },
+];
+
 function SkinDialog({
   skin,
   onClose,
@@ -597,9 +606,24 @@ function SkinDialog({
   const [history, setHistory] = useState(skin ? skinHistory(skin) : "");
   const [extra, setExtra] = useState(skin ? skinExtra(skin) : "");
   const [avatar, setAvatar] = useState(skin?.avatar ?? "");
+  const [pane, setPane] = useState<SkinPane>("name");
   const [sheetBusy, setSheetBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const backgroundRef = useRef<HTMLTextAreaElement>(null);
+  const historyRef = useRef<HTMLTextAreaElement>(null);
+  const extraRef = useRef<HTMLTextAreaElement>(null);
+
+  function goPane(next: SkinPane) {
+    setPane(next);
+    requestAnimationFrame(() => {
+      if (next === "name") nameRef.current?.focus();
+      else if (next === "background") backgroundRef.current?.focus();
+      else if (next === "history") historyRef.current?.focus();
+      else extraRef.current?.focus();
+    });
+  }
 
   async function save() {
     const trimmed = name.trim();
@@ -668,90 +692,221 @@ function SkinDialog({
             </button>
           </div>
 
-          <button
-            type="button"
-            className="me-studio"
-            disabled={sheetBusy}
-            onClick={() => fileRef.current?.click()}
-          >
-            <span className="me-studio-stage">
-              {avatar ? (
-                <img src={avatar} alt="" />
-              ) : (
-                <span className="me-studio-prompt">
-                  <strong>点击上传立绘 / 形象</strong>
-                  <span>压缩后写入这张皮</span>
-                </span>
-              )}
-            </span>
-          </button>
+          <div className="me-studio-canvas">
+            <div className="me-studio-top">
+              <div className="me-swatch" aria-hidden>
+                <span className="me-swatch-cell is-solid is-on" />
+                <span className="me-swatch-cell is-grad" />
+                <span className="me-swatch-cell is-slash" />
+              </div>
+              <div className="me-marquee" aria-hidden />
+            </div>
 
-          <div className="me-studio-form">
-            <label className="me-studio-field">
-              名字
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={24}
-                placeholder={SKIN_PLACEHOLDERS.name}
-              />
-            </label>
-            <label className="me-studio-field">
-              背景
-              <textarea
-                value={background}
-                onChange={(e) => setBackground(e.target.value)}
-                rows={3}
-                placeholder={SKIN_PLACEHOLDERS.background}
-              />
-            </label>
-            <label className="me-studio-field">
-              经历
-              <textarea
-                value={history}
-                onChange={(e) => setHistory(e.target.value)}
-                rows={3}
-                placeholder={SKIN_PLACEHOLDERS.history}
-              />
-            </label>
-            <label className="me-studio-field">
-              补充
-              <textarea
-                value={extra}
-                onChange={(e) => setExtra(e.target.value)}
-                rows={3}
-                placeholder={SKIN_PLACEHOLDERS.extra}
-              />
-            </label>
-            {error ? <p className="dlg-error">{error}</p> : null}
-            <div className="me-studio-acts">
-              {avatar ? (
+            <div className="me-studio-stage">
+              <div className="me-tool-rail">
                 <button
                   type="button"
-                  className="me-sheet-ghost"
+                  className="me-tool-btn"
                   disabled={sheetBusy}
+                  title="上传立绘"
+                  aria-label="上传立绘"
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z" />
+                    <path d="M5 2l5 5" />
+                    <path d="M20 14s2 2.2 2 3.5a2 2 0 0 1-4 0c0-1.3 2-3.5 2-3.5z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={pane === "name" ? "me-tool-btn is-on" : "me-tool-btn"}
+                  disabled={sheetBusy}
+                  title="名字"
+                  aria-label="编辑名字"
+                  onClick={() => goPane("name")}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M2 22l1-1h3l9-9" />
+                    <path d="M3 21v-3l9-9" />
+                    <path d="M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3L15 6z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={pane === "background" ? "me-tool-btn is-on" : "me-tool-btn"}
+                  disabled={sheetBusy}
+                  title="背景"
+                  aria-label="编辑背景"
+                  onClick={() => goPane("background")}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="3" strokeDasharray="2 2" />
+                  </svg>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="me-transform"
+                disabled={sheetBusy}
+                onClick={() => fileRef.current?.click()}
+              >
+                <span className="me-pen" aria-hidden>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M12 19l7-7 3 3-7 7-3-3z" />
+                    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                    <circle cx="11" cy="11" r="2" />
+                  </svg>
+                </span>
+                <span className="me-handle h-tl" />
+                <span className="me-handle h-tc" />
+                <span className="me-handle h-tr" />
+                <span className="me-handle h-ml" />
+                <span className="me-handle h-mr" />
+                <span className="me-handle h-bl" />
+                <span className="me-handle h-bc" />
+                <span className="me-handle h-br" />
+                <span className="me-transform-inner">
+                  {avatar ? (
+                    <img src={avatar} alt="" />
+                  ) : (
+                    <span className="me-studio-prompt">
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="1.8">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                      <strong>点击上传立绘 / 形象</strong>
+                      <span>会压缩后保存</span>
+                    </span>
+                  )}
+                </span>
+              </button>
+
+              <div className="me-tool-rail">
+                <button
+                  type="button"
+                  className={pane === "history" ? "me-tool-btn is-on" : "me-tool-btn"}
+                  disabled={sheetBusy}
+                  title="经历"
+                  aria-label="编辑经历"
+                  onClick={() => goPane("history")}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <ellipse cx="12" cy="10" rx="8" ry="5" />
+                    <path d="M8 14c-2 2-2 5 0 7" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={pane === "extra" ? "me-tool-btn is-on" : "me-tool-btn"}
+                  disabled={sheetBusy}
+                  title="补充"
+                  aria-label="编辑补充"
+                  onClick={() => goPane("extra")}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M18 3a2.8 2.8 0 0 1 4 4L9 20l-5 1 1-5L18 3z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="me-tool-btn"
+                  disabled={sheetBusy || !avatar}
+                  title="去掉立绘"
+                  aria-label="去掉立绘"
                   onClick={() => setAvatar("")}
                 >
-                  去掉头像
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M5 20h14" />
+                    <path d="M10 14h4l1-5a3 3 0 1 0-6 0l1 5z" />
+                    <rect x="4" y="14" width="16" height="3" rx="1" />
+                  </svg>
                 </button>
-              ) : null}
-              <button
-                type="button"
-                className="me-sheet-ghost"
-                disabled={sheetBusy}
-                onClick={onClose}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="me-sheet-save"
-                disabled={sheetBusy}
-                onClick={() => void save()}
-              >
-                {sheetBusy ? "请稍等…" : "收下"}
-              </button>
+              </div>
             </div>
+
+            <div className="me-studio-meta">
+              <div className="me-studio-code">（ {name.trim() || "未"} ）</div>
+              <div className="me-ps-menu" role="tablist" aria-label="镜中我四栏">
+                {SKIN_PANES.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={pane === item.id}
+                    className={pane === item.id ? "me-ps-item is-on" : "me-ps-item"}
+                    disabled={sheetBusy}
+                    onClick={() => goPane(item.id)}
+                  >
+                    <span>{item.label}</span>
+                    <span aria-hidden>J</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="me-studio-form">
+            {pane === "name" ? (
+              <label className="me-studio-field">
+                名字
+                <input
+                  ref={nameRef}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={24}
+                  placeholder={SKIN_PLACEHOLDERS.name}
+                />
+              </label>
+            ) : null}
+            {pane === "background" ? (
+              <label className="me-studio-field">
+                背景
+                <textarea
+                  ref={backgroundRef}
+                  value={background}
+                  onChange={(e) => setBackground(e.target.value)}
+                  rows={4}
+                  placeholder={SKIN_PLACEHOLDERS.background}
+                />
+              </label>
+            ) : null}
+            {pane === "history" ? (
+              <label className="me-studio-field">
+                经历
+                <textarea
+                  ref={historyRef}
+                  value={history}
+                  onChange={(e) => setHistory(e.target.value)}
+                  rows={4}
+                  placeholder={SKIN_PLACEHOLDERS.history}
+                />
+              </label>
+            ) : null}
+            {pane === "extra" ? (
+              <label className="me-studio-field">
+                补充
+                <textarea
+                  ref={extraRef}
+                  value={extra}
+                  onChange={(e) => setExtra(e.target.value)}
+                  rows={4}
+                  placeholder={SKIN_PLACEHOLDERS.extra}
+                />
+              </label>
+            ) : null}
+            {error ? <p className="dlg-error">{error}</p> : null}
+            <button
+              type="button"
+              className="me-sheet-save"
+              disabled={sheetBusy}
+              onClick={() => void save()}
+            >
+              {sheetBusy ? "请稍等…" : "收下这张镜中我"}
+            </button>
           </div>
           <input
             ref={fileRef}

@@ -592,7 +592,7 @@ function SkinNotebook({
           <div className="yx-id-top">
             <span className="yx-id-status">
               <i aria-hidden="true" />
-              皮的设定
+              本场人设
             </span>
             <button type="button" className="yx-id-close" aria-label="收起" onClick={onClose}>
               ×
