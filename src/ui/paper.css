@@ -4377,16 +4377,19 @@ button.quiet-back {
   pointer-events: none;
   position: relative;
   z-index: 1;
-  margin: 2px 0 6px;
-  padding: 0 12px;
-  font-family: "Great Vibes", cursive;
-  font-size: 32px;
+  width: max-content;
+  max-width: 58%;
+  margin: 0 0 2px;
+  padding: 0 0 0 6px;
+  font-family: "Instrument Serif", ui-serif, Georgia, serif;
+  font-style: italic;
+  font-size: 22px;
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
-  color: rgba(47, 107, 255, 0.34);
-  text-align: center;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  color: rgba(186, 230, 253, 0.92);
+  text-align: left;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .me-hero,

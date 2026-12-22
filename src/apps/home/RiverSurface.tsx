@@ -6,7 +6,6 @@ import {
   FLAKE_APPS,
   type SubAppManifest,
 } from "@kernel/apps";
-import { PRODUCT_NAME_ZH } from "@kernel/brand";
 import { Glyph } from "./Glyph";
 
 const MAXR = 14;
@@ -278,9 +277,9 @@ export function RiverSurface() {
   return (
     <div className="river">
       <canvas ref={canvasRef} id="w" aria-hidden="true" />
-      <h1>{PRODUCT_NAME_ZH}</h1>
+      <h1>浮光</h1>
       {CHROME_APPS.map((app) => (
-        <Link key={app.id} className="river-chrome" to={app.path} aria-label={app.label}>
+        <Link key={app.id} className="river-chrome glass" to={app.path} aria-label={app.label}>
           {app.icon ? <img src={app.icon.src} alt="" /> : app.label}
         </Link>
       ))}
@@ -314,18 +313,15 @@ function LauncherDisc({ item, index }: { item: SubAppManifest; index: number }) 
 
 function Snowflake({ item, index }: { item: SubAppManifest; index: number }) {
   return (
-    <Link
-      className="flake flake-pill"
-      data-flake={item.id}
-      to={item.path}
-      aria-label={item.label}
-      style={{ ["--i" as string]: index }}
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2v20M4.9 6.5l14.2 11M4.9 17.5l14.2-11" />
-        <circle cx="12" cy="12" r="1.4" />
-      </svg>
-      <span className="flake-lab">{item.label}</span>
-    </Link>
+    <div className="it flake" data-flake={item.id} style={{ ["--i" as string]: index }}>
+      <span className="rg" />
+      <Link className="disc glass" to={item.path} aria-label={item.label}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2v20M4.9 6.5l14.2 11M4.9 17.5l14.2-11" />
+          <circle cx="12" cy="12" r="1.4" />
+        </svg>
+      </Link>
+      <span className="cap glass">{item.label}</span>
+    </div>
   );
 }
