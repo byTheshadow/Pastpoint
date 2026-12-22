@@ -78,7 +78,8 @@ export function HomeMeteors() {
       ctx!.fill();
     }
 
-    function launch(px = rnd(W * 0.04, W * 0.32), py = rnd(H * 0.04, H * 0.28), big = Math.random() < 0.3) {
+    function launch(px = rnd(W * 0.04, W * 0.32), py = rnd(H * 0.04, H * 0.28)) {
+      if (meteors.length > 0) return;
       const R = Math.max(W, H) * rnd(0.6, 0.95);
       const dir = 1;
       const mid = -Math.PI / 2 + rnd(-0.18, 0.28);
@@ -92,8 +93,8 @@ export function HomeMeteors() {
         span,
         tail: span * rnd(0.4, 0.55),
         t: 0,
-        dur: rnd(1.9, 2.8),
-        w: big ? rnd(6, 8.5) : rnd(2.8, 4.5),
+        dur: rnd(4.5, 6.5),
+        w: rnd(2.8, 4.5),
         ph: rnd(0, 6.3),
       });
     }
@@ -101,7 +102,7 @@ export function HomeMeteors() {
     function gather(m: Meteor, hx: number, hy: number, fade: number, dt: number) {
       const q = m.q || (m.q = []);
       if (m.t < 0.8) {
-        for (let n = dt * 110; n > Math.random(); n--) {
+        for (let n = dt * 22; n > Math.random(); n--) {
           const g = rnd(0, 6.29);
           const d = m.w * rnd(10, 34);
           const v = m.w * rnd(5, 22) * m.dir;
@@ -216,15 +217,15 @@ export function HomeMeteors() {
         ctx!.restore();
       }
       gather(m, hx, hy, fade, dt);
-      for (let n = dt * 220; n > Math.random(); n--) {
+      for (let n = dt * 28; n > Math.random(); n--) {
         const [sx, sy] = pt(head - m.dir * rnd(0, m.tail * 0.35));
         sparks.push({
-          x: sx + rnd(-m.w, m.w) * 2,
-          y: sy + rnd(-m.w, m.w) * 2,
-          vx: rnd(-40, 40),
-          vy: rnd(-25, 55),
-          life: rnd(0.7, 1.6),
-          r: rnd(0.6, 2.6),
+          x: sx + rnd(-m.w, m.w) * 1.2,
+          y: sy + rnd(-m.w, m.w) * 1.2,
+          vx: rnd(-12, 12),
+          vy: rnd(-8, 16),
+          life: rnd(0.5, 1.1),
+          r: rnd(0.4, 1.4),
           ph: rnd(0, 6.3),
         });
       }
@@ -237,15 +238,16 @@ export function HomeMeteors() {
       ctx!.clearRect(0, 0, W, H);
       ctx!.globalCompositeOperation = "lighter";
       next -= dt;
-      if (next <= 0) {
-        launch(undefined, undefined, Math.random() < 0.45);
-        next = rnd(0.4, 1.1);
-        if (Math.random() < 0.18) {
-          for (let i = 0; i < 4; i++) launch(undefined, undefined, false);
-        }
+      if (next <= 0 && meteors.length === 0) {
+        launch();
+        next = Number.POSITIVE_INFINITY;
       }
+      const flying = meteors.length;
       meteors.forEach((m) => drawMeteor(m, dt));
       meteors = meteors.filter((m) => m.t < 1);
+      if (flying > 0 && meteors.length === 0) {
+        next = rnd(3.5, 7);
+      }
       for (const p of sparks) {
         p.life -= dt * 0.9;
         p.x += p.vx * dt;

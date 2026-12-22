@@ -429,16 +429,16 @@ html.home-paper {
 .home-collage-mark.mark-folder {
   left: -10px;
   top: -2px;
-  width: 62px;
-  height: 62px;
+  width: 72px;
+  height: 72px;
   animation: home-collage-mark-bob 5.4s ease-in-out infinite alternate-reverse;
 }
 
 .home-collage-mark.mark-cal {
   right: -12px;
   top: -16px;
-  width: 58px;
-  height: 58px;
+  width: 68px;
+  height: 68px;
   animation: home-collage-mark-bob 4.2s ease-in-out infinite alternate;
 }
 
