@@ -26,7 +26,7 @@ export function composeMirror(skin: Skin) {
     skinBackground(skin),
     skinHistory(skin),
     skinExtra(skin),
-  ].filter(Boolean);
+  ].filter((part): part is string => Boolean(part));
   const unique: string[] = [];
   for (const part of parts) {
     if (!unique.includes(part)) unique.push(part);
