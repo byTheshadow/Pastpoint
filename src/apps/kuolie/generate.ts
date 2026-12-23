@@ -1,3 +1,6 @@
+import { consolidateTrial, changeTrialHistory } from "@kernel/memoryConsolidation";
+import { loadGuidance } from "@kernel/guidance";
+import { readWriterMemories } from "@kernel/memoryAccess";
 import { loadLlmConfig } from "@apps/settings/config";
 import { FACE_IDS } from "@apps/kuolie/faces";
 import { createId } from "@kernel/ids";
@@ -171,58 +174,42 @@ async function pruneOrphanWriters(posts: KuoliePost[]) {
   }
 }
 
-export async function replyToTrial(trial: KuolieTrial, writers: Writer[]) {
+async function generateTrialLine(trial: KuolieTrial, writers: Writer[]) {
   const otherId = trial.writerA === SEED_IDS.humanWriter ? trial.writerB : trial.writerA;
-  const me = writers.find((row) => row.id === SEED_IDS.humanWriter);
-  const other = writers.find((row) => row.id === otherId);
+  const me = writers.find(row => row.id === SEED_IDS.humanWriter);
+  const other = writers.find(row => row.id === otherId);
   if (!me || !other) throw new LlmError("试聊的写作者找不到了。", "empty");
   const world = await loadWorldbook();
-  const reply = await chatCompletions(
-    await loadLlmConfig(),
-    buildTrialTurns(me, other, world, trial.lines ?? []),
-  );
-  const next: KuolieTrial = {
-    ...trial,
-    lines: [
-      ...(trial.lines ?? []),
-      {
-        id: createId("tln"),
-        writerId: other.id,
-        body: reply,
-        createdAt: new Date().toISOString(),
-      },
-    ],
-  };
+  const notes = await readWriterMemories(other.id, (trial.lines ?? []).slice(-3).map(m => m.body).join(" "));
+  const reply = await chatCompletions(await loadLlmConfig(),
+    buildTrialTurns(me, other, world, (trial.lines ?? []).slice(-40), notes, await loadGuidance()));
+  return { other, line: { id: createId("tln"), writerId: other.id, body: reply, createdAt: new Date().toISOString() } };
+}
+
+export async function replyToTrial(trial: KuolieTrial, writers: Writer[]) {
+  const { other, line } = await generateTrialLine(trial, writers);
+  const next = { ...trial, lines: [...(trial.lines ?? []), line] };
   await kuolieData.putTrial(next);
+  void loadLlmConfig().then(cfg => consolidateTrial(next, other, cfg))
+    .catch(error => console.warn("[memory] 皮下整理失败", error));
   return next;
 }
 
 export async function rerollTrialReply(trial: KuolieTrial, writers: Writer[]) {
-  const lines = [...(trial.lines ?? [])];
-  const last = lines.at(-1);
-  if (!last || last.writerId === SEED_IDS.humanWriter) {
-    throw new Error("还没有可重来的回复。");
-  }
+  const last = trial.lines?.at(-1);
+  if (!last || last.writerId === SEED_IDS.humanWriter) throw new Error("还没有可重来的回复。");
   return rerollTrialLine(trial, writers, last.id);
 }
 
 export async function rerollTrialLine(trial: KuolieTrial, writers: Writer[], lineId: string) {
   const lines = [...(trial.lines ?? [])];
-  const idx = lines.findIndex((row) => row.id === lineId);
-  if (idx < 0) throw new Error("找不到这条回复。");
-  if (lines[idx].writerId === SEED_IDS.humanWriter) {
-    throw new Error("本人的句子不能重来。");
-  }
+  const idx = lines.findIndex(row => row.id === lineId);
+  if (idx < 0 || lines[idx].writerId === SEED_IDS.humanWriter) throw new Error("找不到可重来的回复。");
   const before = lines.slice(0, idx);
-  const after = lines.slice(idx + 1);
-  const regenerated = await replyToTrial({ ...trial, lines: before }, writers);
-  const added = (regenerated.lines ?? []).at(-1);
-  if (!added) return regenerated;
-  const merged: KuolieTrial = {
-    ...regenerated,
-    lines: [...before, added, ...after],
-  };
-  await kuolieData.putTrial(merged);
+  const { other, line } = await generateTrialLine({ ...trial, lines: before }, writers);
+  lines[idx] = { ...line, id: lines[idx].id, createdAt: lines[idx].createdAt };
+  const merged = { ...trial, lines };
+  await changeTrialHistory(trial.id, other.id, () => kuolieData.putTrial(merged));
   return merged;
 }
 
@@ -238,7 +225,7 @@ export async function ensureMirrorForFriend(writerId: string) {
     {
       role: "system",
       content:
-        feedSystem("kuolie-feed", world) +
+        feedSystem("kuolie-feed", world, writer.cn + " " + writer.bio + " " + writer.style) +
         "\n现在他们已成为好友。为这位写作者按需生成一份镜中我（皮上人设）。只输出 JSON：name, background, history, extra。四栏分别是名字、背景、经历、补充。文学一点，不要条目清单。",
     },
     {

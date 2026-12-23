@@ -36,7 +36,7 @@ export class StorageGuardError extends Error {
 
 function openRaw(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("pastpoint", 4);
+    const req = indexedDB.open("pastpoint", 5);
     req.onupgradeneeded = () => {
       const db = req.result;
       for (const name of ALL_STORES) {
@@ -44,6 +44,13 @@ function openRaw(): Promise<IDBDatabase> {
           db.createObjectStore(name, { keyPath: "id" });
         }
       }
+      const tx = req.transaction!;
+      const messages = tx.objectStore("xifang_messages");
+      if (!messages.indexNames.contains("room_time")) messages.createIndex("room_time", ["roomId", "createdAt", "id"]);
+      const notes = tx.objectStore("memory_notes");
+      if (!notes.indexNames.contains("skin_room")) notes.createIndex("skin_room", ["skinId", "roomId"]);
+      if (!notes.indexNames.contains("writer_scope")) notes.createIndex("writer_scope", ["ownerWriterId", "scope"]);
+      if (!notes.indexNames.contains("skin")) notes.createIndex("skin", "skinId");
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -102,6 +109,43 @@ export class SandboxDB {
     const tx = db.transaction(store, "readonly");
     const value = await reqToPromise(tx.objectStore(store).getAll());
     return value as T[];
+  }
+
+  async indexPage<T>(store: StoreName, index: string, range: IDBKeyRange, limit: number, direction: IDBCursorDirection = "prev"): Promise<T[]> {
+    const db = await this.open();
+    const tx = db.transaction(store, "readonly");
+    const request = tx.objectStore(store).index(index).openCursor(range, direction);
+    return new Promise((resolve, reject) => {
+      const rows: T[] = [];
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor || rows.length >= limit) { resolve(rows); return; }
+        rows.push(cursor.value as T);
+        if (rows.length >= limit) resolve(rows);
+        else cursor.continue();
+      };
+      tx.onabort = () => reject(tx.error ?? new Error("读取已中止"));
+    });
+  }
+  async indexReduce<T, A>(
+    store: StoreName, index: string, range: IDBKeyRange,
+    initial: A, reduce: (acc: A, value: T) => A,
+  ): Promise<A> {
+    const db = await this.open();
+    const tx = db.transaction(store, "readonly");
+    const request = tx.objectStore(store).index(index).openCursor(range);
+    return new Promise((resolve, reject) => {
+      let result = initial;
+      request.onerror = () => reject(request.error);
+      tx.onabort = () => reject(tx.error ?? new Error("读取已中止"));
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) { resolve(result); return; }
+        try { result = reduce(result, cursor.value as T); cursor.continue(); }
+        catch (error) { reject(error); }
+      };
+    });
   }
 
   async clearStore(app: AppId | "kernel", store: StoreName) {

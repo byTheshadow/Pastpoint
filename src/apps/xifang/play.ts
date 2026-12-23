@@ -1,21 +1,29 @@
+import { scopedNotes } from "@kernel/memoryAccess";
+import { recordPromptUsage } from "@kernel/promptUsage";
+import { loadMemorySettings } from "@kernel/memorySettings";
+import { flushRoomMemories, invalidateRoomMemories } from "@kernel/memoryConsolidation";
+import { db } from "@kernel/storage";
+import type { SaveId } from "@kernel/ids";
+import type { RoomSave } from "@kernel/models";
+import { loadGuidance } from "@kernel/guidance";
 import { loadLlmConfig } from "@apps/settings/config";
-import { memoryData } from "@apps/memory/data";
+import { readRoomMemories } from "@kernel/memoryAccess";
+import { kernel } from "@kernel/context";
 import { identity } from "@kernel/identity";
 import { createId } from "@kernel/ids";
 import type { MessageId, WriterId } from "@kernel/ids";
 import { chatCompletions } from "@kernel/llm";
 import type { PlayRoom, PlayScene, RoomMessage } from "@kernel/models";
-import { buildPlayTurns, loadWorldbook } from "@kernel/prompt";
+import { buildPlayTurns, loadWorldbook, selectWorldbook, fitWorldbook, keywordContext } from "@kernel/prompt";
 import { SEED_IDS } from "@kernel/seed";
-import { xifangData } from "./data";
+import { roomMessagePage, xifangData } from "./data";
+
+export function userSkinForRoom(room: PlayRoom) { return room.userSkinId ?? SEED_IDS.humanSkin; }
 
 export type PlayQuote = { body: string; writerId: WriterId; name?: string };
 
 export async function messagesForRoom(roomId: string) {
-  const all = await xifangData.listMessages();
-  return all
-    .filter((row) => row.roomId === roomId)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return (await roomMessagePage(roomId, 60)).reverse();
 }
 
 export async function sendOutOfCharacter(room: PlayRoom, body: string, quote?: PlayQuote) {
@@ -40,7 +48,7 @@ export async function persistUserLine(room: PlayRoom, body: string, quote?: Play
   const userMsg: RoomMessage = {
     id: createId<MessageId>("msg"),
     roomId: room.id,
-    skinId: SEED_IDS.humanSkin,
+    skinId: userSkinForRoom(room),
     writerId: SEED_IDS.humanWriter,
     layer: "in-character",
     body: text,
@@ -50,32 +58,48 @@ export async function persistUserLine(room: PlayRoom, body: string, quote?: Play
   await xifangData.putMessage(userMsg);
 }
 
-export async function requestReply(room: PlayRoom) {
-  const humanSkinId = SEED_IDS.humanSkin;
+export async function requestReply(room: PlayRoom, replaceId?: string) {
+  if (room.status === "archived") throw new Error("这一场已经结束。");
+  const humanSkinId = userSkinForRoom(room);
   const otherSkinId = room.leftSkinId === humanSkinId ? room.rightSkinId : room.leftSkinId;
-  const [other, human, world, notes] = await Promise.all([
+  const [other, human, world] = await Promise.all([
     identity.getSkin(otherSkinId),
     identity.getSkin(humanSkinId),
     loadWorldbook(),
-    memoryData.list(),
+
   ]);
   if (!other || !human) {
     throw new Error("这场的皮找不到了。");
   }
 
-  const history = await messagesForRoom(room.id);
-  const turns = buildPlayTurns(room, human, other, world, history, notes);
+  const page = await messagesForRoom(room.id);
+  const replaced = replaceId ? page.find(m => m.id === replaceId) : undefined;
+  if (replaceId && !replaced) throw new Error("找不到要重写的消息。");
+  const history = replaced ? page.slice(0, page.indexOf(replaced)) : page;
+  const notes = await readRoomMemories({ mode: "room", writerId: other.writerId, skinId: other.id, roomId: room.id }, history.slice(-3).map(m => m.body).join(" "));
+  const snapshotOther = room.skinSnapshots ? (room.skinSnapshots.left.id === other.id ? room.skinSnapshots.left : room.skinSnapshots.right) : other;
+  const snapshotHuman = room.skinSnapshots ? (room.skinSnapshots.left.id === human.id ? room.skinSnapshots.left : room.skinSnapshots.right) : human;
+  const turns = buildPlayTurns(room, snapshotHuman, snapshotOther, world, history, notes, await loadGuidance());
   const reply = await chatCompletions(await loadLlmConfig(), turns);
 
-  await xifangData.putMessage({
-    id: createId<MessageId>("msg"),
+  const replyId = replaced?.id ?? createId<MessageId>("msg");
+  const write = async () => {
+    await xifangData.putMessage({
+    id: replyId,
     roomId: room.id,
     skinId: other.id,
     writerId: other.writerId,
     layer: "in-character",
     body: reply,
-    createdAt: new Date().toISOString(),
+    quote: replaced?.quote,
+    createdAt: replaced?.createdAt ?? new Date().toISOString(),
   });
+  };
+  if (replaceId) await invalidateRoomMemories(room, other, write);
+  else await write();
+  const usedWorld = fitWorldbook(selectWorldbook(world, "play", keywordContext(history), { skinId: other.id, partnerSkinId: human.id, roomId: room.id }));
+  await recordPromptUsage(replyId, "play", usedWorld.map(w => w.id), notes.filter(n => n.pinned || Boolean(n.kind)).map(n => n.id));
+  kernel.bus.publish("xifang", { type: "xifang.reply.saved", source: "xifang", payload: { roomId: room.id, skinId: other.id } });
 }
 
 export async function sendInCharacter(room: PlayRoom, body: string, quote?: PlayQuote) {
@@ -95,15 +119,60 @@ export async function appendScene(room: PlayRoom, title: string, note: string): 
     scenes: [...(room.scenes ?? []), scene],
   };
   await xifangData.putRoom(next);
+  void (async () => {
+    const settings = await loadMemorySettings();
+    if (!settings.enabled || !settings.onSceneEnd) return;
+    const otherId = room.leftSkinId === userSkinForRoom(room) ? room.rightSkinId : room.leftSkinId;
+    const other = await identity.getSkin(otherId);
+    if (other) await flushRoomMemories(room, other, await loadLlmConfig());
+  })().catch(error => console.warn("[memory] 分幕整理失败", error));
   return next;
 }
 
 export async function rerollLastInCharacter(room: PlayRoom, messageId: string) {
   const history = await messagesForRoom(room.id);
-  const last = history.find((row) => row.id === messageId);
-  if (!last || last.layer !== "in-character" || last.skinId === SEED_IDS.humanSkin) {
+  const row = history.find(m => m.id === messageId);
+  if (!row || row.layer !== "in-character" || row.skinId === userSkinForRoom(room))
     throw new Error("还没有可重来的戏文。");
+  await requestReply(room, messageId);
+}
+
+export async function removeRoomMessage(room: PlayRoom, messageId: string) {
+  const otherId = room.leftSkinId === userSkinForRoom(room) ? room.rightSkinId : room.leftSkinId;
+  const other = await identity.getSkin(otherId);
+  if (!other) throw new Error("这场的皮找不到了。");
+  await invalidateRoomMemories(room, other, () => xifangData.deleteMessage(messageId));
+}
+
+/** Save the consolidated summary; repeated saves of the same final message reuse the record. */
+export async function saveRoom(room: PlayRoom, close = false): Promise<RoomSave | undefined> {
+  const otherId = room.leftSkinId === userSkinForRoom(room) ? room.rightSkinId : room.leftSkinId;
+  const other = await identity.getSkin(otherId);
+  if (!other) throw new Error("这场的皮找不到了。");
+  let pending = false;
+  try { pending = !(await flushRoomMemories(room, other, await loadLlmConfig())); }
+  catch { pending = true; }
+  const latest = (await roomMessagePage(room.id, 1))[0];
+  if (!latest) {
+    if (close) await xifangData.putRoom({ ...room, status: "archived" });
+    return;
   }
-  await xifangData.deleteMessage(last.id);
-  await requestReply(room);
+  const revision = await db.get<{ value: number }>("kernel_meta", "room_revision_" + room.id);
+  const id = ("save_" + room.id + "_" + latest.id + "_" + (revision?.value ?? 0)) as SaveId;
+  const existing = await db.get<RoomSave>("xifang_saves", id);
+  const notes = await scopedNotes({ mode: "room", writerId: other.writerId, skinId: other.id, roomId: room.id });
+  const events = notes.filter(n => n.kind === "event" && n.status !== "superseded")
+    .sort((a,b) => a.createdAt.localeCompare(b.createdAt)).slice(-20);
+  const writerNotes = await scopedNotes({ mode: "writer", writerId: other.writerId });
+  const save: RoomSave = {
+    id, roomId: room.id, pending, summary: events.map(n => n.content).join("\n").slice(0, 6000),
+    returned: writerNotes.some(n => n.source?.roomId === room.id && n.status !== "superseded"),
+    createdAt: existing?.createdAt ?? new Date().toISOString(),
+  };
+  await xifangData.putSave(save);
+  if (!existing) {
+    kernel.bus.publish("xifang", { type: "xifang.save.created", source: "xifang", payload: { saveId: save.id, roomId: room.id } });
+  }
+  if (close) await xifangData.putRoom({ ...room, status: "archived" });
+  return save;
 }

@@ -1,3 +1,5 @@
+import { MemoryDetails, WriterMemories } from "./MemoryDetails";
+import type { Writer } from "@kernel/models";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
@@ -13,7 +15,7 @@ import { Plus, Search, X } from "../../ui/icons";
 import { memoryData } from "./data";
 import "./memory.css";
 
-const TAGS: MemoryNoteTag[] = ["关键剧情", "性格偏好", "重要约定", "细节习惯"];
+const TAGS: MemoryNoteTag[] = ["关键剧情", "性格偏好", "重要约定", "细节习惯", "明确边界"];
 const ALL_ROOMS = "__all__";
 const CUSTOM_ROOM = "__custom__";
 
@@ -97,6 +99,8 @@ export function MemoryPage() {
   const skins = useStoreList<Skin>("kernel_skins");
   const rooms = useStoreList<PlayRoom>("xifang_rooms");
   const notes = useStoreList<MemoryNote>("memory_notes");
+  const writers = useStoreList<Writer>("kernel_writers");
+  const roomNotes = useMemo(() => notes.rows.filter(n => n.scope !== "writer"), [notes.rows]);
   const storeStatus = combineStoreStatus(skins.status, rooms.status, notes.status);
 
   const others = useMemo(
@@ -142,27 +146,27 @@ export function MemoryPage() {
   useEffect(() => {
     if (roomFilter === ALL_ROOMS) return;
     const existsRoom = skinRooms.some((r) => r.id === roomFilter);
-    const existsCustom = notes.rows.some(
+    const existsCustom = roomNotes.some(
       (n) => n.skinId === active?.id && !n.roomId && (n.windowLabel || "未标明这一场") === roomFilter,
     );
     if (!existsRoom && !existsCustom) setRoomFilter(ALL_ROOMS);
-  }, [skinRooms, notes.rows, roomFilter, active?.id]);
+  }, [skinRooms, roomNotes, roomFilter, active?.id]);
 
   const customPills = useMemo(() => {
     if (!active) return [] as { key: string; label: string; count: number }[];
     const map = new Map<string, number>();
-    for (const note of notes.rows) {
+    for (const note of roomNotes) {
       if (note.skinId !== active.id || note.roomId) continue;
       const label = note.windowLabel?.trim() || "未标明这一场";
       map.set(label, (map.get(label) ?? 0) + 1);
     }
     return [...map.entries()].map(([label, count]) => ({ key: label, label, count }));
-  }, [notes.rows, active]);
+  }, [roomNotes, active]);
 
   const filtered = useMemo(() => {
     if (!active) return [] as MemoryNote[];
     const q = query.trim().toLowerCase();
-    return notes.rows
+    return roomNotes
       .filter((note) => note.skinId === active.id)
       .filter((note) => {
         if (roomFilter === ALL_ROOMS) return true;
@@ -182,9 +186,9 @@ export function MemoryPage() {
         if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
         return b.createdAt.localeCompare(a.createdAt);
       });
-  }, [active, notes.rows, roomFilter, query, rooms.rows, skins.rows]);
+  }, [active, roomNotes, roomFilter, query, rooms.rows, skins.rows]);
 
-  const totalForSkin = active ? notes.rows.filter((n) => n.skinId === active.id).length : 0;
+  const totalForSkin = active ? roomNotes.filter((n) => n.skinId === active.id).length : 0;
 
   function selectSkin(id: string) {
     if (id === skinId) return;
@@ -238,8 +242,10 @@ export function MemoryPage() {
       const note: MemoryNote = {
         id: createId<MemoryNoteId>("mem"),
         skinId: active.id,
+        ownerWriterId: active.writerId, scope: "room",
         roomId,
         tag: sheetTag,
+        kind: sheetTag === "明确边界" ? "boundary" : sheetTag === "性格偏好" ? "preference" : "event",
         content,
         pinned: false,
         createdAt: new Date().toISOString(),
@@ -289,6 +295,7 @@ export function MemoryPage() {
         }}
       >
         <div className="mem-shell">
+          <WriterMemories writers={writers.rows.filter(w => w.kind === "simulated")} notes={notes.rows} onChange={notes.reload} />
           <header className="mem-header">
             <div className="mem-brand">
               <div className="mem-eyebrow">
@@ -350,7 +357,7 @@ export function MemoryPage() {
               <div className="mem-avatar-dock">
                 {others.map((skin) => {
                   const on = skin.id === active?.id;
-                  const count = notes.rows.filter((n) => n.skinId === skin.id).length;
+                  const count = roomNotes.filter((n) => n.skinId === skin.id).length;
                   return (
                     <button
                       key={skin.id}
@@ -448,7 +455,7 @@ export function MemoryPage() {
                   <span className="mem-win-n">{totalForSkin}</span>
                 </button>
                 {skinRooms.map((room) => {
-                  const count = notes.rows.filter((n) => n.skinId === active.id && n.roomId === room.id).length;
+                  const count = roomNotes.filter((n) => n.skinId === active.id && n.roomId === room.id).length;
                   return (
                     <button
                       key={room.id}
@@ -514,6 +521,7 @@ export function MemoryPage() {
                         </div>
                       </div>
                       <div className="mem-content">{note.content}</div>
+                      <MemoryDetails note={note} onChange={notes.reload} />
                       <div className="mem-footer">
                         <span>{note.pinned ? "已置顶" : "记忆片段"}</span>
                         <span>{formatWhen(note.createdAt)}</span>

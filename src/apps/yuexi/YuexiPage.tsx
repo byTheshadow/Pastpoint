@@ -774,8 +774,8 @@ function ReplyBriefing({
       };
       await yuexiData.putApplication(application);
       await yuexiData.putPost({ ...post, filled: true });
-      kernel.bus.publish({
-        type: "yuexi.application.accepted",
+      kernel.bus.publish("yuexi", {
+    type: "yuexi.application.accepted",
         source: "yuexi",
         payload: {
           applicationId: application.id,

@@ -1,3 +1,4 @@
+import { db } from "./storage";
 export type LlmEndpoint = {
   baseUrl: string;
   apiKey: string;
@@ -65,11 +66,12 @@ export async function listModels(config: Pick<LlmConfig, "baseUrl" | "apiKey">) 
 
 export type ChatTurn = { role: "system" | "user" | "assistant"; content: string };
 
-async function chatOnce(endpoint: LlmEndpoint, messages: ChatTurn[]) {
+async function chatOnce(endpoint: LlmEndpoint, messages: ChatTurn[], area: string) {
   const base = normalizeBaseUrl(endpoint.baseUrl);
   if (!base || !endpoint.apiKey || !endpoint.model) {
     throw new LlmError("先在设置里选好地址、密钥和模型。", "config");
   }
+  const started = Date.now();
   let res: Response;
   try {
     res = await fetch(`${base}/chat/completions`, {
@@ -82,17 +84,21 @@ async function chatOnce(endpoint: LlmEndpoint, messages: ChatTurn[]) {
       }),
     });
   } catch {
+    await logCall(area, endpoint.model, started, "network");
     throw new LlmError(
       "生成请求被浏览器拦住了（多半是跨域）。换允许 CORS 的兼容接口。",
       "cors",
     );
   }
   if (!res.ok) {
+    await logCall(area, endpoint.model, started, "http_" + res.status);
     throw new LlmError(`生成失败：${res.status} ${await readHttpError(res)}`, "http");
   }
   const json = (await res.json()) as {
     choices?: { message?: { content?: string | null } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
+  await logCall(area, endpoint.model, started, "ok", json.usage);
   const text = json.choices?.[0]?.message?.content?.trim();
   if (!text) {
     throw new LlmError("模型没有返回正文。", "empty");
@@ -105,11 +111,22 @@ function fallbackReady(config: LlmConfig) {
   return Boolean(fb && normalizeBaseUrl(fb.baseUrl) && fb.apiKey && fb.model);
 }
 
-export async function chatCompletions(config: LlmConfig, messages: ChatTurn[]) {
+export async function chatCompletions(config: LlmConfig, messages: ChatTurn[], area = "generation") {
   try {
-    return await chatOnce(config, messages);
+    return await chatOnce(config, messages, area);
   } catch (error) {
     if (!fallbackReady(config) || !config.fallback) throw error;
-    return await chatOnce(config.fallback, messages);
+    return await chatOnce(config.fallback, messages, area);
   }
+}
+
+async function logCall(area: string, model: string, started: number, status: string,
+  usage?: { prompt_tokens?: number; completion_tokens?: number }) {
+  try {
+    await db.put("kernel", "kernel_meta", {
+      id: "llm_call_" + crypto.randomUUID(), area, model: model.slice(0, 120),
+      at: new Date(started).toISOString(), durationMs: Date.now() - started, status,
+      inputTokens: usage?.prompt_tokens, outputTokens: usage?.completion_tokens,
+    });
+  } catch { /* Logging must not prevent a reply. */ }
 }

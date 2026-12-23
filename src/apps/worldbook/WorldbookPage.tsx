@@ -1,3 +1,5 @@
+import type { Skin, PlayRoom } from "@kernel/models";
+import type { SkinId, RoomId } from "@kernel/ids";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Link } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
@@ -402,6 +404,10 @@ function BookEditor({
   onSaved: (book: WorldbookBook | null) => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
+  const skins = useStoreList<Skin>("kernel_skins");
+  const rooms = useStoreList<PlayRoom>("xifang_rooms");
+  const [skinId, setSkinId] = useState<string>(initial?.target?.skinId ?? "");
+  const [roomId, setRoomId] = useState<string>(initial?.target?.roomId ?? "");
   const [scope, setScope] = useState<WorldbookBookScope>(initial?.scope ?? "global");
   const [color, setColor] = useState(initial?.color ?? BOOK_COLORS[0]);
   const [enabled, setEnabled] = useState(initial?.enabled ?? true);
@@ -415,6 +421,7 @@ function BookEditor({
       title: title.trim(),
       enabled,
       scope,
+      target: skinId || roomId ? { skinId: skinId as SkinId || undefined, roomId: roomId as RoomId || undefined } : undefined,
       color,
       createdAt: initial?.createdAt ?? new Date().toISOString(),
     };
@@ -461,6 +468,19 @@ function BookEditor({
                 </button>
               ))}
             </div>
+            <label className="wb-field">绑定皮设
+              <select value={skinId} onChange={e => { setSkinId(e.target.value); setRoomId(""); }}>
+                <option value="">不限</option>
+                {skins.rows.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </label>
+            <label className="wb-field">绑定窗口
+              <select value={roomId} onChange={e => setRoomId(e.target.value)}>
+                <option value="">不限</option>
+                {rooms.rows.filter(r => !skinId || r.leftSkinId === skinId || r.rightSkinId === skinId)
+                  .map(r => <option key={r.id} value={r.id}>{r.relation || r.id}</option>)}
+              </select>
+            </label>
             <p className="wb-label">封面色</p>
             <div className="wb-picks">
               {BOOK_COLORS.map((swatch) => (
@@ -529,7 +549,7 @@ function EntryEditor({
   async function save() {
     if (!title.trim() || !content.trim() || pipes.length === 0) return;
     setBusy(true);
-    const scope: WorldbookScope = { kind: bookScope };
+    const scope: WorldbookScope = initial?.scope ?? { kind: bookScope };
     const entry: WorldbookEntry = {
       id: initial?.id ?? createId<WorldbookEntryId>("wbe"),
       bookId,
@@ -591,7 +611,8 @@ function EntryEditor({
             </div>
             {trigger === "keyword" ? (
               <label className="wb-field">
-                关键词
+                关键词（任一命中）
+                <small>匹配最近六条对应对话；对戏仅匹配皮上消息。</small>
                 <input value={keywords} placeholder="雾、灯、船" onChange={(event) => setKeywords(event.target.value)} />
               </label>
             ) : null}

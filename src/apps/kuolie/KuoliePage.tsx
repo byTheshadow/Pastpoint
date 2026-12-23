@@ -1,3 +1,4 @@
+import { changeTrialHistory } from "@kernel/memoryConsolidation";
 import {
   useEffect,
   useState,
@@ -417,7 +418,9 @@ export function KuoliePage() {
       ...openTrial,
       lines: (openTrial.lines ?? []).filter((row) => row.id !== lineId),
     };
-    await kuolieData.putTrial(next);
+    const otherId = openTrial.writerA === SEED_IDS.humanWriter ? openTrial.writerB : openTrial.writerA;
+    try { await changeTrialHistory(openTrial.id, otherId, () => kuolieData.putTrial(next)); }
+    catch (error) { setTrialErr(error instanceof Error ? error.message : "删除失败"); return; }
     trials.reload();
   }
 

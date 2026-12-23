@@ -80,7 +80,10 @@ export type WorldbookTrigger = "always" | "keyword";
 /** 这条说明会进哪些生成。 */
 export type WorldbookPipe = "play" | "trial" | "kuolie-feed" | "yuexi-feed";
 
+export type WorldbookTarget = { skinId?: SkinId; roomId?: RoomId };
+
 export type WorldbookBook = {
+  target?: WorldbookTarget;
   id: WorldbookBookId;
   title: string;
   enabled: boolean;
@@ -91,6 +94,9 @@ export type WorldbookBook = {
 };
 
 export type WorldbookEntry = {
+  /** Resolved from the parent book when loading prompts. */
+  bookTarget?: WorldbookTarget;
+  bookScope?: WorldbookBookScope;
   id: WorldbookEntryId;
   bookId: WorldbookBookId;
   title: string;
@@ -206,12 +212,15 @@ export type PlayRoom = {
   stage: "try" | "formal";
   leftSkinId: SkinId;
   rightSkinId: SkinId;
+  userSkinId?: SkinId;
   relation: string;
   status: "open" | "archived";
   fromPostId: PostId | null;
   createdAt: string;
   /** 这一场里的幕。不升 IDB 版本，挂在房间上。 */
   scenes?: PlayScene[];
+  /** Opening-time skin definitions, preserved independently of later edits. */
+  skinSnapshots?: { left: Skin; right: Skin };
 };
 
 export type RoomMessageLayer = "in-character" | "out-of-character";
@@ -228,6 +237,7 @@ export type RoomMessage = {
 };
 
 export type RoomSave = {
+  pending?: boolean;
   id: SaveId;
   roomId: RoomId;
   summary: string;
@@ -269,7 +279,7 @@ export type KvPair = {
   value: string;
 };
 
-export type MemoryNoteTag = "关键剧情" | "性格偏好" | "重要约定" | "细节习惯";
+export type MemoryNoteTag = "关键剧情" | "性格偏好" | "重要约定" | "细节习惯" | "明确边界";
 
 export type MemoryNote = {
   id: MemoryNoteId;
@@ -279,6 +289,25 @@ export type MemoryNote = {
   content: string;
   pinned: boolean;
   createdAt: string;
+  /** Ownership and provenance for automatically consolidated memories. */
+  ownerWriterId?: WriterId;
+  scope?: "writer" | "room";
+  kind?: "event" | "emotion" | "preference" | "boundary" | "reflection" | "relationship";
+  relationship?: { familiarity: number; trust: number; willingness: number; affinity: number; description: string };
+  source?: {
+    roomId?: RoomId;
+    trialId?: TrialId;
+    lineIds?: string[];
+    skinId?: SkinId;
+    partnerSkinId?: SkinId;
+    messageIds?: MessageId[];
+    memoryIds?: MemoryNoteId[];
+    from?: string;
+    to?: string;
+  };
+  importance?: number;
+  confidence?: number;
+  status?: "active" | "superseded";
   /** 未绑这一场时，用户自写的窗口名。 */
   windowLabel?: string;
 };

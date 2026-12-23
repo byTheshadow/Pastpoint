@@ -4,7 +4,7 @@ import { yuexiData } from "./data";
 export function registerYuexiListeners(bus: EventBus) {
   bus.subscribe("xifang.room.promoted", (event) => {
     if (event.type !== "xifang.room.promoted") return;
-    void markFormal(event.payload.fromPostId);
+    return markFormal(event.payload.fromPostId);
   });
 }
 

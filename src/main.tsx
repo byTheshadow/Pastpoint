@@ -1,3 +1,4 @@
+import { registerMemoryListeners } from "@apps/memory/register";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
@@ -17,6 +18,7 @@ startInstallCapture();
 startKeepAliveWatcher();
 registerXifangListeners(kernel.bus);
 registerYuexiListeners(kernel.bus);
+registerMemoryListeners(kernel.bus);
 
 async function boot() {
   await seedIfNeeded();

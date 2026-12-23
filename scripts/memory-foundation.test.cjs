@@ -1,0 +1,104 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const ts = require("typescript");
+globalThis.crypto ??= require("node:crypto").webcrypto;
+
+// Execute TypeScript in memory without producing build artifacts.
+function loadModule(relative) {
+  const source = fs.readFileSync(path.join(__dirname, "..", relative), "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const mod = { exports: {} };
+  const localRequire = name => {
+    if (name === "./storage") return { db: {} };
+    if (name === "./memoryAccess") return loadModule("src/kernel/memoryAccess.ts");
+    if (name === "./guidance") return loadModule("src/kernel/guidance.ts");
+    if (name === "./skin") return {};
+    throw new Error("Unexpected dependency: " + name);
+  };
+  new Function("require", "module", "exports", compiled)(localRequire, mod, mod.exports);
+  return mod.exports;
+}
+const { mayReadMemory, rankMemories, currentRelationship } = loadModule("src/kernel/memoryAccess.ts");
+const { EventBus } = loadModule("src/kernel/events.ts");
+const base = { id: "n", skinId: "skin-a", roomId: "room-a", ownerWriterId: "writer-a",
+  scope: "room", content: "记录", tag: "关键剧情", createdAt: "2026-01-01T00:00:00Z", pinned: false };
+const room = { mode: "room", writerId: "writer-a", skinId: "skin-a", roomId: "room-a" };
+
+test("room and writer memories are isolated", () => {
+  assert.equal(mayReadMemory(base, room), true);
+  assert.equal(mayReadMemory({ ...base, roomId: "room-b" }, room), false);
+  assert.equal(mayReadMemory({ ...base, skinId: "skin-b" }, room), false);
+  assert.equal(mayReadMemory({ ...base, scope: "writer", roomId: null }, room), false);
+  assert.equal(mayReadMemory(base, { mode: "writer", writerId: "writer-a" }), false);
+  assert.equal(mayReadMemory({ ...base, scope: "writer", roomId: null },
+    { mode: "writer", writerId: "writer-a" }), true);
+  assert.equal(mayReadMemory({ ...base, status: "superseded" }, room), false);
+});
+test("ranking caps at 20 and prioritizes explicit boundaries", () => {
+  const notes = Array.from({ length: 30 }, (_, i) => ({ ...base, id: String(i) }));
+  notes.push({ ...base, id: "boundary", kind: "boundary" });
+  const ranked = rankMemories(notes, room, "");
+  assert.equal(ranked.length, 20);
+  assert.equal(ranked[0].id, "boundary");
+});
+test("affinity decays while familiarity and trust remain", () => {
+  const note = { ...base, relationship: { familiarity: 80, trust: 70, willingness: 60, affinity: 90, description: "熟悉" } };
+  const current = currentRelationship(note, Date.parse(base.createdAt) + 90 * 86400000);
+  assert.equal(current.familiarity, 80);
+  assert.equal(current.trust, 70);
+  assert.ok(current.affinity < 90 && current.affinity > 0);
+});
+test("event publisher must match source", () => {
+  const bus = new EventBus();
+  assert.throws(() => bus.publish("kuolie", { type: "xifang.reply.saved", source: "xifang",
+    payload: { roomId: "r", skinId: "s" } }));
+  const event = bus.publish("xifang", { type: "xifang.reply.saved", source: "xifang",
+    payload: { roomId: "r", skinId: "s" } });
+  assert.equal(bus.drainDeadLetter()[0].id, event.id);
+});
+const { selectWorldbook, fitWorldbook } = loadModule("src/kernel/prompt.ts");
+test("worldbook respects book targets, scope and keywords", () => {
+  const entry = { id: "w", enabled: true, title: "规则", content: "内容",
+    scope: { kind: "global" }, trigger: "keyword", keywords: ["雨"],
+    bookTarget: { skinId: "a", roomId: "r" }, bookScope: "yuexi" };
+  assert.equal(selectWorldbook([entry], "play", "下雨", { skinId: "a", roomId: "r" }).length, 1);
+  assert.equal(selectWorldbook([entry], "play", "下雨", { skinId: "a", roomId: "other" }).length, 0);
+  assert.equal(selectWorldbook([entry], "trial", "下雨", { skinId: "a", roomId: "r" }).length, 0);
+  assert.equal(selectWorldbook([entry], "play", "晴天", { skinId: "a", roomId: "r" }).length, 0);
+  assert.equal(selectWorldbook([entry], "play", "下雨", { skinId: "b", partnerSkinId: "a", roomId: "r" }).length, 1);
+});
+test("worldbook budget excludes oversized entries", () => {
+  const small = { id: "s", title: "短", content: "规则" };
+  assert.deepEqual(fitWorldbook([{ id: "l", title: "长", content: "x".repeat(13000) }, small]), [small]);
+});
+test("keywords ignore blank values and use recent in-character dialogue", () => {
+  const { keywordContext, keywordMatches } = loadModule("src/kernel/prompt.ts");
+  const context = keywordContext([{ body: "旧词", layer: "in-character" },
+    ...Array.from({ length: 6 }, () => ({ body: "晴天", layer: "in-character" })),
+    { body: "秘密", layer: "out-of-character" }]);
+  assert.equal(keywordMatches("旧词", context), false);
+  assert.equal(keywordMatches("秘密", context), false);
+  assert.equal(keywordMatches("   ", context), false);
+  assert.equal(keywordMatches(" Rain ", "heavy RAIN"), true);
+  assert.equal(keywordMatches("art", "start"), false);
+});
+test("event handlers are not automatically retried without opt-in", async () => {
+  const bus = new EventBus();
+  let calls = 0;
+  bus.subscribe("xifang.reply.saved", async () => { calls++; throw new Error("failed"); });
+  bus.publish("xifang", { type: "xifang.reply.saved", source: "xifang",
+    payload: { roomId: "r", skinId: "s" } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 1);
+  assert.equal(bus.drainDeadLetter().length, 1);
+});
+test("always entries precede keyword entries when budget is tight", () => {
+  const { fitWorldbook } = loadModule("src/kernel/prompt.ts");
+  const always = { id: "z", title: "规则", content: "x".repeat(10000), trigger: "always" };
+  const keyword = { id: "a", title: "词", content: "x".repeat(4000), trigger: "keyword" };
+  assert.deepEqual(fitWorldbook([keyword, always]), [always]);
+});

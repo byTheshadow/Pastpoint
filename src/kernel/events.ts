@@ -51,6 +51,16 @@ export type DomainEvent =
       payload: { roomId: RoomId; fromPostId: PostId | null };
     }
   | {
+      type: "xifang.room.viewed";
+      source: "xifang";
+      payload: { roomId: RoomId; skinId: SkinId };
+    }
+  | {
+      type: "xifang.reply.saved";
+      source: "xifang";
+      payload: { roomId: RoomId; skinId: SkinId };
+    }
+  | {
       type: "xifang.save.created";
       source: "xifang";
       payload: { saveId: SaveId; roomId: RoomId };
@@ -71,43 +81,48 @@ export type BusEvent = DomainEvent & {
   at: string;
 };
 
-type Handler = (event: BusEvent) => void;
+type Handler = (event: BusEvent) => void | Promise<void>;
 
 export class EventBus {
   private handlers = new Map<string, Set<Handler>>();
   private dead: BusEvent[] = [];
+  private retrySafe = new WeakSet<Handler>();
 
-  publish(event: DomainEvent) {
-    const wrapped: BusEvent = {
-      ...event,
-      id: crypto.randomUUID(),
-      at: new Date().toISOString(),
-    };
+  private rememberDead(event: BusEvent) {
+    if (!this.dead.some(row => row.id === event.id)) this.dead.push(event);
+    if (this.dead.length > 100) this.dead.shift();
+  }
+
+  private async deliver(handler: Handler, event: BusEvent) {
+    try {
+      await handler(event);
+    } catch {
+      if (!this.retrySafe.has(handler)) { this.rememberDead(event); return; }
+      // Retry only subscribers explicitly marked idempotent.
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      try { await handler(event); }
+      catch { this.rememberDead(event); }
+    }
+  }
+
+  publish(source: AppId, event: DomainEvent) {
+    assertAppMayPublish(source, event);
+    const wrapped: BusEvent = { ...event, id: crypto.randomUUID(), at: new Date().toISOString() };
     const set = this.handlers.get(event.type);
-    if (!set || set.size === 0) {
-      this.dead.push(wrapped);
+    if (!set?.size) {
+      this.rememberDead(wrapped);
       return wrapped;
     }
-    for (const handler of set) {
-      try {
-        handler(wrapped);
-      } catch (error) {
-        console.error(`[bus] handler failed for ${event.type}`, error);
-      }
-    }
+    for (const handler of set) void this.deliver(handler, wrapped);
     return wrapped;
   }
 
-  subscribe(type: DomainEvent["type"], handler: Handler) {
+  subscribe(type: DomainEvent["type"], handler: Handler, options?: { retrySafe?: boolean }) {
+    if (options?.retrySafe) this.retrySafe.add(handler);
     let set = this.handlers.get(type);
-    if (!set) {
-      set = new Set();
-      this.handlers.set(type, set);
-    }
+    if (!set) { set = new Set(); this.handlers.set(type, set); }
     set.add(handler);
-    return () => {
-      set.delete(handler);
-    };
+    return () => { set.delete(handler); };
   }
 
   drainDeadLetter() {
@@ -116,6 +131,7 @@ export class EventBus {
     return copy;
   }
 }
+
 
 export function assertAppMayPublish(source: AppId, event: DomainEvent) {
   if (event.source !== source) {

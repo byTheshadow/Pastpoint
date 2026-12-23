@@ -1,3 +1,7 @@
+import { NewRoom } from "./NewRoom";
+
+
+import { roomMessagePage } from "./data";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
 import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useStore";
@@ -8,6 +12,9 @@ import { kernel } from "@kernel/context";
 import { xifangData } from "./data";
 import {
   appendScene,
+  userSkinForRoom,
+  saveRoom,
+  removeRoomMessage,
   messagesForRoom,
   persistUserLine,
   requestReply,
@@ -28,7 +35,15 @@ export function XifangPage() {
 
 function RoomList() {
   const rooms = useStoreList<PlayRoom>("xifang_rooms");
-  const messages = useStoreList<RoomMessage>("xifang_messages");
+  const [previews, setPreviews] = useState<RoomMessage[]>([]);
+  const roomKey = rooms.rows.map(r => r.id).join(",");
+  useEffect(() => {
+    let alive = true;
+    void Promise.all(rooms.rows.map(r => roomMessagePage(r.id, 1))).then(pages => {
+      if (alive) setPreviews(pages.flat());
+    }).catch(() => { if (alive) setPreviews([]); });
+    return () => { alive = false; };
+  }, [roomKey]);
   const skins = useStoreList<Skin>("kernel_skins");
   const profiles = useStoreList<MeProfile>("me_profile");
   const nameOf = (id: string) => skins.rows.find((skin) => skin.id === id)?.name ?? "皮";
@@ -44,12 +59,13 @@ function RoomList() {
       <header className="xf-list-head">
         <h1>对戏</h1>
         <p>只放正在进行的这一场。点进去，才是正文。</p>
+        <NewRoom skins={skins.rows} />
       </header>
       <StoreGate
-        status={combineStoreStatus(rooms.status, messages.status, skins.status, profiles.status)}
+        status={combineStoreStatus(rooms.status, skins.status, profiles.status)}
         onRetry={() => {
           rooms.reload();
-          messages.reload();
+
           skins.reload();
           profiles.reload();
         }}
@@ -62,16 +78,12 @@ function RoomList() {
         ) : (
           <div className="xf-list">
             {ordered.map((room) => {
-              const thread = messages.rows
+              const thread = previews
                 .filter((row) => row.roomId === room.id)
                 .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
               const last = thread.at(-1);
-              const otherId =
-                room.leftSkinId === SEED_IDS.humanSkin ? room.rightSkinId : room.leftSkinId;
-              const mineId =
-                room.leftSkinId === SEED_IDS.humanSkin || room.rightSkinId === SEED_IDS.humanSkin
-                  ? SEED_IDS.humanSkin
-                  : room.rightSkinId;
+              const mineId = userSkinForRoom(room);
+              const otherId = room.leftSkinId === mineId ? room.rightSkinId : room.leftSkinId;
               const otherSkin = skins.rows.find((skin) => skin.id === otherId);
               const mineSkin = skins.rows.find((skin) => skin.id === mineId);
               return (
@@ -111,9 +123,15 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const profiles = useStoreList<MeProfile>("me_profile");
   const [room, setRoom] = useState<PlayRoom | null>(null);
   const [messages, setMessages] = useState<RoomMessage[]>([]);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [olderBusy, setOlderBusy] = useState(false);
+  const olderLock = useRef(false);
+  const skipScroll = useRef(false);
   const [draft, setDraft] = useState("");
   const [ooc, setOoc] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [saveStatus, setSaveStatus] = useState("");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
@@ -131,7 +149,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const plazaNick = profiles.rows[0]?.nick;
 
   async function reloadMessages() {
-    setMessages(await messagesForRoom(roomId));
+    const page = await messagesForRoom(roomId);
+    setMessages(page);
+    setHasOlder(page.length === 60);
   }
 
   useEffect(() => {
@@ -156,6 +176,14 @@ function RoomScreen({ roomId }: { roomId: string }) {
   }, [roomId, rooms.rows]);
 
   useEffect(() => {
+    if (!room || room.status !== "open") return;
+    const mine = userSkinForRoom(room);
+    const other = room.leftSkinId === mine ? room.rightSkinId : room.leftSkinId;
+    kernel.bus.publish("xifang", { type: "xifang.room.viewed", source: "xifang", payload: { roomId: room.id, skinId: other } });
+  }, [room?.id]);
+
+  useEffect(() => {
+    if (skipScroll.current) { skipScroll.current = false; return; }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     endRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [messages, generating, room?.scenes]);
@@ -191,7 +219,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   }
 
   async function onPersist() {
-    if (!room || busy) return;
+    if (!room || busy || saveBusy || room.status !== "open") return;
     const text = draft.trim();
     if (!text) return;
     setBusy(true);
@@ -211,7 +239,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   }
 
   async function onSpark() {
-    if (!room || generating) return;
+    if (!room || generating || saveBusy || room.status !== "open") return;
     setGenerating(true);
     setError(null);
     try {
@@ -225,12 +253,24 @@ function RoomScreen({ roomId }: { roomId: string }) {
     }
   }
 
+  async function onSaveRoom(close: boolean) {
+    if (!room || saveBusy || busy || generating) return;
+    if (close && !window.confirm("结束这一场并整理剩余记忆？结束后可继续查看。")) return;
+    setSaveBusy(true); setSaveStatus("");
+    try {
+      const save = await saveRoom(room, close);
+      if (close) { setRoom({ ...room, status: "archived" }); rooms.reload(); }
+      setSaveStatus(save?.pending ? "已保存，剩余记忆待整理，可再次存档重试" : close ? "这一场已结束" : save ? "已存档" : "暂无内容可存档");
+    } catch (err) { fail(err); }
+    finally { setSaveBusy(false); }
+  }
+
   async function promote() {
     if (!room || room.stage !== "try") return;
     const next = { ...room, stage: "formal" as const };
     await xifangData.putRoom(next);
-    kernel.bus.publish({
-      type: "xifang.room.promoted",
+    kernel.bus.publish("xifang", {
+    type: "xifang.room.promoted",
       source: "xifang",
       payload: { roomId: room.id, fromPostId: room.fromPostId },
     });
@@ -297,10 +337,11 @@ function RoomScreen({ roomId }: { roomId: string }) {
     );
   }
 
-  const otherId = room.leftSkinId === SEED_IDS.humanSkin ? room.rightSkinId : room.leftSkinId;
-  const mineSkin = skins.rows.find((skin) => skin.id === SEED_IDS.humanSkin);
+  const mineId = userSkinForRoom(room);
+  const otherId = room.leftSkinId === mineId ? room.rightSkinId : room.leftSkinId;
+  const mineSkin = skins.rows.find((skin) => skin.id === mineId);
   const otherSkin = skins.rows.find((skin) => skin.id === otherId);
-  const mineName = names.get(SEED_IDS.humanSkin) ?? "末班乘客";
+  const mineName = names.get(mineId) ?? "末班乘客";
   const otherName = names.get(otherId) ?? "皮";
   const scenes = room.scenes ?? [];
   const stream = mergeStream(scenes, messages);
@@ -328,7 +369,12 @@ function RoomScreen({ roomId }: { roomId: string }) {
                 <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={80} />
               </span>
             </div>
-            {room.stage === "try" ? (
+            {room.status === "archived" ? <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => void onSaveRoom(false)}>整理存档</button> : null}
+            {room.status === "open" ? <>
+              <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => void onSaveRoom(false)}>存档</button>
+              <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => void onSaveRoom(true)}>结戏</button>
+            </> : null}
+            {room.status === "open" && room.stage === "try" ? (
               <button type="button" className="xf-formal" onClick={() => void promote()}>
                 开正式场
               </button>
@@ -338,6 +384,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
               className="xf-icon-btn"
               aria-label="开启新的一幕"
               title="开启新的一幕"
+              disabled={room.status !== "open" || saveBusy}
               onClick={() => setSceneOpen(true)}
             >
               <Plus size={17} strokeWidth={2} />
@@ -345,6 +392,18 @@ function RoomScreen({ roomId }: { roomId: string }) {
           </div>
         </header>
         <div className="xf-story" aria-live="polite">
+          {hasOlder && messages[0] ? <button type="button" disabled={olderBusy} onClick={() => {
+            if (olderLock.current) return;
+            olderLock.current = true; setOlderBusy(true);
+            void roomMessagePage(roomId, 40, messages[0]).then(page => {
+              skipScroll.current = true;
+              setMessages(old => {
+                const ids = new Set(old.map(m => m.id));
+                return [...page.reverse().filter(m => !ids.has(m.id)), ...old];
+              });
+              setHasOlder(page.length === 40);
+            }).catch(fail).finally(() => { olderLock.current = false; setOlderBusy(false); });
+          }}>加载更早的戏文</button> : null}
           {stream.map((item) => {
             if (item.kind === "scene") {
               const open = expandedScene === item.scene.id;
@@ -386,7 +445,8 @@ function RoomScreen({ roomId }: { roomId: string }) {
                           <button
                             type="button"
                             className="xf-next"
-                            onClick={() => setSceneOpen(true)}
+                            disabled={room.status !== "open" || saveBusy}
+              onClick={() => setSceneOpen(true)}
                           >
                             开启下一幕
                           </button>
@@ -402,7 +462,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
             const mine =
               msg.layer === "out-of-character"
                 ? msg.writerId === SEED_IDS.humanWriter
-                : msg.skinId === SEED_IDS.humanSkin;
+                : msg.skinId === mineId;
             const otherPlay = msg.layer === "in-character" && !mine;
             const oocLine = msg.layer === "out-of-character";
             const speakerSkin = mine ? mineSkin : otherSkin;
@@ -443,7 +503,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
                       </div>
                     </>
                   )}
-                  <div className="trial-msg-acts">
+                  {room.status === "open" ? <div className="trial-msg-acts">
                     <button
                       type="button"
                       className="trial-ico"
@@ -486,12 +546,12 @@ function RoomScreen({ roomId }: { roomId: string }) {
                       aria-label="删除"
                       disabled={busy || generating}
                       onClick={() => {
-                        void xifangData.deleteMessage(msg.id).then(() => reloadMessages());
+                        void removeRoomMessage(room, msg.id).then(() => reloadMessages()).catch(fail);
                       }}
                     >
                       <Trash2 size={14} strokeWidth={1.8} />
                     </button>
-                  </div>
+                  </div> : null}
                 </div>
               </div>
             );
@@ -517,7 +577,8 @@ function RoomScreen({ roomId }: { roomId: string }) {
           <div ref={endRef} />
         </div>
       </div>
-      <form
+      {saveStatus ? <p role="status">{saveStatus}</p> : null}
+      {room.status === "open" ? <form
         className={ooc ? "compose xf-compose is-ooc" : "compose xf-compose"}
         onSubmit={(event) => {
           event.preventDefault();
@@ -563,7 +624,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
             type="submit"
             className="trial-ico pri xf-send"
             aria-label="只发送这句话"
-            disabled={busy || !draft.trim()}
+            disabled={busy || saveBusy || !draft.trim()}
           >
             <Send size={16} strokeWidth={1.9} />
           </button>
@@ -571,13 +632,13 @@ function RoomScreen({ roomId }: { roomId: string }) {
             type="button"
             className="trial-ico pri xf-spark"
             aria-label="请对方回复"
-            disabled={generating || ooc}
+            disabled={generating || saveBusy || ooc}
             onClick={() => void onSpark()}
           >
             <Sparkles size={16} strokeWidth={1.9} />
           </button>
         </div>
-      </form>
+      </form> : <p>这一场已结束</p>}
       {sceneOpen ? (
         <FramePortal>
           <div

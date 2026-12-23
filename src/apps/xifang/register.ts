@@ -1,3 +1,4 @@
+import { identity } from "@kernel/identity";
 import { xifangData } from "./data";
 import { createId } from "@kernel/ids";
 import type { EventBus } from "@kernel/events";
@@ -7,7 +8,7 @@ import type { PostId, RoomId, SkinId } from "@kernel/ids";
 export function registerXifangListeners(bus: EventBus) {
   bus.subscribe("yuexi.application.accepted", (event) => {
     if (event.type !== "yuexi.application.accepted") return;
-    void openTryRoom(event.payload, bus);
+    return openTryRoom(event.payload, bus);
   });
 }
 
@@ -29,9 +30,12 @@ async function openTryRoom(
   );
   if (existing) return;
 
+  const [left, right] = await Promise.all([identity.getSkin(payload.partnerSkinId), identity.getSkin(payload.userSkinId)]);
   const room: PlayRoom = {
+    skinSnapshots: left && right ? { left, right } : undefined,
     id: createId<RoomId>("rm"),
     kind: "play",
+    userSkinId: payload.userSkinId,
     stage: payload.stage === "formal" ? "formal" : "try",
     leftSkinId: payload.partnerSkinId,
     rightSkinId: payload.userSkinId,
@@ -41,7 +45,7 @@ async function openTryRoom(
     createdAt: new Date().toISOString(),
   };
   await xifangData.putRoom(room);
-  bus.publish({
+  bus.publish("xifang", {
     type: "xifang.room.opened",
     source: "xifang",
     payload: {

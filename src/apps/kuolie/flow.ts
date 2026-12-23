@@ -27,8 +27,8 @@ export async function expireDueTrials() {
     if (application && application.status === "active") {
       await kuolieData.putApplication({ ...application, status: "expired" });
     }
-    kernel.bus.publish({
-      type: "kuolie.trial.expired",
+    kernel.bus.publish("kuolie", {
+    type: "kuolie.trial.expired",
       source: "kuolie",
       payload: { trialId: trial.id },
     });
@@ -54,7 +54,7 @@ export async function acceptApplication(row: KuolieApplication) {
     lines: [],
   };
   await kuolieData.putTrial(trial);
-  kernel.bus.publish({
+  kernel.bus.publish("kuolie", {
     type: "kuolie.trial.started",
     source: "kuolie",
     payload: {
@@ -96,8 +96,8 @@ export async function convertToFriend(trial: KuolieTrial) {
       formedAt: new Date().toISOString(),
     };
     await kuolieData.putFriendship(friendship);
-    kernel.bus.publish({
-      type: "kuolie.friendship.formed",
+    kernel.bus.publish("kuolie", {
+    type: "kuolie.friendship.formed",
       source: "kuolie",
       payload: {
         friendshipId: friendship.id,

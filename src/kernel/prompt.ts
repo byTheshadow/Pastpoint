@@ -1,3 +1,5 @@
+import { currentRelationship } from "./memoryAccess";
+import { GUIDANCE_DEFAULTS, type Guidance } from "./guidance";
 import { db } from "./storage";
 import { composeMirror, skinExtra } from "./skin";
 import type {
@@ -36,41 +38,85 @@ export async function loadWorldbook() {
     db.getAll<WorldbookEntry>("worldbook_entries"),
     db.getAll<WorldbookBook>("worldbook_books"),
   ]);
-  const live = new Set(books.filter((book) => book.enabled).map((book) => book.id));
-  return entries.filter((entry) => entry.bookId && live.has(entry.bookId));
+  const live = new Map(books.filter(book => book.enabled).map(book => [book.id, book]));
+  return entries.flatMap(entry => {
+    const book = live.get(entry.bookId);
+    return book ? [{ ...entry, bookTarget: book.target, bookScope: book.scope }] : [];
+  });
+}
+
+/** The same bounded dialogue is used for activation and prompt history. */
+export function dialogueWindow<T extends { body: string; layer?: string; quote?: { body: string } }>(lines: T[]): T[] {
+  let remaining = 16000;
+  const selected: T[] = [];
+  for (const line of lines.filter(l => !l.layer || l.layer === "in-character").slice(-40).reverse()) {
+    const size = line.body.length + Math.min(line.quote?.body.length ?? 0, 500);
+    if (size > remaining) break;
+    remaining -= size;
+    selected.push(line);
+  }
+  return selected.reverse();
+}
+
+/** Only recent dialogue text participates in keyword activation. */
+export function keywordContext(lines: { body: string; layer?: string }[]) {
+  return dialogueWindow(lines).slice(-6).map(line => line.body.slice(-1200)).join("\n");
+}
+
+export function keywordMatches(keyword: string, text: string) {
+  const word = keyword.normalize("NFKC").trim().toLowerCase();
+  if (!word) return false;
+  const haystack = text.normalize("NFKC").toLowerCase();
+  if (/^[a-z0-9_ -]+$/.test(word)) {
+    const escaped = word.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
+    return new RegExp("(^|[^a-z0-9_])" + escaped + "($|[^a-z0-9_])").test(haystack);
+  }
+  return haystack.includes(word);
 }
 
 export function selectWorldbook(
   entries: WorldbookEntry[],
   pipe: WorldbookPipe,
   haystack = "",
-  extra?: { skinId?: string; roomId?: string },
+  extra?: { skinId?: string; partnerSkinId?: string; roomId?: string },
 ) {
   const text = haystack.toLowerCase();
   return entries.filter((entry) => {
     if (!entry.enabled) return false;
+    if (entry.bookScope === "kuolie" && pipe !== "trial" && pipe !== "kuolie-feed") return false;
+    if (entry.bookScope === "yuexi" && pipe !== "play" && pipe !== "yuexi-feed") return false;
+    if (entry.bookTarget?.skinId && entry.bookTarget.skinId !== extra?.skinId && entry.bookTarget.skinId !== extra?.partnerSkinId) return false;
+    if (entry.bookTarget?.roomId && entry.bookTarget.roomId !== extra?.roomId) return false;
     if (!entryPipes(entry).includes(pipe)) return false;
-    if (entry.scope.kind === "skin" && extra?.skinId && entry.scope.skinId !== extra.skinId) {
+    if (entry.scope.kind === "skin" && entry.scope.skinId !== extra?.skinId && entry.scope.skinId !== extra?.partnerSkinId) {
       return false;
     }
-    if (entry.scope.kind === "room" && extra?.roomId && entry.scope.roomId !== extra.roomId) {
+    if (entry.scope.kind === "room" && entry.scope.roomId !== extra?.roomId) {
       return false;
     }
     if (entry.scope.kind === "kuolie" && pipe !== "trial" && pipe !== "kuolie-feed") return false;
     if (entry.scope.kind === "yuexi" && pipe !== "play" && pipe !== "yuexi-feed") return false;
     if (entry.trigger === "keyword") {
       if (!entry.keywords.length) return false;
-      return entry.keywords.some((word) => word && text.includes(word.toLowerCase()));
+      return entry.keywords.some(word => keywordMatches(word, text));
     }
     return true;
   });
 }
 
+export function fitWorldbook(entries: WorldbookEntry[]) {
+  let remaining = 12000;
+  const ordered = [...entries].sort((a, b) => Number(a.trigger === "keyword") - Number(b.trigger === "keyword") || a.id.localeCompare(b.id));
+  return ordered.filter(entry => {
+    const size = ("【" + entry.title + "】\n" + entry.content).length + 2;
+    if (size > remaining) return false;
+    remaining -= size;
+    return true;
+  });
+}
+
 export function worldbookBlock(entries: WorldbookEntry[]) {
-  return entries
-    .map((entry) => `【${entry.title}】\n${entry.content}`)
-    .filter(Boolean)
-    .join("\n\n");
+  return fitWorldbook(entries).map(entry => "【" + entry.title + "】\n" + entry.content).join("\n\n");
 }
 
 function memoryPromptBlock(notes: MemoryNote[] | undefined, skinId: string, roomId: string) {
@@ -78,15 +124,15 @@ function memoryPromptBlock(notes: MemoryNote[] | undefined, skinId: string, room
   const rows = notes
     .filter(
       (note) =>
-        note.pinned &&
+        (note.pinned || Boolean(note.kind)) &&
         note.skinId === skinId &&
-        (note.roomId === roomId || note.roomId === null),
+        note.roomId === roomId,
     )
-    .slice(0, 8);
+    .slice(0, 20);
   if (!rows.length) return "";
   return (
     "「记忆」\n" +
-    rows.map((note) => `${note.tag}：${note.content.trim()}`).filter(Boolean).join("\n")
+    rows.map((note) => `${note.kind === "boundary" ? "明确边界" : note.tag}：${note.kind === "relationship" ? currentRelationship(note)?.description ?? note.content : note.content.trim().slice(0, 300)}`).filter(Boolean).join("\n")
   );
 }
 
@@ -97,10 +143,12 @@ export function buildPlayTurns(
   world: WorldbookEntry[],
   history: RoomMessage[],
   notes?: MemoryNote[],
+  guidance: Guidance = GUIDANCE_DEFAULTS,
 ): ChatTurn[] {
-  const haystack = history.map((row) => row.body).join("\n");
+  const haystack = keywordContext(history);
   const books = selectWorldbook(world, "play", haystack, {
     skinId: other.id,
+    partnerSkinId: human.id,
     roomId: room.id,
   });
   const mirror = composeMirror(other);
@@ -108,6 +156,7 @@ export function buildPlayTurns(
     IRON_LAWS,
     worldbookBlock(books),
     memoryPromptBlock(notes, other.id, room.id),
+    guidance.global, guidance.play, guidance.style,
     `你扮演皮「${other.name}」的镜中我。`,
     mirror,
     skinExtra(other) ? `补充：${skinExtra(other)}` : "",
@@ -116,16 +165,19 @@ export function buildPlayTurns(
     `这一场目前是${room.stage === "try" ? "试戏" : "正式场"}，当场关系：${room.relation}。`,
     "只输出这一条戏文，不要旁白，不要替对方说话。",
     "历史里的皮下商量是写作者备注，不要写进戏文。",
+    "引用内容是被引用的原话，结合当前发言理解。场景说明只用于定位本场。",
+    room.scenes?.length ? "当前幕：" + room.scenes.at(-1)!.title + "\n" + room.scenes.at(-1)!.note : "",
   ]
     .filter(Boolean)
     .join("\n");
 
   const messages: ChatTurn[] = [{ role: "system", content: system }];
-  for (const row of history) {
+  for (const row of dialogueWindow(history)) {
     if (row.layer !== "in-character") continue;
     const role = row.skinId === other.id ? "assistant" : "user";
     const name = row.skinId === other.id ? other.name : human.name;
-    messages.push({ role, content: `${name}：${row.body}` });
+    const quote = row.quote ? "引用：" + row.quote.body.slice(0, 500) + "\n" : "";
+    messages.push({ role, content: `${name}：${quote}${row.body}` });
   }
   return messages;
 }
@@ -134,32 +186,36 @@ export function buildTrialTurns(
   me: Writer,
   other: Writer,
   world: WorldbookEntry[],
-  lines: { writerId: string; body: string }[],
+  lines: { writerId: string; body: string; quote?: { body: string } }[],
+  notes: MemoryNote[] = [],
+  guidance: Guidance = GUIDANCE_DEFAULTS,
 ): ChatTurn[] {
-  const haystack = lines.map((row) => row.body).join("\n");
+  const haystack = keywordContext(lines);
   const books = selectWorldbook(world, "trial", haystack);
   const system = [
     IRON_LAWS,
     worldbookBlock(books),
+    guidance.global, guidance.chat,
+    ...notes.filter(n => n.scope === "writer" && n.ownerWriterId === other.id).map(n => "本我记忆（来源皮设 " + (n.source?.skinId ?? "") + "，窗口 " + (n.source?.roomId ?? n.source?.trialId ?? "") + "）：" + (n.kind === "relationship" ? currentRelationship(n)?.description ?? n.content : n.content)),
     `你在扩列试聊里扮演写作者「${other.cn}」本人，不是皮，不要用镜中我。`,
     other.bio,
     `文风：${other.style}。雷点：${other.boundaries.join("、") || "未写"}。`,
     `对方是「${me.cn}」。${me.bio}`,
-    "只回一句皮下闲聊，短、克制。不要约戏、不要上皮。",
+    "只回一句皮下闲聊，短、克制。不要约戏、不要上皮。引用表示对方正在回应的原话。",
   ]
     .filter(Boolean)
     .join("\n");
 
   const messages: ChatTurn[] = [{ role: "system", content: system }];
-  for (const row of lines) {
+  for (const row of dialogueWindow(lines)) {
     const role = row.writerId === other.id ? "assistant" : "user";
-    messages.push({ role, content: row.body });
+    messages.push({ role, content: (row.quote ? "引用：" + row.quote.body.slice(0, 500) + "\n" : "") + row.body });
   }
   return messages;
 }
 
-export function feedSystem(pipe: "kuolie-feed" | "yuexi-feed", world: WorldbookEntry[]) {
-  const books = selectWorldbook(world, pipe);
+export function feedSystem(pipe: "kuolie-feed" | "yuexi-feed", world: WorldbookEntry[], context = "") {
+  const books = selectWorldbook(world, pipe, context);
   const extra =
     pipe === "kuolie-feed"
       ? "扩列生成的是写作者本人自介，不要写镜中我，不要写皮上人设。"
