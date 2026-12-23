@@ -16,7 +16,8 @@ function loadModule(relative) {
     if (name === "./storage") return { db: {} };
     if (name === "./memoryAccess") return loadModule("src/kernel/memoryAccess.ts");
     if (name === "./guidance") return loadModule("src/kernel/guidance.ts");
-    if (name === "./skin") return {};
+    if (name === "./promptAssembly") return loadModule("src/kernel/promptAssembly.ts");
+    if (name === "./skin") return { composeMirror: skin => skin.summary || "", skinExtra: () => "" };
     throw new Error("Unexpected dependency: " + name);
   };
   new Function("require", "module", "exports", compiled)(localRequire, mod, mod.exports);
@@ -173,4 +174,61 @@ test("invalidating a memory follows transitive dependencies", () => {
     { id: "unrelated", source: { memoryIds: ["other"] } },
   ];
   assert.deepEqual([...dependentMemoryIds(notes, ["first"])].sort(), ["first", "second", "third"]);
+});
+
+test("feed prompts apply guidance, keyword selection and report omitted entries", () => {
+  const { buildFeedTurns } = loadModule("src/kernel/prompt.ts");
+  const { lastPromptInspection } = loadModule("src/kernel/promptAssembly.ts");
+  // The inspector is module-local, so use the returned turns for assembly checks.
+  const entry = { id: "rain", enabled: true, title: "雨", content: "雨天规则",
+    scope: { kind: "global" }, trigger: "keyword", keywords: ["雨"] };
+  const turns = buildFeedTurns("yuexi-feed", [entry], "雨夜", "输出 JSON", "生成招募",
+    { global: "全局指导", chat: "", play: "", style: "" });
+  assert.match(turns[0].content, /雨天规则/);
+  assert.match(turns[0].content, /全局指导/);
+  assert.equal(turns[1].content, "生成招募");
+  assert.equal(lastPromptInspection(), undefined);
+  const assembly = loadModule("src/kernel/promptAssembly.ts");
+  assembly.inspectPrompt("trial", turns, ["rain"], [], ["large"]);
+  assert.deepEqual(assembly.lastPromptInspection().omittedWorldIds, ["large"]);
+});
+
+test("trial prompts keep writer memories scoped and bound dialogue", () => {
+  const { buildTrialTurns } = loadModule("src/kernel/prompt.ts");
+  const writer = { id: "a", cn: "甲", bio: "", style: "", boundaries: [] };
+  const lines = Array.from({ length: 50 }, (_, i) => ({ writerId: "a", body: "行" + i }));
+  const notes = [
+    { id: "ok", scope: "writer", ownerWriterId: "a", content: "本我记录" },
+    { id: "no", scope: "room", ownerWriterId: "a", content: "不应混入" },
+  ];
+  const turns = buildTrialTurns({ ...writer, id: "human" }, writer, [], lines, notes);
+  assert.match(turns[0].content, /本我记录/);
+  assert.doesNotMatch(turns[0].content, /不应混入/);
+  assert.equal(turns.length, 41);
+});
+
+test("mirror generation avoids the writer feed prohibition on skin creation", () => {
+  const { buildFeedTurns } = loadModule("src/kernel/prompt.ts");
+  const turns = buildFeedTurns("kuolie-feed", [], "", "生成镜中我", "写作者", undefined, "mirror");
+  assert.match(turns[0].content, /生成镜中我/);
+  assert.doesNotMatch(turns[0].content, /不要写镜中我/);
+});
+
+test("play prompt separates out-of-character messages and respects room boundaries", () => {
+  const { buildPlayTurns } = loadModule("src/kernel/prompt.ts");
+  const room = { id: "r", stage: "formal", relation: "初见" };
+  const human = { id: "h", name: "用户皮", summary: "背景" };
+  const other = { id: "s", name: "对方皮", summary: "背景" };
+  const history = [
+    { skinId: "h", layer: "in-character", body: "雨落在窗前" },
+    { skinId: null, layer: "out-of-character", body: "私人备注" },
+  ];
+  const notes = [
+    { id: "boundary", skinId: "s", roomId: "r", kind: "boundary", content: "尊重边界" },
+    { id: "other-room", skinId: "s", roomId: "elsewhere", kind: "event", content: "别场秘密" },
+  ];
+  const turns = buildPlayTurns(room, human, other, [], history, notes);
+  assert.match(turns[0].content, /尊重边界/);
+  assert.doesNotMatch(JSON.stringify(turns), /私人备注|别场秘密/);
+  assert.equal(turns.length, 2);
 });

@@ -3,7 +3,10 @@ import { createId } from "@kernel/ids";
 import type { PostId, SkinId, WriterId } from "@kernel/ids";
 import { LlmError, chatCompletions } from "@kernel/llm";
 import type { Skin, Writer, YuexiPost } from "@kernel/models";
-import { feedSystem, loadWorldbook } from "@kernel/prompt";
+import { buildFeedTurns, loadWorldbook } from "@kernel/prompt";
+import { loadGuidance } from "@kernel/guidance";
+import { lastPromptInspection } from "@kernel/promptAssembly";
+import { recordPromptUsage } from "@kernel/promptUsage";
 import { db } from "@kernel/storage";
 import { packSkinFields } from "@kernel/skin";
 import { yuexiData } from "./data";
@@ -31,18 +34,12 @@ export async function generateYuexiBatch() {
     yuexiData.listPosts(),
   ]);
   const titles = posts.map((row) => row.title).join("、");
-  const text = await chatCompletions(cfg, [
-    {
-      role: "system",
-      content:
-        feedSystem("yuexi-feed", world) +
-        "\n为约戏广场生成招募。只输出 JSON 数组。每项：cn, bio, style, skinName, background, history, extra, title, premise, relationWanted, postStyle。cn/bio 是写作者本人（应戏的人看不见）。background/history/extra 是皮的镜中我（名字以外的三栏），看人设只展示皮，不展示写作者本人。",
-    },
-    {
-      role: "user",
-      content: `生成 ${BATCH} 条互不相同的招募。已有标题：${titles || "无"}。`,
-    },
-  ]);
+  const turns = buildFeedTurns("yuexi-feed", world, titles,
+    "为约戏广场生成招募。只输出 JSON 数组。每项：cn, bio, style, skinName, background, history, extra, title, premise, relationWanted, postStyle。cn/bio 是写作者本人（应戏的人看不见）。background/history/extra 是皮的镜中我（名字以外的三栏），看人设只展示这个。",
+    `生成 ${BATCH} 条互不相同的招募。已有标题：${titles || "无"}。`, await loadGuidance());
+  const inspection = lastPromptInspection();
+  const text = await chatCompletions(cfg, turns, "yuexi-feed");
+  if (inspection) await recordPromptUsage(crypto.randomUUID(), inspection.scene, inspection.worldIds, inspection.memoryIds);
   const drafts = parseDrafts(text);
   if (drafts.length === 0) throw new LlmError("模型没有给出可用的招募。", "empty");
   const now = Date.now();

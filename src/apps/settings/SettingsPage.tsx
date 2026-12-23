@@ -1,5 +1,6 @@
 import { MemoryFields } from "./MemoryFields";
 import { GuidanceFields } from "./GuidanceFields";
+import { PromptPreview } from "./PromptPreview";
 import { useEffect, useRef, useState } from "react";
 import { AppPane } from "@apps/_shared/AppPane";
 import { downloadJson, exportPastpoint, importPastpoint, parseDump } from "@kernel/backup";
@@ -308,6 +309,7 @@ export function SettingsPage() {
   return (
     <AppPane appId="settings">
       <GuidanceFields />
+      <PromptPreview />
       <MemoryFields />
       <PaperHeader
         title="设置"

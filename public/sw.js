@@ -1,88 +1,86 @@
-const CACHE = "pastpoint-shell-v1";
+/* Build replaces the version and asset list below. */
+const BUILD = "__PASTPOINT_BUILD__";
+const ASSETS = __PASTPOINT_ASSETS__;
+const SCOPE = self.registration.scope;
+const PREFIX = "pastpoint:" + encodeURIComponent(SCOPE) + ":";
+const CACHE = PREFIX + BUILD;
+const urlFor = path => new URL(path, SCOPE).href;
+const assetUrls = new Set(ASSETS.map(urlFor));
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) =>
-      cache.addAll(["./", "./index.html", "./manifest.webmanifest", "./icons/pwa.png"]),
-    ),
-  );
-  self.skipWaiting();
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll([...assetUrls].map(url => new Request(url, { cache: "reload" })));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
-    ),
-  );
-  self.clients.claim();
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const owned = (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE);
+    // Keep one previous release available to already-open pages.
+    await Promise.all(owned.slice(0, -1).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "keepalive") {
+self.addEventListener("message", event => {
+  if (event.data?.type === "keepalive") return;
+});
+
+self.addEventListener("push", event => {
+  let title = "过点星";
+  let body = "收到一条通知。";
+  try {
+    const data = event.data?.json();
+    if (data && typeof data === "object") {
+      title = data.title || title;
+      body = data.body || body;
+    }
+  } catch { body = event.data?.text() || body; }
+  event.waitUntil(self.registration.showNotification(title, {
+    body, icon: urlFor("icons/pwa.png"), badge: urlFor("icons/pwa.png"),
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const own = clients.find(client => client.url.startsWith(SCOPE));
+    if (own) return own.focus();
+    return self.clients.openWindow(SCOPE);
+  })());
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || !request.url.startsWith(SCOPE) || url.origin !== self.location.origin) return;
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response.ok) return response;
+      } catch { /* Offline: use this release's shell. */ }
+      const cache = await caches.open(CACHE);
+      return (await cache.match(urlFor("index.html"))) || Response.error();
+    })());
     return;
   }
-});
-
-self.addEventListener("push", (event) => {
-  let title = "过点星";
-  let body = "收到一条通知。没有自家推送服务器时，这条多半是试验。";
-  try {
-    if (event.data) {
-      const parsed = event.data.json();
-      if (parsed && typeof parsed === "object") {
-        title = parsed.title || title;
-        body = parsed.body || body;
+  if (assetUrls.has(request.url) || url.pathname.startsWith(new URL("assets/", SCOPE).pathname)) {
+    event.respondWith((async () => {
+      const current = await caches.open(CACHE);
+      const hit = await current.match(request);
+      if (hit) return hit;
+      // An open tab may still reference a previous release's hashed chunks.
+      if (url.pathname.startsWith(new URL("assets/", SCOPE).pathname)) {
+        for (const key of (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE)) {
+          const previous = await (await caches.open(key)).match(request);
+          if (previous) return previous;
+        }
       }
-    }
-  } catch {
-    try {
-      body = event.data ? event.data.text() : body;
-    } catch {
-      /* ignore */
-    }
+      return fetch(request);
+    })());
   }
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: "./icons/pwa.png",
-      badge: "./icons/pwa.png",
-    }),
-  );
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const url = "./";
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ("focus" in client) return client.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow(url);
-      return undefined;
-    }),
-  );
-});
-
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const networked = fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || networked;
-    }),
-  );
 });

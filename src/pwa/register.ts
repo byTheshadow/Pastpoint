@@ -1,9 +1,13 @@
 export function registerServiceWorker() {
-  if (!("serviceWorker" in navigator)) return;
+  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
   const swUrl = `${import.meta.env.BASE_URL}sw.js`;
-  window.addEventListener("load", () => {
-    void navigator.serviceWorker.register(swUrl).catch((error) => {
-      console.warn("[pwa] sw register failed", error);
-    });
-  });
+  const register = () => {
+    void navigator.serviceWorker.register(swUrl, { updateViaCache: "none" }).then(registration => {
+      const check = () => { if (navigator.onLine) void registration.update().catch(() => {}); };
+      window.addEventListener("online", check);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+    }).catch(error => console.warn("[pwa] sw register failed", error));
+  };
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register, { once: true });
 }

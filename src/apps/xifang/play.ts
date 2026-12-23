@@ -2,6 +2,7 @@ import { journalOperation } from "@kernel/eventJournal";
 import { withResourceLock } from "@kernel/resourceLock";
 import { scopedNotes } from "@kernel/memoryAccess";
 import { recordPromptUsage } from "@kernel/promptUsage";
+import { lastPromptInspection } from "@kernel/promptAssembly";
 import { loadMemorySettings } from "@kernel/memorySettings";
 import { flushRoomMemories, invalidateRoomMemories } from "@kernel/memoryConsolidation";
 import { db } from "@kernel/storage";
@@ -16,7 +17,7 @@ import { createId } from "@kernel/ids";
 import type { MessageId, WriterId } from "@kernel/ids";
 import { chatCompletions } from "@kernel/llm";
 import type { PlayRoom, PlayScene, RoomMessage } from "@kernel/models";
-import { buildPlayTurns, loadWorldbook, selectWorldbook, fitWorldbook, keywordContext } from "@kernel/prompt";
+import { buildPlayTurns, loadWorldbook } from "@kernel/prompt";
 import { SEED_IDS } from "@kernel/seed";
 import { roomMessagePage, xifangData } from "./data";
 
@@ -92,6 +93,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   const snapshotOther = room.skinSnapshots ? (room.skinSnapshots.left.id === other.id ? room.skinSnapshots.left : room.skinSnapshots.right) : other;
   const snapshotHuman = room.skinSnapshots ? (room.skinSnapshots.left.id === human.id ? room.skinSnapshots.left : room.skinSnapshots.right) : human;
   const turns = buildPlayTurns(room, snapshotHuman, snapshotOther, world, history, notes, await loadGuidance());
+  const inspection = lastPromptInspection();
   const reply = await chatCompletions(await loadLlmConfig(), turns, "play", { signal });
   const current = await xifangData.getRoom(room.id);
   if (!current || current.status !== "open") throw new Error("这一场已结束。");
@@ -113,8 +115,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
     else await db.atomic("kernel", changes, lease, { store: "xifang_rooms", id: room.id, value: current },
       { messagePage: { roomId: room.id, messages: page } });
   });
-  const usedWorld = fitWorldbook(selectWorldbook(world, "play", keywordContext(history), { skinId: other.id, partnerSkinId: human.id, roomId: room.id }));
-  await recordPromptUsage(replyId, "play", usedWorld.map(w => w.id), notes.filter(n => n.pinned || Boolean(n.kind)).map(n => n.id));
+  if (inspection) await recordPromptUsage(replyId, inspection.scene, inspection.worldIds, inspection.memoryIds);
 
 }
 

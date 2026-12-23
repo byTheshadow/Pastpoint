@@ -8,7 +8,9 @@ import { createId } from "@kernel/ids";
 import { LlmError, chatCompletions } from "@kernel/llm";
 import type { KuoliePost, KuolieTrial, Skin, Writer } from "@kernel/models";
 import { packSkinFields } from "@kernel/skin";
-import { feedSystem, loadWorldbook, buildTrialTurns } from "@kernel/prompt";
+import { buildFeedTurns, loadWorldbook, buildTrialTurns } from "@kernel/prompt";
+import { lastPromptInspection } from "@kernel/promptAssembly";
+import { recordPromptUsage } from "@kernel/promptUsage";
 import { SEED_IDS } from "@kernel/seed";
 import { db } from "@kernel/storage";
 import type { PostId, SkinId, WriterId } from "@kernel/ids";
@@ -93,20 +95,14 @@ export async function pruneKuolieRecords() {
 export async function generateKuolieBatch() {
   const [cfg, world] = await Promise.all([loadLlmConfig(), loadWorldbook()]);
   const faces = FACE_IDS.join("、");
-  const text = await chatCompletions(cfg, [
-    {
-      role: "system",
-      content:
-        feedSystem("kuolie-feed", world) +
-        "\n你为「扩列」广场生成模拟写作者本人自介。只输出 JSON 数组，不要 markdown。每项字段：cn, bio, style, boundaries(字符串数组), tags(1到3个字符串), want, onlineHint, blurb, face。face 必须是：" +
-        faces +
-        "。不要生成镜中我。语气克制。雷点放在 boundaries。",
-    },
-    {
-      role: "user",
-      content: `生成 ${BATCH} 条互不相同的本人自介。`,
-    },
-  ]);
+  const recent = await kuolieData.listPosts();
+  const context = recent.slice(-20).map(row => row.blurb + " " + row.want).join("\n");
+  const turns = buildFeedTurns("kuolie-feed", world, context,
+    "为扩列广场生成模拟写作者本人自介。只输出 JSON 数组。每项字段：cn, bio, style, boundaries(字符串数组), tags(1到3个字符串), want, onlineHint, blurb, face。不要生成镜中我。雷点放在 boundaries。face 必须是：" + faces,
+    `生成 ${BATCH} 条互不相同的本人自介。`, await loadGuidance());
+  const inspection = lastPromptInspection();
+  const text = await chatCompletions(cfg, turns, "kuolie-feed");
+  if (inspection) await recordPromptUsage(crypto.randomUUID(), inspection.scene, inspection.worldIds, inspection.memoryIds);
   const cards = parseCards(text);
   if (cards.length === 0) {
     throw new LlmError("模型没有给出可用的自介。", "empty");
@@ -178,8 +174,10 @@ async function generateTrialLine(trial: KuolieTrial, writers: Writer[]) {
   if (!me || !other) throw new LlmError("试聊的写作者找不到了。", "empty");
   const world = await loadWorldbook();
   const notes = await readWriterMemories(other.id, (trial.lines ?? []).slice(-3).map(m => m.body).join(" "));
-  const reply = await chatCompletions(await loadLlmConfig(),
-    buildTrialTurns(me, other, world, (trial.lines ?? []).slice(-40), notes, await loadGuidance()));
+  const turns = buildTrialTurns(me, other, world, (trial.lines ?? []).slice(-40), notes, await loadGuidance());
+  const inspection = lastPromptInspection();
+  const reply = await chatCompletions(await loadLlmConfig(), turns, "trial");
+  if (inspection) await recordPromptUsage(crypto.randomUUID(), inspection.scene, inspection.worldIds, inspection.memoryIds);
   return { other, line: { id: createId("tln"), writerId: other.id, body: reply, createdAt: new Date().toISOString() } };
 }
 
@@ -225,18 +223,12 @@ export async function ensureMirrorForFriend(writerId: string) {
   const writer = await db.get<Writer>("kernel_writers", writerId);
   if (!writer) return;
   const world = await loadWorldbook();
-  const text = await chatCompletions(await loadLlmConfig(), [
-    {
-      role: "system",
-      content:
-        feedSystem("kuolie-feed", world, writer.cn + " " + writer.bio + " " + writer.style) +
-        "\n现在他们已成为好友。为这位写作者按需生成一份镜中我（皮上人设）。只输出 JSON：name, background, history, extra。四栏分别是名字、背景、经历、补充。文学一点，不要条目清单。",
-    },
-    {
-      role: "user",
-      content: `写作者本人：${writer.cn}。${writer.bio} 文风 ${writer.style}。`,
-    },
-  ]);
+  const turns = buildFeedTurns("kuolie-feed", world, writer.cn + " " + writer.bio + " " + writer.style,
+    "现在他们已成为好友。为这位写作者按需生成一份镜中我（皮上人设）。只输出 JSON：name, background, history, extra。四栏分别是名字、背景、经历、补充。",
+    `写作者本人：${writer.cn}。 ${writer.bio} 文风 ${writer.style}。`, await loadGuidance(), "mirror");
+  const inspection = lastPromptInspection();
+  const text = await chatCompletions(await loadLlmConfig(), turns, "mirror");
+  if (inspection) await recordPromptUsage(crypto.randomUUID(), inspection.scene, inspection.worldIds, inspection.memoryIds);
   const rec = parseObject(text);
   const name = str(rec?.name) || writer.cn;
   const background = str(rec?.background) || str(rec?.summary) || writer.bio;
