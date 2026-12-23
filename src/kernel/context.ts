@@ -1,3 +1,4 @@
+import { eventJournal } from "./eventJournal";
 import { createContext, useContext } from "react";
 import { EventBus } from "./events";
 import { db, type SandboxDB } from "./storage";
@@ -8,7 +9,7 @@ export type Kernel = {
 };
 
 export const kernel: Kernel = {
-  bus: new EventBus(),
+  bus: new EventBus(eventJournal),
   db,
 };
 

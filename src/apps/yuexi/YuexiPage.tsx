@@ -1,3 +1,5 @@
+import { journalOperation } from "@kernel/eventJournal";
+import { db } from "@kernel/storage";
 import {
   useEffect,
   useMemo,
@@ -13,7 +15,7 @@ import { xifangData } from "@apps/xifang/data";
 import { kernel } from "@kernel/context";
 import { createId } from "@kernel/ids";
 import type { ApplicationId, SkinId } from "@kernel/ids";
-import { identity } from "@kernel/identity";
+
 import type { PlayRoom, Skin, YuexiApplication, YuexiPost } from "@kernel/models";
 import { SEED_IDS } from "@kernel/seed";
 import {
@@ -762,7 +764,7 @@ function ReplyBriefing({
         avatar: existingSkin?.avatar,
         isMain: existingSkin?.isMain ?? false,
       });
-      await identity.putSkin(userSkin);
+
       const application: YuexiApplication = {
         id: existingApp?.id ?? createId<ApplicationId>("yap"),
         postId: post.id,
@@ -772,20 +774,16 @@ function ReplyBriefing({
         status: "formal",
         createdAt: existingApp?.createdAt ?? new Date().toISOString(),
       };
-      await yuexiData.putApplication(application);
-      await yuexiData.putPost({ ...post, filled: true });
-      kernel.bus.publish("yuexi", {
-    type: "yuexi.application.accepted",
-        source: "yuexi",
-        payload: {
-          applicationId: application.id,
-          postId: post.id,
-          userSkinId: userSkin.id,
-          partnerSkinId: post.skinId,
-          relation: post.relationWanted,
-          stage: "formal",
-        },
-      });
+      await kernel.bus.publishCommitted("yuexi", {
+        type: "yuexi.application.accepted", source: "yuexi",
+        payload: { applicationId: application.id, postId: post.id, userSkinId: userSkin.id,
+          partnerSkinId: post.skinId, relation: post.relationWanted, stage: "formal" },
+      }, entry => db.atomic("kernel", [
+        { store: "kernel_skins", put: userSkin },
+        { store: "yuexi_applications", put: application },
+        { store: "yuexi_posts", put: { ...post, filled: true } },
+        journalOperation(entry),
+      ]));
       onEntered();
       await waitForRoom(post.id);
       const listed = await xifangData.listRooms();

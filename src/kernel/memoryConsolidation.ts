@@ -1,3 +1,6 @@
+import { withResourceLock } from "./resourceLock";
+import { dependentMemoryIds, memoryVersion } from "./memoryDependencies";
+import type { StoreName } from "./storage";
 import { currentRelationship, scopedNotes, latestRelationship } from "./memoryAccess";
 import { loadMemorySettings } from "./memorySettings";
 import { db } from "./storage";
@@ -6,16 +9,13 @@ import type { MemoryNote, PlayRoom, Skin } from "./models";
 import type { MemoryNoteId, RoomId } from "./ids";
 
 
-const running = new Set<string>();
+type Operation = { store: StoreName; put: { id: string } & Record<string, unknown> } | { store: StoreName; delete: string };
 
 /** Consolidate bounded batches; stable IDs make retries idempotent. */
 export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmConfig, force = false) {
-  if (running.has(room.id)) {
-    if (force) throw new Error("正在整理记忆，请稍后重试");
-    return false;
-  }
-  running.add(room.id);
-  try {
+  return withResourceLock("room_" + room.id, async lease => {
+    const version = await memoryVersion();
+    const writes: Operation[] = [];
     const settings = await loadMemorySettings();
     if (!force && !settings.enabled) return false;
     const checkpointId = "memory_cursor_" + room.id;
@@ -28,7 +28,7 @@ export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmCon
     if (!pending.length) {
       const rows = await db.indexPage<import("./models").RoomMessage>("xifang_messages", "room_time", range, 40, "next");
       const last = rows.at(-1);
-      if (last) await db.put("kernel", "kernel_meta", { id: checkpointId, time: last.createdAt, messageId: last.id });
+      if (last) await db.atomic("kernel", [{ store: "kernel_meta", put: { id: checkpointId, time: last.createdAt, messageId: last.id } }], lease);
       return Boolean(last);
     }
     const elapsed = Date.now() - Date.parse(pending[0].createdAt);
@@ -56,7 +56,7 @@ export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmCon
       const note: MemoryNote = { id: (id + suffix) as MemoryNoteId, skinId: skin.id, roomId: scope === "room" ? room.id : null,
         ownerWriterId: writerId, scope, kind, source, tag: kind === "boundary" ? "明确边界" : kind === "preference" ? "性格偏好" : "关键剧情", content: value.trim().slice(0, 1200),
         pinned: false, createdAt: new Date().toISOString() };
-      await db.put("memory", "memory_notes", note);
+      writes.push({ store: "memory_notes", put: note });
     };
     for (const [field, kind] of [["preferences", "preference"], ["boundaries", "boundary"]] as const) {
       const values = parsed[field];
@@ -66,37 +66,38 @@ export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmCon
     }
     await write("_emotion", parsed.emotion, "room", "emotion");
     await write("_writer", parsed.writer, "writer", "reflection");
+    // The writer receives a sourced summary of the scene, accessible in writer chat.
+    await write("_writer_event", parsed.event, "writer", "event");
     for (const scope of ["room", "writer"] as const) {
       const relationship = (scope === "room" ? parsed.relationship : parsed.writerRelationship) as Record<string, unknown> | undefined;
       if (!relationship || typeof relationship.description !== "string") continue;
       const keys = ["familiarity", "trust", "willingness", "affinity"] as const;
       if (!keys.every(k => typeof relationship[k] === "number" && Number.isFinite(relationship[k]))) continue;
       const clamp = (key: typeof keys[number]) => Math.max(0, Math.min(100, relationship[key] as number));
-      await db.put("memory", "memory_notes", {
+      writes.push({ store: "memory_notes", put: {
         id: id + "_relationship_" + scope, skinId: skin.id, roomId: scope === "room" ? room.id : null, ownerWriterId: writerId,
-        scope, kind: "relationship", source, tag: "性格偏好",
+        scope, kind: "relationship", source: { ...source, memoryIds: prior[scope] ? [prior[scope]!.id] : [] }, tag: "性格偏好",
         content: relationship.description.slice(0, 500), pinned: false, createdAt: new Date().toISOString(),
         relationship: { familiarity: clamp("familiarity"), trust: clamp("trust"),
           willingness: clamp("willingness"), affinity: clamp("affinity"),
           description: relationship.description.slice(0, 500) },
-      });
+      } });
     }
     // Commit the event last as the processed-message checkpoint.
     if (typeof parsed.event !== "string" || !parsed.event.trim()) throw new Error("整理缺少事件摘要");
     await write("_event", parsed.event, "room", "event");
-    await db.put("kernel", "kernel_meta", { id: checkpointId, time: last.createdAt, messageId: last.id });
+    writes.push({ store: "kernel_meta", put: { id: checkpointId, time: last.createdAt, messageId: last.id } });
+    await db.atomic("kernel", writes, lease, undefined, { memoryVersion: version, bumpMemoryVersion: true });
     return true;
-  } finally {
-    running.delete(room.id);
-  }
+  });
 }
 /** Consolidate only new trial lines into the simulated writer's own memory. */
 export async function consolidateTrial(trial: import("./models").KuolieTrial,
   writer: import("./models").Writer, config: LlmConfig) {
   const key = "trial_memory_cursor_" + trial.id;
-  if (running.has(key)) return;
-  running.add(key);
-  try {
+  return withResourceLock(key, async lease => {
+    const current = await db.get<import("./models").KuolieTrial>("kuolie_trials", trial.id);
+    if (!current || JSON.stringify(current) !== JSON.stringify(trial)) return;
     const settings = await loadMemorySettings();
     if (!settings.enabled) return;
     const cursor = await db.get<{ id: string; count: number }>("kernel_meta", key);
@@ -110,15 +111,18 @@ export async function consolidateTrial(trial: import("./models").KuolieTrial,
     ], "memory");
     const parsed = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, "")) as { summary?: unknown };
     if (typeof parsed.summary !== "string" || !parsed.summary.trim()) throw new Error("缺少皮下摘要");
-    await db.put("memory", "memory_notes", {
+    const note = {
       id: "trial_" + trial.id + "_" + batch.at(-1)!.id, skinId: "", roomId: null,
       ownerWriterId: writer.id, scope: "writer", kind: "event", tag: "关键剧情",
       content: parsed.summary.trim().slice(0, 1200), pinned: false,
       source: { trialId: trial.id, lineIds: batch.map(m => m.id), from: batch[0].createdAt, to: batch.at(-1)!.createdAt },
       createdAt: new Date().toISOString(),
-    } as unknown as MemoryNote);
-    await db.put("kernel", "kernel_meta", { id: key, count: (cursor?.count ?? 0) + batch.length });
-  } finally { running.delete(key); }
+    } as unknown as MemoryNote;
+    await db.atomic("kernel", [
+      { store: "memory_notes", put: note },
+      { store: "kernel_meta", put: { id: key, count: (cursor?.count ?? 0) + batch.length } },
+    ], lease, { store: "kuolie_trials", id: trial.id, value: trial }, { bumpMemoryVersion: true });
+  });
 }
 /** Finish outstanding batches after an explicit save or end of a room. */
 export async function flushRoomMemories(room: PlayRoom, skin: Skin, config: LlmConfig) {
@@ -128,37 +132,59 @@ export async function flushRoomMemories(room: PlayRoom, skin: Skin, config: LlmC
   return false;
 }
 
-/** Preserve old summaries for inspection while excluding them from future prompts. */
-export async function invalidateRoomMemories(room: PlayRoom, skin: Skin, write?: () => Promise<void>) {
-  if (running.has(room.id)) throw new Error("正在整理记忆，请稍后重试");
-  running.add(room.id);
-  try {
+/** Invalidate derived records and update the source in one fenced transaction. */
+export async function invalidateRoomMemories(room: PlayRoom, skin: Skin, change?: Operation | Operation[],
+  expected?: { store: StoreName; id: string; value: unknown },
+  checks?: Parameters<typeof db.atomic>[4]) {
+  return withResourceLock("room_" + room.id, async lease => {
+    const version = await memoryVersion();
     const [local, writer] = await Promise.all([
       scopedNotes({ mode: "room", writerId: skin.writerId, skinId: skin.id, roomId: room.id }),
       scopedNotes({ mode: "writer", writerId: skin.writerId }),
     ]);
-    for (const note of [...local, ...writer.filter(n => n.source?.roomId === room.id)]) {
-      if (note.source?.roomId !== room.id || note.status === "superseded") continue;
-      await db.put("memory", "memory_notes", { ...note, status: "superseded" });
+    const writes: Operation[] = [];
+    const candidates = [...local, ...writer];
+    const affected = dependentMemoryIds(candidates, candidates.filter(n => n.source?.roomId === room.id).map(n => n.id));
+    for (const note of candidates) {
+      if (affected.has(note.id)) writes.push({ store: "memory_notes", put: { ...note, status: "superseded" } as MemoryNote });
     }
-    await db.delete("kernel", "kernel_meta", "memory_cursor_" + room.id);
-    const revisionKey = "room_revision_" + room.id;
-    const revision = await db.get<{ id: string; value: number }>("kernel_meta", revisionKey);
-    await db.put("kernel", "kernel_meta", { id: revisionKey, value: (revision?.value ?? 0) + 1 });
-    if (write) await write();
-  } finally { running.delete(room.id); }
+    const id = "room_revision_" + room.id;
+    const revision = await db.get<{ value: number }>("kernel_meta", id);
+    writes.push({ store: "kernel_meta", delete: "memory_cursor_" + room.id },
+      { store: "kernel_meta", put: { id, value: (revision?.value ?? 0) + 1 } as { id: string } });
+    if (change) writes.push(...(Array.isArray(change) ? change : [change]));
+    await db.atomic("kernel", writes, lease, expected, { ...checks, memoryVersion: version, bumpMemoryVersion: true });
+  });
 }
-export async function changeTrialHistory(trialId: string, writerId: string, write: () => Promise<void>) {
+
+export async function changeTrialHistory(trialId: string, writerId: string, trial: import("./models").KuolieTrial, previous: import("./models").KuolieTrial) {
   const key = "trial_memory_cursor_" + trialId;
-  if (running.has(key)) throw new Error("正在整理皮下记忆，请稍后重试");
-  running.add(key);
-  try {
+  return withResourceLock(key, async lease => {
+    const version = await memoryVersion();
     const notes = await scopedNotes({ mode: "writer", writerId });
-    for (const note of notes) {
-      if (note.source?.trialId === trialId && note.status !== "superseded")
-        await db.put("memory", "memory_notes", { ...note, status: "superseded" });
-    }
-    await db.delete("kernel", "kernel_meta", key);
-    await write();
-  } finally { running.delete(key); }
+    const affected = dependentMemoryIds(notes, notes.filter(n => n.source?.trialId === trialId).map(n => n.id));
+    const writes: Operation[] = notes.filter(n => affected.has(n.id))
+      .map(n => ({ store: "memory_notes", put: { ...n, status: "superseded" } as MemoryNote }));
+    writes.push({ store: "kernel_meta", delete: key }, { store: "kuolie_trials", put: trial });
+    await db.atomic("kernel", writes, lease, { store: "kuolie_trials", id: trialId, value: previous },
+      { memoryVersion: version, bumpMemoryVersion: true });
+  });
+}
+
+/** Trim display history while keeping the consolidation cursor aligned. */
+export async function trimTrialHistory(previous: import("./models").KuolieTrial, limit: number) {
+  return withResourceLock("trial_memory_cursor_" + previous.id, async lease => {
+    const lines = previous.lines ?? [];
+    const key = "trial_memory_cursor_" + previous.id;
+    const cursor = await db.get<{ id: string; count: number }>("kernel_meta", key);
+    const settings = await loadMemorySettings();
+    const dropped = Math.min(Math.max(0, lines.length - limit), settings.enabled ? (cursor?.count ?? 0) : lines.length);
+    if (!dropped) return previous;
+    const next = { ...previous, lines: lines.slice(dropped) };
+    await db.atomic("kernel", [
+      { store: "kuolie_trials", put: next },
+      { store: "kernel_meta", put: { id: key, count: Math.max(0, (cursor?.count ?? 0) - dropped) } },
+    ], lease, { store: "kuolie_trials", id: previous.id, value: previous });
+    return next;
+  });
 }

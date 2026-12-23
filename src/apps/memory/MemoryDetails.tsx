@@ -11,7 +11,7 @@ export function MemoryDetails({ note, onChange }: { note: MemoryNote; onChange: 
   async function save() {
     if (!body.trim()) return;
     try {
-      await memoryData.put({ ...note, content: body.trim(), status: "active", relationship: note.relationship ? { ...note.relationship, description: body.trim() } : undefined });
+      await memoryData.correct({ ...note, content: body.trim(), status: "active", relationship: note.relationship ? { ...note.relationship, description: body.trim() } : undefined });
       setEditing(false); onChange();
     } catch { setError("保存失败"); }
   }

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { AppPane } from "@apps/_shared/AppPane";
 import { downloadJson, exportPastpoint, importPastpoint, parseDump } from "@kernel/backup";
 import { db } from "@kernel/storage";
+import { useKernel } from "@kernel/context";
+import { eventJournal } from "@kernel/eventJournal";
 import { LlmError, listModels } from "@kernel/llm";
 import {
   isKeepAlivePlaying,
@@ -40,6 +42,7 @@ function summarizeModels(ids: string[]) {
 }
 
 export function SettingsPage() {
+  const { bus } = useKernel();
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [keySaved, setKeySaved] = useState(false);
@@ -677,6 +680,19 @@ export function SettingsPage() {
       <details className="paper-dev">
         <summary>开发检查</summary>
         <div className="paper-box">
+          <div className="paper-row">
+            <span>
+              <b>恢复待处理事件</b>
+              <small>重试已达到自动重试上限的事件。</small>
+            </span>
+            <button type="button" className="pill" onClick={() => void (async () => {
+              try {
+                await bus.resume(true);
+                const remaining = await eventJournal.list();
+                note(`仍有 ${remaining.length} 条事件待处理。`);
+              } catch { note("事件恢复失败，请稍后重试。"); }
+            })()}>重试</button>
+          </div>
           <div className="paper-row">
             <span>
               <b>试一次越权写入</b>

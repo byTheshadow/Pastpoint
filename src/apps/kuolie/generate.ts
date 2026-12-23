@@ -1,4 +1,5 @@
-import { consolidateTrial, changeTrialHistory } from "@kernel/memoryConsolidation";
+import { withResourceLock } from "@kernel/resourceLock";
+import { consolidateTrial, changeTrialHistory, trimTrialHistory } from "@kernel/memoryConsolidation";
 import { loadGuidance } from "@kernel/guidance";
 import { readWriterMemories } from "@kernel/memoryAccess";
 import { loadLlmConfig } from "@apps/settings/config";
@@ -70,11 +71,7 @@ export async function pruneKuolieRecords() {
     }
     const lines = trial.lines ?? [];
     if (lines.length <= TRIAL_LINE_CAP) continue;
-    const kept = lines
-      .slice()
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-      .slice(-TRIAL_LINE_CAP);
-    await kuolieData.putTrial({ ...trial, lines: kept });
+    await trimTrialHistory(trial, TRIAL_LINE_CAP);
   }
 
   for (const row of applications) {
@@ -187,12 +184,19 @@ async function generateTrialLine(trial: KuolieTrial, writers: Writer[]) {
 }
 
 export async function replyToTrial(trial: KuolieTrial, writers: Writer[]) {
-  const { other, line } = await generateTrialLine(trial, writers);
-  const next = { ...trial, lines: [...(trial.lines ?? []), line] };
-  await kuolieData.putTrial(next);
-  void loadLlmConfig().then(cfg => consolidateTrial(next, other, cfg))
+  const result = await withResourceLock("generate_trial_" + trial.id, async lease => {
+    const current = await db.get<KuolieTrial>("kuolie_trials", trial.id);
+    if (!current || current.status !== "active" || JSON.stringify(current) !== JSON.stringify(trial))
+      throw new Error("试聊已变化，请刷新后重试。");
+    const { other, line } = await generateTrialLine(current, writers);
+    const next = { ...current, lines: [...(current.lines ?? []), line] };
+    await db.atomic("kuolie", [{ store: "kuolie_trials", put: next }], lease,
+      { store: "kuolie_trials", id: trial.id, value: current });
+    return { other, next };
+  });
+  void loadLlmConfig().then(cfg => consolidateTrial(result.next, result.other, cfg))
     .catch(error => console.warn("[memory] 皮下整理失败", error));
-  return next;
+  return result.next;
 }
 
 export async function rerollTrialReply(trial: KuolieTrial, writers: Writer[]) {
@@ -209,7 +213,7 @@ export async function rerollTrialLine(trial: KuolieTrial, writers: Writer[], lin
   const { other, line } = await generateTrialLine({ ...trial, lines: before }, writers);
   lines[idx] = { ...line, id: lines[idx].id, createdAt: lines[idx].createdAt };
   const merged = { ...trial, lines };
-  await changeTrialHistory(trial.id, other.id, () => kuolieData.putTrial(merged));
+  await changeTrialHistory(trial.id, other.id, merged, trial);
   return merged;
 }
 

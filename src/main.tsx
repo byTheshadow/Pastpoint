@@ -1,3 +1,4 @@
+import { pruneDiagnostics } from "@kernel/maintenance";
 import { registerMemoryListeners } from "@apps/memory/register";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -22,6 +23,11 @@ registerMemoryListeners(kernel.bus);
 
 async function boot() {
   await seedIfNeeded();
+  void pruneDiagnostics();
+  void kernel.bus.resume().catch(() => console.warn("[bus] 事件恢复失败"));
+  const resumeEvents = () => { void kernel.bus.resume().catch(() => console.warn("[bus] 事件恢复失败")); };
+  window.addEventListener("online", resumeEvents);
+  window.setInterval(resumeEvents, 60000);
   const root = document.getElementById("root");
   if (!root) throw new Error("missing #root");
   createRoot(root).render(

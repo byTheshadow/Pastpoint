@@ -52,7 +52,7 @@ function openRaw(): Promise<IDBDatabase> {
       if (!notes.indexNames.contains("writer_scope")) notes.createIndex("writer_scope", ["ownerWriterId", "scope"]);
       if (!notes.indexNames.contains("skin")) notes.createIndex("skin", "skinId");
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => { req.result.onversionchange = () => req.result.close(); resolve(req.result); };
     req.onerror = () => reject(req.error);
   });
 }
@@ -66,11 +66,17 @@ function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
 
 export class SandboxDB {
   private db: IDBDatabase | null = null;
+  private opening: Promise<IDBDatabase> | null = null;
 
   async open() {
-    if (this.db) return this.db;
-    this.db = await openRaw();
-    return this.db;
+    if (this.db) { try { this.db.transaction("kernel_meta", "readonly"); return this.db; } catch { this.db = null; } }
+    if (!this.opening) this.opening = openRaw().then(database => {
+      this.db = database;
+      const previous = database.onversionchange;
+      database.onversionchange = event => { previous?.call(database, event); this.db = null; };
+      return database;
+    }).finally(() => { this.opening = null; });
+    return this.opening;
   }
 
   private assertWrite(app: AppId | "kernel", store: StoreName) {
@@ -111,6 +117,12 @@ export class SandboxDB {
     return value as T[];
   }
 
+  async prefixList<T>(store: StoreName, prefix: string): Promise<T[]> {
+    const database = await this.open();
+    const tx = database.transaction(store, "readonly");
+    return reqToPromise(tx.objectStore(store).getAll(IDBKeyRange.bound(prefix, prefix + "\uffff"))) as Promise<T[]>;
+  }
+
   async indexPage<T>(store: StoreName, index: string, range: IDBKeyRange, limit: number, direction: IDBCursorDirection = "prev"): Promise<T[]> {
     const db = await this.open();
     const tx = db.transaction(store, "readonly");
@@ -145,6 +157,99 @@ export class SandboxDB {
         try { result = reduce(result, cursor.value as T); cursor.continue(); }
         catch (error) { reject(error); }
       };
+    });
+  }
+
+  /** Commit related writes together, optionally checking a lease in the same transaction. */
+  async atomic(app: AppId | "kernel", operations: Array<
+    { store: StoreName; put: { id: string } & Record<string, unknown> } | { store: StoreName; delete: string } | { store: StoreName; clear: true }
+  >, lease?: { id: string; token: string }, expected?: { store: StoreName; id: string; value: unknown },
+    checks?: { extraLease?: { id: string; token: string }; messagePage?: { roomId: string; messages: unknown[] };
+      requireIdle?: boolean; memoryVersion?: number; bumpMemoryVersion?: boolean }) {
+    for (const op of operations) this.assertWrite(app, op.store);
+    const stores = [...new Set<StoreName>([...operations.map(op => op.store), ...(lease || checks?.extraLease || checks?.requireIdle || checks?.memoryVersion !== undefined || checks?.bumpMemoryVersion ? ["kernel_meta" as const] : []), ...(expected ? [expected.store] : []), ...(checks?.messagePage ? ["xifang_messages" as const] : [])])];
+    if (!stores.length) return;
+    const db = await this.open();
+    const tx = db.transaction(stores, "readwrite");
+    return new Promise<void>((resolve, reject) => {
+      let failure: Error | undefined;
+      const apply = () => {
+        try {
+          for (const op of operations) {
+            const store = tx.objectStore(op.store);
+            if ("put" in op) store.put(op.put);
+            else if ("delete" in op) store.delete(op.delete);
+            else store.clear();
+          }
+        } catch (error) {
+          failure = error instanceof Error ? error : new Error(String(error));
+          tx.abort();
+        }
+      };
+      const checkMemory = () => {
+        if (checks?.memoryVersion === undefined && !checks?.bumpMemoryVersion) { apply(); return; }
+        const store = tx.objectStore("kernel_meta");
+        const req = store.get("memory_data_version");
+        req.onsuccess = () => {
+          const value = (req.result as { value?: number } | undefined)?.value ?? 0;
+          if (checks?.memoryVersion !== undefined && value !== checks.memoryVersion) {
+            failure = new Error("记忆已在其他页面变化，请重新整理。"); tx.abort(); return;
+          }
+          if (checks?.bumpMemoryVersion) store.put({ id: "memory_data_version", value: value + 1 });
+          apply();
+        };
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(failure ?? tx.error ?? new Error("事务失败"));
+      tx.onabort = () => reject(failure ?? tx.error ?? new Error("事务已中止"));
+      const checkPage = () => {
+        const page = checks?.messagePage;
+        if (!page) { checkMemory(); return; }
+        const range = IDBKeyRange.bound([page.roomId, ""], [page.roomId, "\uffff"]);
+        const req = tx.objectStore("xifang_messages").index("room_time").openCursor(range, "prev");
+        const rows: unknown[] = [];
+        const finish = () => {
+          if (JSON.stringify(rows.reverse()) !== JSON.stringify(page.messages)) {
+            failure = new Error("对话已变化，请重新请求回复。"); tx.abort();
+          } else checkMemory();
+        };
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (!cursor || rows.length >= 60) { finish(); return; }
+          rows.push(cursor.value);
+          cursor.continue();
+        };
+      };
+      const checkExpected = () => {
+        if (!expected) { checkPage(); return; }
+        const req = tx.objectStore(expected.store).get(expected.id);
+        req.onsuccess = () => {
+          if (JSON.stringify(req.result) !== JSON.stringify(expected.value)) {
+            failure = new Error("内容已在其他页面变化，请刷新后重试");
+            tx.abort();
+          } else checkPage();
+        };
+      };
+      const leases = [lease, checks?.extraLease].filter((item): item is { id: string; token: string } => Boolean(item));
+      const checkLease = (index: number) => {
+        if (index === leases.length) { checkExpected(); return; }
+        const current = leases[index];
+        const req = tx.objectStore("kernel_meta").get(current.id);
+        req.onsuccess = () => {
+          if (req.result?.token !== current.token) {
+            failure = new Error("整理锁已失效，请重试");
+            tx.abort();
+          } else checkLease(index + 1);
+        };
+      };
+      if (checks?.requireIdle) {
+        const req = tx.objectStore("kernel_meta").getAll(IDBKeyRange.bound("lease_", "lease_\uffff"));
+        req.onsuccess = () => {
+          if ((req.result as { expires?: number }[]).some(row => (row.expires ?? 0) > Date.now())) {
+            failure = new Error("有任务正在运行，请稍后恢复备份。"); tx.abort();
+          } else checkLease(0);
+        };
+      } else checkLease(0);
     });
   }
 

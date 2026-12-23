@@ -419,7 +419,7 @@ export function KuoliePage() {
       lines: (openTrial.lines ?? []).filter((row) => row.id !== lineId),
     };
     const otherId = openTrial.writerA === SEED_IDS.humanWriter ? openTrial.writerB : openTrial.writerA;
-    try { await changeTrialHistory(openTrial.id, otherId, () => kuolieData.putTrial(next)); }
+    try { await changeTrialHistory(openTrial.id, otherId, next, openTrial); }
     catch (error) { setTrialErr(error instanceof Error ? error.message : "删除失败"); return; }
     trials.reload();
   }

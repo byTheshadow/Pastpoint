@@ -102,3 +102,75 @@ test("always entries precede keyword entries when budget is tight", () => {
   const keyword = { id: "a", title: "词", content: "x".repeat(4000), trigger: "keyword" };
   assert.deepEqual(fitWorldbook([keyword, always]), [always]);
 });
+
+test("durable events replay after a failed delivery", async () => {
+  const entries = new Map();
+  const journal = {
+    save: async entry => { entries.set(entry.event.id, entry); },
+    remove: async id => { entries.delete(id); },
+    get: async id => entries.get(id),
+    list: async () => [...entries.values()],
+    exclusive: async (_id, work) => work(),
+  };
+  const bus = new EventBus(journal);
+  let calls = 0;
+  bus.subscribe("xifang.reply.saved", async () => { calls++; }, { retrySafe: true });
+  const event = { id: "e", at: new Date().toISOString(), type: "xifang.reply.saved",
+    source: "xifang", payload: { roomId: "r", skinId: "s" } };
+  await journal.save({ event, attempts: 3 });
+  await bus.resume();
+  assert.equal(calls, 0);
+  await bus.resume(true);
+  assert.equal(calls, 1);
+  assert.equal(entries.size, 0);
+});
+
+test("LLM requests honor cancellation and timeout without fallback", async () => {
+  const { chatCompletions } = loadModule("src/kernel/llm.ts");
+  const config = { baseUrl: "https://example.test", apiKey: "test", model: "test",
+    fallback: { baseUrl: "https://backup.test", apiKey: "test", model: "test" } };
+  const original = global.fetch;
+  let calls = 0;
+  global.fetch = (_url, { signal }) => new Promise((_, reject) => {
+    calls++;
+    const abort = () => reject(new Error("aborted"));
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+  });
+  try {
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(chatCompletions(config, [], "test", { signal: controller.signal }),
+      error => error.kind === "cancelled");
+    await assert.rejects(chatCompletions(config, [], "test", { timeoutMs: 10 }),
+      error => error.kind === "timeout");
+    assert.equal(calls, 2);
+  } finally { global.fetch = original; }
+});
+
+test("LLM fallback only retries eligible HTTP responses", async () => {
+  const { chatCompletions } = loadModule("src/kernel/llm.ts");
+  const config = { baseUrl: "https://example.test", apiKey: "test", model: "test",
+    fallback: { baseUrl: "https://backup.test", apiKey: "test", model: "test" } };
+  const original = global.fetch;
+  const urls = [];
+  global.fetch = async url => {
+    urls.push(url);
+    return urls.length === 1 ? new Response("", { status: 503 })
+      : new Response(JSON.stringify({ choices: [{ message: { content: " ok " } }] }), { status: 200 });
+  };
+  try {
+    assert.equal(await chatCompletions(config, []), "ok");
+    assert.deepEqual(urls, ["https://example.test/chat/completions", "https://backup.test/chat/completions"]);
+  } finally { global.fetch = original; }
+});
+
+test("invalidating a memory follows transitive dependencies", () => {
+  const { dependentMemoryIds } = loadModule("src/kernel/memoryDependencies.ts");
+  const notes = [
+    { id: "third", source: { memoryIds: ["second"] } },
+    { id: "second", source: { memoryIds: ["first"] } },
+    { id: "unrelated", source: { memoryIds: ["other"] } },
+  ];
+  assert.deepEqual([...dependentMemoryIds(notes, ["first"])].sort(), ["first", "second", "third"]);
+});

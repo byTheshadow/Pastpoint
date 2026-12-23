@@ -5,7 +5,7 @@ export function registerYuexiListeners(bus: EventBus) {
   bus.subscribe("xifang.room.promoted", (event) => {
     if (event.type !== "xifang.room.promoted") return;
     return markFormal(event.payload.fromPostId);
-  });
+  }, { retrySafe: true });
 }
 
 async function markFormal(fromPostId: string | null) {

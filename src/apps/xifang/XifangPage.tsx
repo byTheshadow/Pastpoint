@@ -1,3 +1,5 @@
+import { journalOperation } from "@kernel/eventJournal";
+import { db } from "@kernel/storage";
 import { NewRoom } from "./NewRoom";
 
 
@@ -133,6 +135,8 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const [saveBusy, setSaveBusy] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
   const [generating, setGenerating] = useState(false);
+  const generation = useRef<AbortController | null>(null);
+  useEffect(() => () => { generation.current?.abort(); }, [roomId]);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [quote, setQuote] = useState<PlayQuote | null>(null);
@@ -243,12 +247,15 @@ function RoomScreen({ roomId }: { roomId: string }) {
     setGenerating(true);
     setError(null);
     try {
-      await requestReply(room);
+      const controller = new AbortController();
+      generation.current = controller;
+      await requestReply(room, undefined, controller.signal);
       await reloadMessages();
     } catch (err) {
       fail(err);
       await reloadMessages();
     } finally {
+      generation.current = null;
       setGenerating(false);
     }
   }
@@ -268,12 +275,10 @@ function RoomScreen({ roomId }: { roomId: string }) {
   async function promote() {
     if (!room || room.stage !== "try") return;
     const next = { ...room, stage: "formal" as const };
-    await xifangData.putRoom(next);
-    kernel.bus.publish("xifang", {
-    type: "xifang.room.promoted",
-      source: "xifang",
-      payload: { roomId: room.id, fromPostId: room.fromPostId },
-    });
+    await kernel.bus.publishCommitted("xifang", {
+      type: "xifang.room.promoted", source: "xifang", payload: { roomId: room.id, fromPostId: room.fromPostId },
+    }, entry => db.atomic("kernel", [{ store: "xifang_rooms", put: next }, journalOperation(entry)],
+      undefined, { store: "xifang_rooms", id: room.id, value: room }));
     setRoom(next);
     rooms.reload();
   }
@@ -628,6 +633,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           >
             <Send size={16} strokeWidth={1.9} />
           </button>
+          {generating && generation.current ? <button type="button" onClick={() => generation.current?.abort()}>取消生成</button> : null}
           <button
             type="button"
             className="trial-ico pri xf-spark"
