@@ -3668,7 +3668,7 @@ button.quiet-back {
   place-items: center;
   box-sizing: border-box;
   margin: 0;
-  padding: max(96px, calc(env(safe-area-inset-top, 0px) + 80px)) 24px 48px;
+  padding: 24px;
   overflow: hidden;
   pointer-events: none;
 }

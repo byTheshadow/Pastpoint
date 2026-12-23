@@ -339,7 +339,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   if (!room && !missing) {
     return (
       <AppPane appId="xifang" tone="chat">
-        <p className="muted pad-note">正在打开这一场…</p>
+        <StoreGate status="loading" onRetry={() => {}} />
       </AppPane>
     );
   }

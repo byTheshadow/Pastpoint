@@ -9,7 +9,7 @@ export function StoreGate({
 }: {
   status: StoreStatus;
   onRetry: () => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   if (status === "loading") {
     return (

@@ -4,6 +4,7 @@ import { SubAppErrorBoundary } from "@kernel/SubAppErrorBoundary";
 import type { AppId } from "@kernel/apps";
 import { AppShell } from "./shell/AppShell";
 import HomePage from "@apps/home/HomePage";
+import { StoreGate } from "@apps/_shared/StoreGate";
 
 const KuoliePage = lazy(() => import("@apps/kuolie/KuoliePage"));
 const YuexiPage = lazy(() => import("@apps/yuexi/YuexiPage"));
@@ -19,7 +20,7 @@ const PromptsPage = lazy(() => import("@apps/prompts/PromptsPage"));
 function sandbox(appId: AppId, Page: ComponentType) {
   return (
     <SubAppErrorBoundary appId={appId}>
-      <Suspense fallback={<p className="muted">这一站正在靠岸…</p>}>
+      <Suspense fallback={<StoreGate status="loading" onRetry={() => {}} />}>
         <Page />
       </Suspense>
     </SubAppErrorBoundary>
