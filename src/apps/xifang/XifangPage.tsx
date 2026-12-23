@@ -7,6 +7,7 @@ import { roomMessagePage } from "./data";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
 import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useStore";
+import { useRoomPreviews } from "@apps/_shared/useRoomPreviews";
 import type { MeProfile, PlayRoom, PlayScene, RoomMessage, Skin } from "@kernel/models";
 import { LlmError } from "@kernel/llm";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -37,15 +38,7 @@ export function XifangPage() {
 
 function RoomList() {
   const rooms = useStoreList<PlayRoom>("xifang_rooms");
-  const [previews, setPreviews] = useState<RoomMessage[]>([]);
-  const roomKey = rooms.rows.map(r => r.id).join(",");
-  useEffect(() => {
-    let alive = true;
-    void Promise.all(rooms.rows.map(r => roomMessagePage(r.id, 1))).then(pages => {
-      if (alive) setPreviews(pages.flat());
-    }).catch(() => { if (alive) setPreviews([]); });
-    return () => { alive = false; };
-  }, [roomKey]);
+  const { rows: previews } = useRoomPreviews(rooms.rows.map(r => r.id), 1);
   const skins = useStoreList<Skin>("kernel_skins");
   const profiles = useStoreList<MeProfile>("me_profile");
   const nameOf = (id: string) => skins.rows.find((skin) => skin.id === id)?.name ?? "皮";
@@ -157,6 +150,26 @@ function RoomScreen({ roomId }: { roomId: string }) {
     setMessages(page);
     setHasOlder(page.length === 60);
   }
+
+  useEffect(() => {
+    let alive = true;
+    let request = 0;
+    const refresh = () => {
+      const sequence = ++request;
+      void messagesForRoom(roomId).then(page => {
+        if (!alive || sequence !== request) return;
+        setMessages(previous => {
+          const first = page[0];
+          const older = first ? previous.filter(m => m.createdAt < first.createdAt ||
+            (m.createdAt === first.createdAt && m.id < first.id)) : [];
+          return [...older, ...page];
+        });
+        setHasOlder(page.length === 60);
+      }).catch(() => {});
+    };
+    const unsubscribe = db.subscribe("xifang_messages", refresh);
+    return () => { alive = false; unsubscribe(); };
+  }, [roomId]);
 
   useEffect(() => {
     let alive = true;

@@ -237,6 +237,8 @@ export type RoomMessage = {
 };
 
 export type RoomSave = {
+  /** Explicit private collection of in-character text at save time. */
+  text?: string;
   pending?: boolean;
   id: SaveId;
   roomId: RoomId;

@@ -13,6 +13,7 @@ const BACK_ICON: Partial<Record<AppId, GlassIconName>> = {
   me: "user",
   worldbook: "file",
   memory: "file",
+  prompts: "file",
   xilu: "file",
   settings: "half",
 };

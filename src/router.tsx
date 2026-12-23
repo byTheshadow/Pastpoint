@@ -14,6 +14,7 @@ const MePage = lazy(() => import("@apps/me/MePage"));
 const WorldbookPage = lazy(() => import("@apps/worldbook/WorldbookPage"));
 const MemoryPage = lazy(() => import("@apps/memory/MemoryPage"));
 const SettingsPage = lazy(() => import("@apps/settings/SettingsPage"));
+const PromptsPage = lazy(() => import("@apps/prompts/PromptsPage"));
 
 function sandbox(appId: AppId, Page: ComponentType) {
   return (
@@ -47,6 +48,7 @@ export const router = createHashRouter([
       { path: "me", element: sandbox("me", MePage) },
       { path: "worldbook", element: sandbox("worldbook", WorldbookPage) },
       { path: "memory", element: sandbox("memory", MemoryPage) },
+      { path: "prompts", element: sandbox("prompts", PromptsPage) },
       { path: "settings", element: sandbox("settings", SettingsPage) },
     ],
   },

@@ -67,6 +67,34 @@ function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
 export class SandboxDB {
   private db: IDBDatabase | null = null;
   private opening: Promise<IDBDatabase> | null = null;
+  private listeners = new Map<StoreName, Set<() => void>>();
+  private channel: BroadcastChannel | null = null;
+
+  private connectChanges() {
+    if (this.channel || typeof window === "undefined" || typeof BroadcastChannel === "undefined") return;
+    this.channel = new BroadcastChannel("pastpoint-store-changes");
+    this.channel.onmessage = event => {
+      if (Array.isArray(event.data)) this.notify(event.data as StoreName[], false);
+    };
+  }
+
+  subscribe(store: StoreName, listener: () => void) {
+    this.connectChanges();
+    const set = this.listeners.get(store) ?? new Set<() => void>();
+    set.add(listener);
+    this.listeners.set(store, set);
+    return () => { set.delete(listener); };
+  }
+
+  private notify(stores: StoreName[], broadcast = true) {
+    for (const store of new Set(stores)) {
+      for (const listener of this.listeners.get(store) ?? []) listener();
+    }
+    if (broadcast) {
+      this.connectChanges();
+      this.channel?.postMessage(stores);
+    }
+  }
 
   async open() {
     if (this.db) { try { this.db.transaction("kernel_meta", "readonly"); return this.db; } catch { this.db = null; } }
@@ -98,7 +126,7 @@ export class SandboxDB {
     const tx = db.transaction(store, "readwrite");
     tx.objectStore(store).put(value);
     await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => { this.notify([store]); resolve(); };
       tx.onerror = () => reject(tx.error);
     });
   }
@@ -199,7 +227,7 @@ export class SandboxDB {
           apply();
         };
       };
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => { this.notify(operations.map(op => op.store)); resolve(); };
       tx.onerror = () => reject(failure ?? tx.error ?? new Error("事务失败"));
       tx.onabort = () => reject(failure ?? tx.error ?? new Error("事务已中止"));
       const checkPage = () => {
@@ -259,7 +287,7 @@ export class SandboxDB {
     const tx = db.transaction(store, "readwrite");
     tx.objectStore(store).clear();
     await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => { this.notify([store]); resolve(); };
       tx.onerror = () => reject(tx.error);
     });
   }
@@ -270,7 +298,7 @@ export class SandboxDB {
     const tx = db.transaction(store, "readwrite");
     tx.objectStore(store).delete(id);
     await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => { this.notify([store]); resolve(); };
       tx.onerror = () => reject(tx.error);
     });
   }
@@ -282,7 +310,7 @@ export class SandboxDB {
     const tx = db.transaction(names, "readwrite");
     for (const name of names) tx.objectStore(name).clear();
     await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => { this.notify(names); resolve(); };
       tx.onerror = () => reject(tx.error);
     });
   }

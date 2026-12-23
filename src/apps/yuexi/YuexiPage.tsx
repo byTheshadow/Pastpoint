@@ -83,6 +83,10 @@ export function YuexiPage() {
     );
   }
 
+  function openRoomOf(postId: string) {
+    return rooms.rows.find(row => row.fromPostId === postId && row.status === "open");
+  }
+
   function isFormalTape(postId: string) {
     if (formalRoomOf(postId)) return true;
     return apps.rows.some(
@@ -369,7 +373,7 @@ export function YuexiPage() {
             );
             return app ? row.id === app.fromSkinId : false;
           })}
-          formalRoom={formalRoomOf(briefing.id) ?? null}
+          formalRoom={openRoomOf(briefing.id) ?? null}
           onClose={() => setBriefing(null)}
           onEntered={() => {
             apps.reload();
@@ -771,20 +775,19 @@ function ReplyBriefing({
         fromWriterId: SEED_IDS.humanWriter,
         fromSkinId: userSkin.id,
         reason: "",
-        status: "formal",
+        status: "trying",
         createdAt: existingApp?.createdAt ?? new Date().toISOString(),
       };
       await kernel.bus.publishCommitted("yuexi", {
         type: "yuexi.application.accepted", source: "yuexi",
         payload: { applicationId: application.id, postId: post.id, userSkinId: userSkin.id,
-          partnerSkinId: post.skinId, relation: post.relationWanted, stage: "formal" },
+          partnerSkinId: post.skinId, relation: post.relationWanted, stage: "try" },
       }, entry => db.atomic("kernel", [
         { store: "kernel_skins", put: userSkin },
         { store: "yuexi_applications", put: application },
         { store: "yuexi_posts", put: { ...post, filled: true } },
         journalOperation(entry),
-      ]));
-      onEntered();
+      ], undefined, { store: "yuexi_posts", id: post.id, value: post }));
       await waitForRoom(post.id);
       const listed = await xifangData.listRooms();
       const room = listed.find(
@@ -792,7 +795,8 @@ function ReplyBriefing({
           row.fromPostId === post.id &&
           row.status === "open",
       );
-      if (!room) throw new Error("正式场还没打开。再试一次。");
+      if (!room) throw new Error("试戏场还没打开，请稍后查看对戏列表。");
+      onEntered();
       onNavigate(room.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

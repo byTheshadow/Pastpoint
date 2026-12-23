@@ -101,7 +101,7 @@ export function MemoryPage() {
   const notes = useStoreList<MemoryNote>("memory_notes");
   const writers = useStoreList<Writer>("kernel_writers");
   const roomNotes = useMemo(() => notes.rows.filter(n => n.scope !== "writer"), [notes.rows]);
-  const storeStatus = combineStoreStatus(skins.status, rooms.status, notes.status);
+  const storeStatus = combineStoreStatus(skins.status, rooms.status, notes.status, writers.status);
 
   const others = useMemo(
     () =>
@@ -292,10 +292,10 @@ export function MemoryPage() {
           skins.reload();
           rooms.reload();
           notes.reload();
+          writers.reload();
         }}
       >
         <div className="mem-shell">
-          <WriterMemories writers={writers.rows.filter(w => w.kind === "simulated")} notes={notes.rows} onChange={notes.reload} />
           <header className="mem-header">
             <div className="mem-brand">
               <div className="mem-eyebrow">
@@ -438,6 +438,8 @@ export function MemoryPage() {
             </section>
           ) : null}
 
+          <WriterMemories writers={writers.rows.filter((w) => w.kind === "simulated")} notes={notes.rows} onChange={notes.reload} />
+
           {active ? (
             <>
               <div className="mem-section-label">
@@ -451,7 +453,7 @@ export function MemoryPage() {
                   className={`mem-win${roomFilter === ALL_ROOMS ? " is-on" : ""}`}
                   onClick={() => setRoomFilter(ALL_ROOMS)}
                 >
-                  <span>全部场</span>
+                  <span className="mem-win-label">全部场</span>
                   <span className="mem-win-n">{totalForSkin}</span>
                 </button>
                 {skinRooms.map((room) => {
@@ -463,7 +465,7 @@ export function MemoryPage() {
                       className={`mem-win${roomFilter === room.id ? " is-on" : ""}`}
                       onClick={() => setRoomFilter(room.id)}
                     >
-                      <span>{roomLabel(room, skins.rows)}</span>
+                      <span className="mem-win-label">{roomLabel(room, skins.rows)}</span>
                       <span className="mem-win-n">{count}</span>
                     </button>
                   );
@@ -475,7 +477,7 @@ export function MemoryPage() {
                     className={`mem-win${roomFilter === pill.key ? " is-on" : ""}`}
                     onClick={() => setRoomFilter(pill.key)}
                   >
-                    <span>{pill.label}</span>
+                    <span className="mem-win-label">{pill.label}</span>
                     <span className="mem-win-n">{pill.count}</span>
                   </button>
                 ))}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { AppPane } from "@apps/_shared/AppPane";
 import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useStore";
+import { useRoomPreviews } from "@apps/_shared/useRoomPreviews";
 import { identity } from "@kernel/identity";
 import { createId } from "@kernel/ids";
 import type { SkinId } from "@kernel/ids";
@@ -9,7 +10,6 @@ import type {
   KuolieTrial,
   MeProfile,
   PlayRoom,
-  RoomMessage,
   Skin,
   WorldbookBook,
   WorldbookEntry,
@@ -43,7 +43,7 @@ export function MePage() {
   const friendships = useStoreList<Friendship>("kuolie_friendships");
   const trials = useStoreList<KuolieTrial>("kuolie_trials");
   const rooms = useStoreList<PlayRoom>("xifang_rooms");
-  const messages = useStoreList<RoomMessage>("xifang_messages");
+  const messages = useRoomPreviews(rooms.rows.filter(room => room.status === "open").map(room => room.id), 2);
   const worldbook = useStoreList<WorldbookEntry>("worldbook_entries");
   const books = useStoreList<WorldbookBook>("worldbook_books");
   const profiles = useStoreList<MeProfile>("me_profile");

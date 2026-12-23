@@ -15,8 +15,10 @@ export function XiluPage() {
         <ul>
           {records.rows.map((record) => (
             <li key={record.id}>
-              {record.title}
-              {record.published ? " · 已晒戏" : " · 私密"}
+              <details>
+                <summary>{record.title}{record.published ? " · 已晒戏" : " · 私密"}</summary>
+                <p style={{ whiteSpace: "pre-wrap" }}>{record.excerpt}</p>
+              </details>
             </li>
           ))}
         </ul>

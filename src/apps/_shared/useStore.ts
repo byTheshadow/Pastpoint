@@ -17,6 +17,8 @@ export function useStoreList<T>(store: StoreName) {
   const [status, setStatus] = useState<StoreStatus>("loading");
   const [tick, setTick] = useState(0);
 
+  useEffect(() => db.subscribe(store, () => setTick(n => n + 1)), [store]);
+
   useEffect(() => {
     let alive = true;
     setStatus("loading");

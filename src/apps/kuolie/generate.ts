@@ -67,17 +67,14 @@ export async function pruneKuolieRecords() {
   ]);
 
   for (const trial of trials) {
-    if (trial.status === "expired") {
-      await kuolieData.deleteTrial(trial.id);
-      continue;
-    }
+    if (trial.status === "expired") continue;
     const lines = trial.lines ?? [];
     if (lines.length <= TRIAL_LINE_CAP) continue;
     await trimTrialHistory(trial, TRIAL_LINE_CAP);
   }
 
   for (const row of applications) {
-    if (row.status === "expired" || row.status === "declined") {
+    if (row.status === "declined") {
       await kuolieData.deleteApplication(row.id);
       continue;
     }
@@ -184,9 +181,10 @@ async function generateTrialLine(trial: KuolieTrial, writers: Writer[]) {
 export async function replyToTrial(trial: KuolieTrial, writers: Writer[]) {
   const result = await withResourceLock("generate_trial_" + trial.id, async lease => {
     const current = await db.get<KuolieTrial>("kuolie_trials", trial.id);
-    if (!current || current.status !== "active" || JSON.stringify(current) !== JSON.stringify(trial))
+    if (!current || current.status !== "active" || Date.parse(current.endsAt) <= Date.now() || JSON.stringify(current) !== JSON.stringify(trial))
       throw new Error("试聊已变化，请刷新后重试。");
     const { other, line } = await generateTrialLine(current, writers);
+    if (Date.parse(current.endsAt) <= Date.now()) throw new Error("窗已经合上。");
     const next = { ...current, lines: [...(current.lines ?? []), line] };
     await db.atomic("kuolie", [{ store: "kuolie_trials", put: next }], lease,
       { store: "kuolie_trials", id: trial.id, value: current });
@@ -204,11 +202,13 @@ export async function rerollTrialReply(trial: KuolieTrial, writers: Writer[]) {
 }
 
 export async function rerollTrialLine(trial: KuolieTrial, writers: Writer[], lineId: string) {
+  if (trial.status !== "active" || Date.parse(trial.endsAt) <= Date.now()) throw new Error("这条试聊已结束。");
   const lines = [...(trial.lines ?? [])];
   const idx = lines.findIndex(row => row.id === lineId);
   if (idx < 0 || lines[idx].writerId === SEED_IDS.humanWriter) throw new Error("找不到可重来的回复。");
   const before = lines.slice(0, idx);
   const { other, line } = await generateTrialLine({ ...trial, lines: before }, writers);
+  if (Date.parse(trial.endsAt) <= Date.now()) throw new Error("这条试聊已结束。");
   lines[idx] = { ...line, id: lines[idx].id, createdAt: lines[idx].createdAt };
   const merged = { ...trial, lines };
   await changeTrialHistory(trial.id, other.id, merged, trial);

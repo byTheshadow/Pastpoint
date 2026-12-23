@@ -1,4 +1,5 @@
 import { changeTrialHistory } from "@kernel/memoryConsolidation";
+import { db } from "@kernel/storage";
 import {
   useEffect,
   useState,
@@ -87,6 +88,12 @@ export function KuoliePage() {
   } | null>(null);
   const [trialErr, setTrialErr] = useState<string | null>(null);
   const [openActsId, setOpenActsId] = useState<string | null>(null);
+  const [clock, setClock] = useState(Date.now);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const ordered = [...posts.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const writerOf = (id: string) => writers.rows.find((row) => row.id === id);
@@ -316,12 +323,12 @@ export function KuoliePage() {
   async function declineExpiry(trial: KuolieTrial) {
     setBusy(true);
     try {
-      await kuolieData.putTrial({ ...trial, status: "expired" });
       const apps = await kuolieData.listApplications();
       const application = apps.find((row) => row.id === trial.applicationId);
-      if (application && application.status === "active") {
-        await kuolieData.putApplication({ ...application, status: "expired" });
-      }
+      await db.atomic("kuolie", [
+        { store: "kuolie_trials", put: { ...trial, status: "expired" } },
+        ...(application?.status === "active" ? [{ store: "kuolie_applications" as const, put: { ...application, status: "expired" } }] : []),
+      ], undefined, { store: "kuolie_trials", id: trial.id, value: trial });
       await markTrialPrompted(trial.id);
       await pruneKuolieRecords();
       applications.reload();
@@ -357,7 +364,8 @@ export function KuoliePage() {
         ...openTrial,
         lines: [...(openTrial.lines ?? []), line],
       };
-      await kuolieData.putTrial(withMine);
+      await db.atomic("kuolie", [{ store: "kuolie_trials", put: withMine }], undefined,
+        { store: "kuolie_trials", id: openTrial.id, value: openTrial });
       setDraft("");
       setQuote(null);
       trials.reload();
@@ -413,7 +421,7 @@ export function KuoliePage() {
   }
 
   async function deleteLine(lineId: string) {
-    if (!openTrial || busy || generating) return;
+    if (!openTrial || busy || generating || !isTrialWritable(openTrial)) return;
     const next: KuolieTrial = {
       ...openTrial,
       lines: (openTrial.lines ?? []).filter((row) => row.id !== lineId),
@@ -455,7 +463,7 @@ export function KuoliePage() {
     void markTrialPrompted(due.id);
     confirmFriends(due, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trials.rows, promptedTrialIds, modal, busy]);
+  }, [trials.rows, promptedTrialIds, modal, busy, clock]);
 
   const problem = posts.error || applications.error || trials.error || writers.error;
   const liveStatus = (status: TrialStatus) =>

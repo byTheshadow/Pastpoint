@@ -92,7 +92,7 @@ export type EventJournal = {
 };
 
 const DURABLE = new Set<DomainEvent["type"]>([
-  "yuexi.application.accepted", "xifang.room.promoted", "xifang.reply.saved",
+  "yuexi.application.accepted", "xifang.room.promoted", "xifang.reply.saved", "xifang.save.created",
 ]);
 
 export class EventBus {

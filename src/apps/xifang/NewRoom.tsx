@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 export function NewRoom({ skins }: { skins: Skin[] }) {
   const navigate = useNavigate();
   const mine = skins.filter(s => s.writerId === SEED_IDS.humanWriter);
-  const others = skins.filter(s => s.writerId !== SEED_IDS.humanWriter && s.mirror);
+  const others = skins.filter(s => s.writerId !== SEED_IDS.humanWriter);
   const [open, setOpen] = useState(false);
   const [myId, setMyId] = useState("");
   const [otherId, setOtherId] = useState("");

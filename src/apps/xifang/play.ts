@@ -188,18 +188,28 @@ export async function saveRoom(room: PlayRoom, close = false): Promise<RoomSave 
   const events = notes.filter(n => n.kind === "event" && n.status !== "superseded")
     .sort((a,b) => a.createdAt.localeCompare(b.createdAt)).slice(-20);
   const writerNotes = await scopedNotes({ mode: "writer", writerId: other.writerId });
+  const collected: RoomMessage[] = [];
+  let before: RoomMessage | undefined;
+  while (true) {
+    const batch = await roomMessagePage(room.id, 200, before);
+    if (!batch.length) break;
+    collected.push(...batch);
+    before = batch.at(-1);
+    if (batch.length < 200) break;
+  }
   const save: RoomSave = {
     id, roomId: room.id, pending, summary: events.map(n => n.content).join("\n").slice(0, 6000),
+    text: collected.reverse().filter(m => m.layer === "in-character").map(m => m.body).join("\n\n"),
     returned: writerNotes.some(n => n.source?.roomId === room.id && n.status !== "superseded"),
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   };
-  await db.atomic("xifang", [
+  await kernel.bus.publishCommitted("xifang", {
+    type: "xifang.save.created", source: "xifang", payload: { saveId: save.id, roomId: room.id },
+  }, entry => db.atomic("kernel", [
     { store: "xifang_saves", put: save },
     ...(close ? [{ store: "xifang_rooms" as const, put: { ...current, status: "archived" } }] : []),
+    journalOperation(entry),
   ], undefined, { store: "xifang_rooms", id: room.id, value: current },
-    close ? { messagePage: { roomId: room.id, messages: page } } : undefined);
-  if (!existing) {
-    kernel.bus.publish("xifang", { type: "xifang.save.created", source: "xifang", payload: { saveId: save.id, roomId: room.id } });
-  }
+    { messagePage: { roomId: room.id, messages: page } }));
   return save;
 }

@@ -1,12 +1,11 @@
 import { useMemo, useRef, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
 import { combineStoreStatus, useStoreList } from "@apps/_shared/useStore";
+import { useRoomPreviews } from "@apps/_shared/useRoomPreviews";
 import type {
-  InboxItem,
   KuoliePost,
   PlayRecord,
   PlayRoom,
-  RoomMessage,
   Skin,
   Writer,
   YuexiPost,
@@ -50,12 +49,15 @@ function FloatMark({ src, className }: { src: string; className: string }) {
 
 export function HomeCollage() {
   const rooms = useStoreList<PlayRoom>("xifang_rooms");
-  const messages = useStoreList<RoomMessage>("xifang_messages");
+  const openFormal = useMemo(() => rooms.rows
+    .filter(r => r.stage === "formal" && r.status === "open")
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [rooms.rows]);
+  const hero = openFormal[0];
+  const messages = useRoomPreviews(hero ? [hero.id] : [], 60);
   const skins = useStoreList<Skin>("kernel_skins");
   const posts = useStoreList<YuexiPost>("yuexi_posts");
   const feed = useStoreList<KuoliePost>("kuolie_posts");
   const writers = useStoreList<Writer>("kernel_writers");
-  const inbox = useStoreList<InboxItem>("messages_inbox");
   const records = useStoreList<PlayRecord>("xilu_records");
 
   const status = combineStoreStatus(
@@ -65,19 +67,10 @@ export function HomeCollage() {
     posts.status,
     feed.status,
     writers.status,
-    inbox.status,
     records.status,
   );
   const loading = status === "loading";
 
-  const openFormal = useMemo(
-    () =>
-      rooms.rows
-        .filter((r) => r.stage === "formal" && r.status === "open")
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [rooms.rows],
-  );
-  const hero = openFormal[0];
   const heroEmpty = !loading && !hero;
   const heroSkin = hero ? otherSkin(hero, skins.rows) : undefined;
   const heroQuote = useMemo(() => {
@@ -123,7 +116,6 @@ export function HomeCollage() {
     ? new Date(latestYuexi.createdAt).getDate()
     : new Date().getDate();
 
-  const unread = inbox.rows.filter((item) => !item.read).length;
   const xiluCount = records.rows.length;
   const xiluEmpty = !loading && xiluCount === 0;
 
@@ -201,17 +193,10 @@ export function HomeCollage() {
             </div>
           </div>
           <div className="home-collage-tools">
-            <Link
-              className="home-collage-mail"
-              to="/messages"
-              aria-label={unread > 0 ? `来信 ${unread} 封未读` : "来信 · 信箱空着"}
-            >
-              <span>来信</span>
-              <span className={`home-collage-mailn${unread === 0 ? " empty" : ""}`}>{unread}</span>
-            </Link>
             <Link className="home-collage-gear" to="/settings" aria-label="设置">
               <Settings size={16} />
             </Link>
+            <Link className="home-collage-prompts" to="/prompts">提示词</Link>
           </div>
         </header>
 

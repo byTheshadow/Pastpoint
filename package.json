@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --test scripts/memory-foundation.test.cjs scripts/pwa-cache.test.cjs scripts/pwa-build.test.cjs",
+    "test": "node --test scripts/memory-foundation.test.cjs scripts/pwa-cache.test.cjs scripts/pwa-build.test.cjs scripts/cross-app.test.cjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

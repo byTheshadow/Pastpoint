@@ -3367,6 +3367,223 @@ button.quiet-back {
   padding: 9px 16px;
 }
 
+.app-pane[data-app="settings"] button.pill {
+  padding: 9px 16px;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.app-pane[data-app="settings"] button.pill.pri {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+
+.app-pane[data-app="settings"] .paper-row select,
+.app-frame .paper-row select {
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  background-color: var(--paper-white);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--blue) 50%),
+    linear-gradient(135deg, var(--blue) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 12px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 36px;
+}
+
+.app-pane[data-app="settings"] .paper-row select option,
+.app-frame .paper-row select option {
+  color: var(--ink);
+  background-color: var(--card);
+  font-size: 15px;
+  font-weight: 500;
+  padding: 10px 12px;
+}
+
+.app-pane[data-app="settings"] .paper-row select:disabled {
+  color: var(--mute);
+}
+
+.paper-mist-wrap {
+  margin-bottom: 36px;
+}
+
+.paper-mist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.paper-mist-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.paper-mist-head .pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  color: var(--blue);
+  background: var(--glass);
+  border: 1px solid var(--line);
+}
+
+.paper-mist {
+  border-radius: 22px;
+  padding: 6px 18px;
+  background: var(--glass);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.paper-mist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.paper-mist-row + .paper-mist-row {
+  border-top: 1px solid var(--line);
+}
+
+.paper-mist-row b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.paper-mist-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mute);
+}
+
+.paper-mist-status {
+  min-height: 1.2em;
+  margin: 8px 4px 0;
+  font-size: 12px;
+  color: var(--blue);
+}
+
+.app-pane[data-app="settings"] .paper-switch {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.app-pane[data-app="settings"] .paper-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.paper-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--off);
+  cursor: pointer;
+  transition: background 0.25s var(--sp);
+}
+
+.paper-switch-track::before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(14, 26, 61, 0.16);
+  transition: transform 0.28s var(--sp);
+}
+
+.app-pane[data-app="settings"] .paper-switch input:checked + .paper-switch-track {
+  background: var(--blue);
+}
+
+.app-pane[data-app="settings"] .paper-switch input:checked + .paper-switch-track::before {
+  transform: translateX(18px);
+}
+
+.app-pane[data-app="settings"] .paper-switch input:focus-visible + .paper-switch-track {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.paper-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+}
+
+.app-pane[data-app="settings"] button.paper-step-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--gl1);
+  color: var(--deep);
+  font-size: 16px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.app-pane[data-app="settings"] button.paper-step-btn:disabled {
+  opacity: 0.35;
+}
+
+.paper-step-val {
+  min-width: 52px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.paper-step-val small {
+  display: inline;
+  margin-left: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mute);
+}
+
 @keyframes ka-loop {
   from {
     transform: translateX(-20%);

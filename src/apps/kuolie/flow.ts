@@ -1,4 +1,6 @@
 import { kernel } from "@kernel/context";
+import { db } from "@kernel/storage";
+import { withResourceLock } from "@kernel/resourceLock";
 import { createId } from "@kernel/ids";
 import type { FriendshipId, TrialId } from "@kernel/ids";
 import type { Friendship, KuolieApplication, KuolieTrial, Writer } from "@kernel/models";
@@ -22,11 +24,11 @@ export async function expireDueTrials() {
   for (const trial of trials) {
     if (trial.status !== "active") continue;
     if (new Date(trial.endsAt).getTime() > now) continue;
-    await kuolieData.putTrial({ ...trial, status: "expired" });
     const application = applications.find((row) => row.id === trial.applicationId);
-    if (application && application.status === "active") {
-      await kuolieData.putApplication({ ...application, status: "expired" });
-    }
+    await db.atomic("kuolie", [
+      { store: "kuolie_trials", put: { ...trial, status: "expired" } },
+      ...(application?.status === "active" ? [{ store: "kuolie_applications" as const, put: { ...application, status: "expired" } }] : []),
+    ], undefined, { store: "kuolie_trials", id: trial.id, value: trial });
     kernel.bus.publish("kuolie", {
     type: "kuolie.trial.expired",
       source: "kuolie",
@@ -38,22 +40,26 @@ export async function expireDueTrials() {
 }
 
 export async function acceptApplication(row: KuolieApplication) {
-  if (row.status !== "pending") return;
-  await kuolieData.putApplication({ ...row, status: "active" });
+  return withResourceLock("kuolie_accept_" + row.id, async lease => {
+  const current = await db.get<KuolieApplication>("kuolie_applications", row.id);
+  if (!current || current.status !== "pending") return;
   const known = await kuolieData.listTrials();
   if (known.some((trial) => trial.applicationId === row.id)) return;
   const started = new Date();
   const trial: KuolieTrial = {
     id: createId<TrialId>("trl"),
-    applicationId: row.id,
-    writerA: row.fromWriterId,
-    writerB: row.toWriterId,
+    applicationId: current.id,
+    writerA: current.fromWriterId,
+    writerB: current.toWriterId,
     status: "active",
     startedAt: started.toISOString(),
     endsAt: trialEndsAt(started),
     lines: [],
   };
-  await kuolieData.putTrial(trial);
+  await db.atomic("kuolie", [
+    { store: "kuolie_applications", put: { ...current, status: "active" } },
+    { store: "kuolie_trials", put: trial },
+  ], lease, { store: "kuolie_applications", id: current.id, value: current });
   kernel.bus.publish("kuolie", {
     type: "kuolie.trial.started",
     source: "kuolie",
@@ -62,6 +68,7 @@ export async function acceptApplication(row: KuolieApplication) {
       fromWriterId: row.fromWriterId,
       toWriterId: row.toWriterId,
     },
+  });
   });
 }
 
@@ -78,6 +85,10 @@ export function isTrialDue(trial: KuolieTrial) {
 }
 
 export async function convertToFriend(trial: KuolieTrial) {
+  await withResourceLock("kuolie_friend_" + [trial.writerA, trial.writerB].sort().join("_"), async lease => {
+  const current = await db.get<KuolieTrial>("kuolie_trials", trial.id);
+  if (!current) throw new Error("找不到这条试聊。");
+  trial = current;
   if (trial.status === "converted") return;
   if (trial.status !== "active" && trial.status !== "expired") {
     throw new Error("这条试聊不能再转好友。");
@@ -88,14 +99,19 @@ export async function convertToFriend(trial: KuolieTrial) {
       (row.writerA === trial.writerA && row.writerB === trial.writerB) ||
       (row.writerA === trial.writerB && row.writerB === trial.writerA),
   );
-  if (!exists) {
-    const friendship: Friendship = {
+  const friendship: Friendship = exists ?? {
       id: createId<FriendshipId>("frn"),
       writerA: trial.writerA,
       writerB: trial.writerB,
       formedAt: new Date().toISOString(),
     };
-    await kuolieData.putFriendship(friendship);
+  const application = await db.get<KuolieApplication>("kuolie_applications", trial.applicationId);
+  await db.atomic("kuolie", [
+    ...(!exists ? [{ store: "kuolie_friendships" as const, put: friendship }] : []),
+    { store: "kuolie_trials", put: { ...trial, status: "converted" } },
+    ...(application ? [{ store: "kuolie_applications" as const, put: { ...application, status: "converted" } }] : []),
+  ], lease, { store: "kuolie_trials", id: trial.id, value: trial });
+  if (!exists) {
     kernel.bus.publish("kuolie", {
     type: "kuolie.friendship.formed",
       source: "kuolie",
@@ -106,12 +122,8 @@ export async function convertToFriend(trial: KuolieTrial) {
       },
     });
   }
-  await kuolieData.putTrial({ ...trial, status: "converted" });
-  const applications = await kuolieData.listApplications();
-  const application = applications.find((row) => row.id === trial.applicationId);
-  if (application && application.status !== "converted") {
-    await kuolieData.putApplication({ ...application, status: "converted" });
-  }
+  });
+  trial = (await db.get<KuolieTrial>("kuolie_trials", trial.id)) ?? trial;
   const other = trial.writerA === SEED_IDS.humanWriter ? trial.writerB : trial.writerA;
   try {
     await ensureMirrorForFriend(other);

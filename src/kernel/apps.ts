@@ -12,6 +12,7 @@ export const APP_IDS = [
   "me",
   "worldbook",
   "memory",
+  "prompts",
   "settings",
 ] as const;
 
@@ -58,9 +59,10 @@ export const SUB_APPS: SubAppManifest[] = [
   },
   { id: "xifang", path: "/xifang", label: "对戏", river: "flake", offset: 0.22 },
   { id: "xilu", path: "/xilu", label: "戏录", river: "flake", offset: -0.5 },
-  { id: "messages", path: "/messages", label: "来信", river: "flake", offset: 0.48 },
+  { id: "messages", path: "/messages", label: "来信", river: "none", offset: 0 },
   { id: "worldbook", path: "/worldbook", label: "设定集", river: "flake", offset: -0.08 },
   { id: "memory", path: "/memory", label: "记忆", river: "flake", offset: 0.08 },
+  { id: "prompts", path: "/prompts", label: "提示词", river: "none", offset: 0 },
   {
     id: "settings",
     path: "/settings",

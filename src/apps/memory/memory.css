@@ -586,6 +586,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 220px;
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--mem-line);
@@ -594,6 +595,13 @@
   font-weight: 600;
   color: var(--mem-sec);
   box-shadow: 0 4px 12px rgba(15, 41, 74, 0.04);
+}
+
+.app-frame button.mem-win .mem-win-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
 }
 
 .app-frame button.mem-win .mem-win-n {
@@ -920,12 +928,17 @@
   border-radius: 999px;
   border: 1px solid var(--mem-line);
   background: #f8fafc;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--mem-sec);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.app-frame button.mem-chip.is-on {
+.app-frame button.mem-chip.is-on,
+.app-frame .mem-chip.is-on {
   background: var(--mem-deep);
   color: #ffffff;
   border-color: var(--mem-deep);
@@ -989,6 +1002,307 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
+}
+
+.mem-self {
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 20px rgba(15, 41, 74, 0.04);
+  backdrop-filter: blur(16px);
+  margin-bottom: 20px;
+  padding: 12px 0 14px;
+}
+
+.app-frame button.mem-self-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  color: var(--mem-ink);
+}
+
+.mem-self-head {
+  padding: 2px 16px;
+}
+
+.mem-self-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mem-self-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mem-core);
+  box-shadow: 0 0 8px rgba(37, 99, 235, 0.55);
+  flex-shrink: 0;
+}
+
+.mem-self-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mem-deep);
+}
+
+.mem-self-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mem-core);
+  background: rgba(255, 255, 255, 0.85);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, 0.14);
+}
+
+.mem-self-chev {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mem-sec);
+  flex-shrink: 0;
+}
+
+.mem-self-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 16px 10px;
+  scrollbar-width: none;
+}
+
+.mem-self-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.app-frame button.mem-self-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--mem-line);
+  background: var(--mem-card);
+  color: var(--mem-sec);
+}
+
+.app-frame button.mem-self-pill .mem-self-pill-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.app-frame button.mem-self-pill .mem-self-pill-n {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--mem-core);
+}
+
+.app-frame button.mem-self-pill.is-on {
+  background: var(--mem-core);
+  color: #ffffff;
+  border-color: var(--mem-core);
+}
+
+.app-frame button.mem-self-pill.is-on .mem-self-pill-n {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.mem-self-track {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 16px 4px;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 16px;
+  scrollbar-width: none;
+}
+
+.mem-self-track::-webkit-scrollbar {
+  display: none;
+}
+
+.mem-self-card {
+  flex: 0 0 236px;
+  scroll-snap-align: start;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--mem-card);
+  border: 1px solid var(--mem-line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mem-self-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mem-self-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--mem-core);
+  background: rgba(37, 99, 235, 0.1);
+  padding: 2px 7px;
+  border-radius: 6px;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mem-self-time {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mem-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mem-self-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--mem-ink);
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mem-self-empty {
+  margin: 4px 16px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--mem-sec);
+}
+
+.mem-manage {
+  margin: 4px 0 8px;
+}
+
+.app-frame button.mem-manage-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mem-sec);
+}
+
+.mem-manage-chev {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mem-muted);
+}
+
+.mem-manage-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.mem-src-block {
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--mem-line);
+  padding: 4px 12px;
+}
+
+.mem-src-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(15, 41, 74, 0.06);
+}
+
+.mem-src-row:first-child {
+  border-top: 0;
+}
+
+.mem-src-k {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mem-muted);
+}
+
+.mem-src-v {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--mem-ink);
+  word-break: break-word;
+}
+
+.mem-src-empty {
+  margin: 8px 0;
+  font-size: 12px;
+  color: var(--mem-muted);
+}
+
+.mem-src-ids {
+  border-radius: 12px;
+  border: 1px dashed var(--mem-line);
+  padding: 6px 12px 8px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.mem-src-ids summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--mem-sec);
+  list-style: none;
+}
+
+.mem-src-ids summary::-webkit-details-marker {
+  display: none;
+}
+
+.mem-correct-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.app-frame button.mem-chip.mem-chip-danger {
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.28);
+  background: #fef2f2;
+}
+
+.mem-manage-err {
+  font-size: 12px;
+  color: #dc2626;
 }
 
 @media (prefers-reduced-motion: reduce) {

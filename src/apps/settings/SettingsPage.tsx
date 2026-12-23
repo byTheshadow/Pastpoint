@@ -1,6 +1,4 @@
 import { MemoryFields } from "./MemoryFields";
-import { GuidanceFields } from "./GuidanceFields";
-import { PromptPreview } from "./PromptPreview";
 import { useEffect, useRef, useState } from "react";
 import { AppPane } from "@apps/_shared/AppPane";
 import { downloadJson, exportPastpoint, importPastpoint, parseDump } from "@kernel/backup";
@@ -308,9 +306,6 @@ export function SettingsPage() {
 
   return (
     <AppPane appId="settings">
-      <GuidanceFields />
-      <PromptPreview />
-      <MemoryFields />
       <PaperHeader
         title="设置"
         rotate={-8}
@@ -346,6 +341,7 @@ export function SettingsPage() {
           </div>
         </div>
       </section>
+      <MemoryFields />
       <section className="paper-group">
         <div className="paper-hd">
           <span className="icw">
@@ -528,7 +524,7 @@ export function SettingsPage() {
       <section className="paper-group">
         <div className="paper-hd">
           <span className="icw">
-            <GlassIcon name="bell" size={56} />
+            <GlassIcon name="mail" size={56} />
           </span>
           <h2>GitHub 备份</h2>
         </div>

@@ -315,6 +315,20 @@ html.home-paper {
   gap: 8px;
 }
 
+.home-collage a.home-collage-prompts {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--hc-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--hc-deep);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .home-collage a.home-collage-mail,
 .home-collage .home-collage-mail {
   position: relative;

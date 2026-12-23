@@ -7,6 +7,7 @@ import { KernelContext, kernel } from "@kernel/context";
 import { seedIfNeeded } from "@kernel/seed";
 import { registerXifangListeners } from "@apps/xifang/register";
 import { registerYuexiListeners } from "@apps/yuexi/register";
+import { registerXiluListeners } from "@apps/xilu/register";
 import { startKeepAliveWatcher } from "./pwa/keepalive";
 import { startInstallCapture } from "./pwa/install";
 import { registerServiceWorker } from "./pwa/register";
@@ -19,6 +20,7 @@ startInstallCapture();
 startKeepAliveWatcher();
 registerXifangListeners(kernel.bus);
 registerYuexiListeners(kernel.bus);
+registerXiluListeners(kernel.bus);
 registerMemoryListeners(kernel.bus);
 
 async function boot() {
