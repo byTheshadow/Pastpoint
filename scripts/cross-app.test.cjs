@@ -63,3 +63,30 @@ test("private collection is idempotent on event replay", async () => {
   assert.equal(record.excerpt, "正文");
   assert.equal(record.published, false);
 });
+
+test("memory failures pause automatic calls and manual retry clears the job", async () => {
+  let job, calls = 0, failing = true;
+  class LlmError extends Error { constructor(kind) { super(kind); this.kind = kind; } }
+  class ResourceBusyError extends Error {}
+  const db = {
+    get: async () => job,
+    atomic: async (_, writes) => { job = writes[0].put; },
+  };
+  const run = async () => { calls++; if (failing) throw new LlmError("config"); return true; };
+  const { runRoomMemoryJob } = load("src/kernel/memoryJobs.ts", {
+    "./storage": { db },
+    "./memoryConsolidation": { consolidateRoom: run, flushRoomMemories: run },
+    "./resourceLock": { ResourceBusyError },
+    "./llm": { LlmError },
+  });
+  const room = { id: "room" };
+  for (let i = 0; i < 3; i++) await assert.rejects(runRoomMemoryJob(room, {}, {}));
+  assert.equal(job.failures, 3);
+  await assert.rejects(runRoomMemoryJob(room, {}, {}));
+  assert.equal(calls, 3);
+  failing = false;
+  db.atomic = async () => { job = undefined; };
+  await runRoomMemoryJob(room, {}, {}, { flush: true, manual: true });
+  assert.equal(job, undefined);
+  assert.equal(calls, 4);
+});

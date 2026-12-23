@@ -1,6 +1,6 @@
 import type { EventBus } from "@kernel/events";
 import { identity } from "@kernel/identity";
-import { consolidateRoom } from "@kernel/memoryConsolidation";
+import { runRoomMemoryJob } from "@kernel/memoryJobs";
 import { loadLlmConfig } from "@apps/settings/config";
 import { xifangData } from "@apps/xifang/data";
 
@@ -13,7 +13,7 @@ export function registerMemoryListeners(bus: EventBus) {
       loadLlmConfig(),
     ]);
     if (!room || !skin) throw new Error("整理来源已不存在");
-    await consolidateRoom(room, skin, config);
+    await runRoomMemoryJob(room, skin, config);
   };
   const offReply = bus.subscribe("xifang.reply.saved", handle, { retrySafe: true });
   const offView = bus.subscribe("xifang.room.viewed", handle, { retrySafe: true });

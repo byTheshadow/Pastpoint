@@ -4,7 +4,8 @@ import { scopedNotes } from "@kernel/memoryAccess";
 import { recordPromptUsage } from "@kernel/promptUsage";
 import { lastPromptInspection } from "@kernel/promptAssembly";
 import { loadMemorySettings } from "@kernel/memorySettings";
-import { flushRoomMemories, invalidateRoomMemories } from "@kernel/memoryConsolidation";
+import { invalidateRoomMemories } from "@kernel/memoryConsolidation";
+import { runRoomMemoryJob } from "@kernel/memoryJobs";
 import { db } from "@kernel/storage";
 import type { SaveId } from "@kernel/ids";
 import type { RoomSave } from "@kernel/models";
@@ -144,7 +145,7 @@ export async function appendScene(room: PlayRoom, title: string, note: string): 
     if (!settings.enabled || !settings.onSceneEnd) return;
     const otherId = room.leftSkinId === userSkinForRoom(room) ? room.rightSkinId : room.leftSkinId;
     const other = await identity.getSkin(otherId);
-    if (other) await flushRoomMemories(room, other, await loadLlmConfig());
+    if (other) await runRoomMemoryJob(room, other, await loadLlmConfig(), { flush: true });
   })().catch(error => console.warn("[memory] 分幕整理失败", error));
   return next;
 }
@@ -170,7 +171,7 @@ export async function saveRoom(room: PlayRoom, close = false): Promise<RoomSave 
   const other = await identity.getSkin(otherId);
   if (!other) throw new Error("这场的皮找不到了。");
   let pending = false;
-  try { pending = !(await flushRoomMemories(room, other, await loadLlmConfig())); }
+  try { pending = !(await runRoomMemoryJob(room, other, await loadLlmConfig(), { flush: true, manual: true })); }
   catch { pending = true; }
   const current = await xifangData.getRoom(room.id);
   if (!current) throw new Error("找不到这一场。");

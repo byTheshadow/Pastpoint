@@ -1,14 +1,23 @@
 import { AppPane } from "@apps/_shared/AppPane";
+import { Link } from "react-router-dom";
 import { GuidanceFields } from "./GuidanceFields";
 import { PromptPreview } from "./PromptPreview";
-import { PaperHeader } from "../../ui/PaperHeader";
+import { ChevronLeft, Sparkles } from "../../ui/icons";
+import "./prompts.css";
 
 export function PromptsPage() {
   return <AppPane appId="prompts">
-    <PaperHeader title="提示词" lede="管理人格、写作指导，查看最近一次实际组装的提示词。" />
-    <GuidanceFields />
-    <PromptPreview />
+    <div className="prompt-workshop">
+      <Link className="prompt-back" to="/"><ChevronLeft size={15} />回河面</Link>
+      <header className="prompt-hero">
+        <span className="prompt-eyebrow">PERSONAL STUDIO</span>
+        <h1>提示词</h1>
+        <p>让人格有自己的轮廓，让文字有自己的呼吸。</p>
+        <span className="prompt-orb" aria-hidden="true"><Sparkles size={35} /></span>
+      </header>
+      <GuidanceFields />
+      <PromptPreview />
+    </div>
   </AppPane>;
 }
-
 export default PromptsPage;

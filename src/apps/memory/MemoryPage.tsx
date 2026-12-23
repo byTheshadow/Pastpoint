@@ -1,4 +1,5 @@
 import { MemoryDetails, WriterMemories } from "./MemoryDetails";
+import { MemoryJobs } from "./MemoryJobs";
 import type { Writer } from "@kernel/models";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -296,6 +297,7 @@ export function MemoryPage() {
         }}
       >
         <div className="mem-shell">
+          <MemoryJobs />
           <header className="mem-header">
             <div className="mem-brand">
               <div className="mem-eyebrow">
