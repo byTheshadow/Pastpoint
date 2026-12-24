@@ -40,7 +40,10 @@ export function AppShell() {
       };
     }
     html.classList.remove("home-paper");
-    meta?.setAttribute("content", "#f5f7fa");
+    const bg = getComputedStyle(html).getPropertyValue("--bg").trim()
+      || getComputedStyle(html).getPropertyValue("--hc-paper").trim()
+      || "#f5f7fa";
+    meta?.setAttribute("content", bg);
     return () => {
       meta?.setAttribute("content", "#02040a");
     };

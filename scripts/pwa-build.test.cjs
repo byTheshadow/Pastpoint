@@ -25,7 +25,7 @@ function generate(html) {
   plugin.configResolved({ root, build: { outDir: "dist" } });
   plugin.writeBundle({}, {
     "index.html": { type: "asset", source: html },
-    "assets/app.js": { type: "chunk", code: "app" },
+    "assets/app.js": { type: "chunk", code: "app", isEntry: true },
   });
   return output.value;
 }
@@ -39,4 +39,9 @@ test("worker version tracks release content and includes emitted and public asse
   assert.ok(assets.includes("assets/app.js"));
   assert.ok(assets.includes("manifest.webmanifest"));
   assert.ok(!assets.includes("sw.js"));
+  const precache = JSON.parse(first.match(/const PRECACHE = (.*);/)[1]);
+  assert.ok(precache.includes("index.html"));
+  assert.ok(precache.includes("assets/app.js"));
+  assert.ok(precache.includes("manifest.webmanifest"));
+  assert.ok(!precache.includes("icons/float-memory.png"));
 });

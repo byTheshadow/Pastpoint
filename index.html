@@ -6,7 +6,37 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#02040a" />
+    <meta name="theme-color" content="#f4f7fd" />
+    <script>
+      try {
+        const skin = localStorage.getItem("pastpoint.homeSkin");
+        if (skin) document.documentElement.dataset.homeSkin = skin;
+      } catch { /* Storage can be unavailable. */ }
+    </script>
+    <style>
+      #boot-screen {
+        --boot-paper: #f4f7fd;
+        --boot-ink: #0b2140;
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 24px;
+        background: var(--boot-paper);
+        color: var(--boot-ink);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        text-align: center;
+      }
+      #boot-screen[hidden] { display: none; }
+      .boot-content { max-width: 320px; }
+      .boot-name { margin: 0 0 12px; font-size: 22px; letter-spacing: .18em; }
+      .boot-message { margin: 0; font-size: 14px; line-height: 1.7; }
+      .boot-retry { margin-top: 20px; padding: 9px 24px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+      .boot-retry[hidden] { display: none; }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -22,7 +52,24 @@
     <title>过点星</title>
   </head>
   <body>
+    <div id="boot-screen" role="status" aria-live="polite">
+      <div class="boot-content">
+        <p class="boot-name">过点星</p>
+        <p class="boot-message" id="boot-message">正在打开…</p>
+        <button class="boot-retry" id="boot-retry" type="button" hidden>重新打开</button>
+      </div>
+    </div>
     <div id="root"></div>
+    <script>
+      setTimeout(() => {
+        const screen = document.getElementById("boot-screen");
+        if (!screen) return;
+        document.getElementById("boot-message").textContent = "打开时间较长。请检查网络或关闭其他已打开的过点星页面后重试。";
+        const retry = document.getElementById("boot-retry");
+        retry.hidden = false;
+        retry.onclick = () => location.reload();
+      }, 20000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

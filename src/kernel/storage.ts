@@ -88,11 +88,18 @@ export class SandboxDB {
 
   private notify(stores: StoreName[], broadcast = true) {
     for (const store of new Set(stores)) {
-      for (const listener of this.listeners.get(store) ?? []) listener();
+      for (const listener of this.listeners.get(store) ?? []) {
+        try { listener(); }
+        catch (error) { console.warn(`[storage] listener failed for ${store}`, error); }
+      }
     }
     if (broadcast) {
-      this.connectChanges();
-      this.channel?.postMessage(stores);
+      try {
+        this.connectChanges();
+        this.channel?.postMessage(stores);
+      } catch (error) {
+        console.warn("[storage] change broadcast failed", error);
+      }
     }
   }
 
@@ -193,9 +200,10 @@ export class SandboxDB {
     { store: StoreName; put: { id: string } & Record<string, unknown> } | { store: StoreName; delete: string } | { store: StoreName; clear: true }
   >, lease?: { id: string; token: string }, expected?: { store: StoreName; id: string; value: unknown },
     checks?: { extraLease?: { id: string; token: string }; messagePage?: { roomId: string; messages: unknown[] };
+      messageSnapshot?: { roomId: string; messages: unknown[] };
       requireIdle?: boolean; memoryVersion?: number; bumpMemoryVersion?: boolean }) {
     for (const op of operations) this.assertWrite(app, op.store);
-    const stores = [...new Set<StoreName>([...operations.map(op => op.store), ...(lease || checks?.extraLease || checks?.requireIdle || checks?.memoryVersion !== undefined || checks?.bumpMemoryVersion ? ["kernel_meta" as const] : []), ...(expected ? [expected.store] : []), ...(checks?.messagePage ? ["xifang_messages" as const] : [])])];
+    const stores = [...new Set<StoreName>([...operations.map(op => op.store), ...(lease || checks?.extraLease || checks?.requireIdle || checks?.memoryVersion !== undefined || checks?.bumpMemoryVersion ? ["kernel_meta" as const] : []), ...(expected ? [expected.store] : []), ...(checks?.messagePage || checks?.messageSnapshot ? ["xifang_messages" as const] : [])])];
     if (!stores.length) return;
     const db = await this.open();
     const tx = db.transaction(stores, "readwrite");
@@ -231,7 +239,7 @@ export class SandboxDB {
       tx.onerror = () => reject(failure ?? tx.error ?? new Error("事务失败"));
       tx.onabort = () => reject(failure ?? tx.error ?? new Error("事务已中止"));
       const checkPage = () => {
-        const page = checks?.messagePage;
+        const page = checks?.messageSnapshot ?? checks?.messagePage;
         if (!page) { checkMemory(); return; }
         const range = IDBKeyRange.bound([page.roomId, ""], [page.roomId, "\uffff"]);
         const req = tx.objectStore("xifang_messages").index("room_time").openCursor(range, "prev");
@@ -243,7 +251,7 @@ export class SandboxDB {
         };
         req.onsuccess = () => {
           const cursor = req.result;
-          if (!cursor || rows.length >= 60) { finish(); return; }
+          if (!cursor || (!checks?.messageSnapshot && rows.length >= 60)) { finish(); return; }
           rows.push(cursor.value);
           cursor.continue();
         };

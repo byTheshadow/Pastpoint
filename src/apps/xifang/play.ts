@@ -24,6 +24,12 @@ import { roomMessagePage, xifangData } from "./data";
 
 export function userSkinForRoom(room: PlayRoom) { return room.userSkinId ?? SEED_IDS.humanSkin; }
 
+/** Keep an existing room usable after its reusable skin has been removed. */
+export function skinForRoom(room: PlayRoom, skinId: string) {
+  const snapshot = [room.skinSnapshots?.left, room.skinSnapshots?.right].find(skin => skin?.id === skinId);
+  return snapshot ? Promise.resolve(snapshot) : identity.getSkin(skinId);
+}
+
 export type PlayQuote = { body: string; writerId: WriterId; name?: string };
 
 async function putOpenRoomMessage(room: PlayRoom, message: RoomMessage) {
@@ -77,8 +83,8 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   const humanSkinId = userSkinForRoom(room);
   const otherSkinId = room.leftSkinId === humanSkinId ? room.rightSkinId : room.leftSkinId;
   const [other, human, world] = await Promise.all([
-    identity.getSkin(otherSkinId),
-    identity.getSkin(humanSkinId),
+    skinForRoom(room, otherSkinId),
+    skinForRoom(room, humanSkinId),
     loadWorldbook(),
 
   ]);
@@ -144,7 +150,7 @@ export async function appendScene(room: PlayRoom, title: string, note: string): 
     const settings = await loadMemorySettings();
     if (!settings.enabled || !settings.onSceneEnd) return;
     const otherId = room.leftSkinId === userSkinForRoom(room) ? room.rightSkinId : room.leftSkinId;
-    const other = await identity.getSkin(otherId);
+    const other = await skinForRoom(room, otherId);
     if (other) await runRoomMemoryJob(room, other, await loadLlmConfig(), { flush: true });
   })().catch(error => console.warn("[memory] 分幕整理失败", error));
   return next;
@@ -160,7 +166,7 @@ export async function rerollLastInCharacter(room: PlayRoom, messageId: string) {
 
 export async function removeRoomMessage(room: PlayRoom, messageId: string) {
   const otherId = room.leftSkinId === userSkinForRoom(room) ? room.rightSkinId : room.leftSkinId;
-  const other = await identity.getSkin(otherId);
+  const other = await skinForRoom(room, otherId);
   if (!other) throw new Error("这场的皮找不到了。");
   await invalidateRoomMemories(room, other, { store: "xifang_messages", delete: messageId });
 }
@@ -168,7 +174,7 @@ export async function removeRoomMessage(room: PlayRoom, messageId: string) {
 /** Save the consolidated summary; repeated saves of the same final message reuse the record. */
 export async function saveRoom(room: PlayRoom, close = false): Promise<RoomSave | undefined> {
   const otherId = room.leftSkinId === userSkinForRoom(room) ? room.rightSkinId : room.leftSkinId;
-  const other = await identity.getSkin(otherId);
+  const other = await skinForRoom(room, otherId);
   if (!other) throw new Error("这场的皮找不到了。");
   let pending = false;
   try { pending = !(await runRoomMemoryJob(room, other, await loadLlmConfig(), { flush: true, manual: true })); }
@@ -179,7 +185,7 @@ export async function saveRoom(room: PlayRoom, close = false): Promise<RoomSave 
   const latest = page.at(-1);
   if (!latest) {
     if (close) await db.atomic("xifang", [{ store: "xifang_rooms", put: { ...current, status: "archived" } }], undefined,
-      { store: "xifang_rooms", id: room.id, value: current }, { messagePage: { roomId: room.id, messages: page } });
+      { store: "xifang_rooms", id: room.id, value: current }, { messageSnapshot: { roomId: room.id, messages: [] } });
     return;
   }
   const revision = await db.get<{ value: number }>("kernel_meta", "room_revision_" + room.id);
@@ -198,9 +204,14 @@ export async function saveRoom(room: PlayRoom, close = false): Promise<RoomSave 
     before = batch.at(-1);
     if (batch.length < 200) break;
   }
+  const finalRevision = await db.get<{ value: number }>("kernel_meta", "room_revision_" + room.id);
+  if ((finalRevision?.value ?? 0) !== (revision?.value ?? 0)
+    || JSON.stringify([...collected].slice(0, 60).reverse()) !== JSON.stringify(page)) {
+    throw new Error("对话已变化，请重新存档。");
+  }
   const save: RoomSave = {
     id, roomId: room.id, pending, summary: events.map(n => n.content).join("\n").slice(0, 6000),
-    text: collected.reverse().filter(m => m.layer === "in-character").map(m => m.body).join("\n\n"),
+    text: [...collected].reverse().filter(m => m.layer === "in-character").map(m => m.body).join("\n\n"),
     returned: writerNotes.some(n => n.source?.roomId === room.id && n.status !== "superseded"),
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   };
@@ -211,6 +222,6 @@ export async function saveRoom(room: PlayRoom, close = false): Promise<RoomSave 
     ...(close ? [{ store: "xifang_rooms" as const, put: { ...current, status: "archived" } }] : []),
     journalOperation(entry),
   ], undefined, { store: "xifang_rooms", id: room.id, value: current },
-    { messagePage: { roomId: room.id, messages: page } }));
+    { messageSnapshot: { roomId: room.id, messages: [...collected].reverse() } }));
   return save;
 }

@@ -56,12 +56,12 @@ export function GuidanceFields() {
       <div id="guidance-panel" role="tabpanel" aria-labelledby={"guidance-tab-" + active}>
         <p className="prompt-context"><span>{fields[active].label}</span>{fields[active].hint}</p>
         <label className="prompt-editor-label" htmlFor="guidance-editor">{fields[active].label}</label>
-        <textarea ref={editor} id="guidance-editor" className="prompt-textarea" maxLength={4000}
+        <textarea ref={editor} id="guidance-editor" className="prompt-textarea"
           disabled={!ready || busy} value={values[active]} placeholder={fields[active].placeholder}
           onChange={event => change(event.target.value)} />
       </div>
       <div className="prompt-editor-footer">
-        <div><span className="prompt-counter">{values[active].length} / 4000 字符</span>
+        <div><span className="prompt-counter">{values[active].length} 字符</span>
           <button className="prompt-clear" type="button" disabled={!ready || busy || !values[active]}
             onClick={() => { change(""); editor.current?.focus(); }}>清空当前</button></div>
         <button className="prompt-primary" type="button" disabled={!ready || busy || !dirty} onClick={() => void save()}>

@@ -14,7 +14,7 @@ import type {
   WorldbookScope,
   WorldbookTrigger,
 } from "@kernel/models";
-import { entryPipes, pipesForScope } from "@kernel/prompt";
+import { entryPipes, parseWorldbookKeywords, pipesForScope } from "@kernel/prompt";
 import { FramePortal } from "../../ui/FramePortal";
 import { worldbookData } from "./data";
 
@@ -538,7 +538,7 @@ function EntryEditor({
   const [trigger, setTrigger] = useState<WorldbookTrigger>(initial?.trigger ?? "always");
   const [keywords, setKeywords] = useState((initial?.keywords ?? []).join("、"));
   const [pipes, setPipes] = useState<WorldbookPipe[]>(
-    initial ? entryPipes(initial) : pipesForScope({ kind: bookScope }),
+    initial ? entryPipes({ ...initial, bookScope }) : pipesForScope({ kind: bookScope }),
   );
   const [busy, setBusy] = useState(false);
 
@@ -549,7 +549,8 @@ function EntryEditor({
   async function save() {
     if (!title.trim() || !content.trim() || pipes.length === 0) return;
     setBusy(true);
-    const scope: WorldbookScope = initial?.scope ?? { kind: bookScope };
+    const scope: WorldbookScope = initial?.scope.kind === "skin" || initial?.scope.kind === "room"
+      ? initial.scope : { kind: bookScope };
     const entry: WorldbookEntry = {
       id: initial?.id ?? createId<WorldbookEntryId>("wbe"),
       bookId,
@@ -558,10 +559,7 @@ function EntryEditor({
       enabled,
       scope,
       trigger,
-      keywords: keywords
-        .split(/[,，、\s]+/)
-        .map((item) => item.trim())
-        .filter(Boolean),
+      keywords: parseWorldbookKeywords(keywords),
       pipes,
     };
     await worldbookData.put(entry);

@@ -17,12 +17,12 @@ export async function loadGuidance(): Promise<Guidance> {
   return result;
 }
 export function saveGuidance(key: GuidanceKey, value: string) {
-  return db.put("settings", "settings_kv", { id: "guidance_" + key, value: value.slice(0, 4000) });
+  return db.put("settings", "settings_kv", { id: "guidance_" + key, value });
 }
 
 export function saveGuidanceSet(values: Guidance) {
   return db.atomic("settings", (Object.keys(GUIDANCE_DEFAULTS) as GuidanceKey[]).map(key => ({
     store: "settings_kv" as const,
-    put: { id: "guidance_" + key, value: values[key].slice(0, 4000) },
+    put: { id: "guidance_" + key, value: values[key] },
   })));
 }

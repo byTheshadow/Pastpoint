@@ -79,8 +79,10 @@ function RoomList() {
               const last = thread.at(-1);
               const mineId = userSkinForRoom(room);
               const otherId = room.leftSkinId === mineId ? room.rightSkinId : room.leftSkinId;
-              const otherSkin = skins.rows.find((skin) => skin.id === otherId);
-              const mineSkin = skins.rows.find((skin) => skin.id === mineId);
+              const otherSkin = skins.rows.find((skin) => skin.id === otherId)
+                ?? [room.skinSnapshots?.left, room.skinSnapshots?.right].find(skin => skin?.id === otherId);
+              const mineSkin = skins.rows.find((skin) => skin.id === mineId)
+                ?? [room.skinSnapshots?.left, room.skinSnapshots?.right].find(skin => skin?.id === mineId);
               return (
                 <Link key={room.id} className="xf-row" to={`/xifang/${room.id}`}>
                   <div className="xf-pair" aria-hidden="true">
@@ -93,8 +95,8 @@ function RoomList() {
                   </div>
                   <div className="xf-row-copy">
                     <h3>
-                      {nameOf(otherId)}
-                      <span> · 你演{nameOf(mineId)}</span>
+                      {otherSkin?.name ?? nameOf(otherId)}
+                      <span> · 你演{mineSkin?.name ?? nameOf(mineId)}</span>
                     </h3>
                     <p>{last ? clip(last.body) : "还没有人开口"}</p>
                   </div>
@@ -126,6 +128,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const [ooc, setOoc] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saveBusy, setSaveBusy] = useState(false);
+  const [promoting, setPromoting] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
   const [generating, setGenerating] = useState(false);
   const generation = useRef<AbortController | null>(null);
@@ -286,14 +289,20 @@ function RoomScreen({ roomId }: { roomId: string }) {
   }
 
   async function promote() {
-    if (!room || room.stage !== "try") return;
-    const next = { ...room, stage: "formal" as const };
-    await kernel.bus.publishCommitted("xifang", {
-      type: "xifang.room.promoted", source: "xifang", payload: { roomId: room.id, fromPostId: room.fromPostId },
-    }, entry => db.atomic("kernel", [{ store: "xifang_rooms", put: next }, journalOperation(entry)],
-      undefined, { store: "xifang_rooms", id: room.id, value: room }));
-    setRoom(next);
-    rooms.reload();
+    if (!room || room.stage !== "try" || room.status !== "open" || promoting) return;
+    setPromoting(true);
+    try {
+      const next = { ...room, stage: "formal" as const };
+      await kernel.bus.publishCommitted("xifang", {
+        type: "xifang.room.promoted", source: "xifang", payload: { roomId: room.id, fromPostId: room.fromPostId },
+      }, entry => db.atomic("kernel", [{ store: "xifang_rooms", put: next }, journalOperation(entry)],
+        undefined, { store: "xifang_rooms", id: room.id, value: room }));
+      setRoom(next);
+      rooms.reload();
+    } catch (err) {
+      fail(err);
+      rooms.reload();
+    } finally { setPromoting(false); }
   }
 
   async function onCreateScene() {
@@ -357,10 +366,12 @@ function RoomScreen({ roomId }: { roomId: string }) {
 
   const mineId = userSkinForRoom(room);
   const otherId = room.leftSkinId === mineId ? room.rightSkinId : room.leftSkinId;
-  const mineSkin = skins.rows.find((skin) => skin.id === mineId);
-  const otherSkin = skins.rows.find((skin) => skin.id === otherId);
-  const mineName = names.get(mineId) ?? "末班乘客";
-  const otherName = names.get(otherId) ?? "皮";
+  const mineSkin = skins.rows.find((skin) => skin.id === mineId)
+    ?? [room.skinSnapshots?.left, room.skinSnapshots?.right].find(skin => skin?.id === mineId);
+  const otherSkin = skins.rows.find((skin) => skin.id === otherId)
+    ?? [room.skinSnapshots?.left, room.skinSnapshots?.right].find(skin => skin?.id === otherId);
+  const mineName = mineSkin?.name ?? names.get(mineId) ?? "末班乘客";
+  const otherName = otherSkin?.name ?? names.get(otherId) ?? "皮";
   const scenes = room.scenes ?? [];
   const stream = mergeStream(scenes, messages);
 
@@ -393,8 +404,8 @@ function RoomScreen({ roomId }: { roomId: string }) {
               <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => void onSaveRoom(true)}>结戏</button>
             </> : null}
             {room.status === "open" && room.stage === "try" ? (
-              <button type="button" className="xf-formal" onClick={() => void promote()}>
-                开正式场
+              <button type="button" className="xf-formal" disabled={promoting || saveBusy} onClick={() => void promote()}>
+                {promoting ? "正在开场…" : "开正式场"}
               </button>
             ) : null}
             <button

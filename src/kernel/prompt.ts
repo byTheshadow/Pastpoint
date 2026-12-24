@@ -36,7 +36,21 @@ export function pipesForScope(scope: WorldbookScope): WorldbookPipe[] {
 }
 
 export function entryPipes(entry: WorldbookEntry): WorldbookPipe[] {
-  return entry.pipes?.length ? entry.pipes : pipesForScope(entry.scope);
+  const scope = entry.scope.kind === "skin" || entry.scope.kind === "room"
+    ? entry.scope : { kind: entry.bookScope ?? entry.scope.kind } as WorldbookScope;
+  if (!entry.pipes?.length) return pipesForScope(scope);
+  if (entry.bookScope && entry.scope.kind !== "skin" && entry.scope.kind !== "room"
+    && entry.bookScope !== entry.scope.kind) {
+    const oldDefaults = pipesForScope(entry.scope);
+    if (entry.pipes.length === oldDefaults.length && oldDefaults.every(pipe => entry.pipes!.includes(pipe))) {
+      return pipesForScope(scope);
+    }
+  }
+  return entry.pipes;
+}
+
+export function parseWorldbookKeywords(value: string) {
+  return value.split(/[,，、\r\n]+/).map(word => word.trim()).filter(Boolean);
 }
 
 export async function loadWorldbook() {
@@ -52,12 +66,19 @@ export async function loadWorldbook() {
 }
 
 /** The same bounded dialogue is used for activation and prompt history. */
-export function dialogueWindow<T extends { body: string; layer?: string; quote?: { body: string } }>(lines: T[]): T[] {
-  let remaining = 16000;
+export function dialogueWindow<T extends { body: string; layer?: string; quote?: { body: string } }>(lines: T[], limit = 16000): T[] {
+  let remaining = Math.max(0, limit);
   const selected: T[] = [];
   for (const line of lines.filter(l => !l.layer || l.layer === "in-character").slice(-40).reverse()) {
     const size = line.body.length + Math.min(line.quote?.body.length ?? 0, 500);
-    if (size > remaining) break;
+    if (size > remaining) {
+      // A long latest message must still reach the model and keyword matcher.
+      if (!selected.length && remaining > Math.min(line.quote?.body.length ?? 0, 500)) {
+        const bodyBudget = remaining - Math.min(line.quote?.body.length ?? 0, 500);
+        selected.push({ ...line, body: line.body.slice(-bodyBudget) });
+      }
+      break;
+    }
     remaining -= size;
     selected.push(line);
   }
@@ -100,8 +121,10 @@ export function selectWorldbook(
     if (entry.scope.kind === "room" && entry.scope.roomId !== extra?.roomId) {
       return false;
     }
-    if (entry.scope.kind === "kuolie" && pipe !== "trial" && pipe !== "kuolie-feed") return false;
-    if (entry.scope.kind === "yuexi" && pipe !== "play" && pipe !== "yuexi-feed") return false;
+    // For app scopes the current book is authoritative; older entries may
+    // still carry the scope they had before the book was edited.
+    if (!entry.bookScope && entry.scope.kind === "kuolie" && pipe !== "trial" && pipe !== "kuolie-feed") return false;
+    if (!entry.bookScope && entry.scope.kind === "yuexi" && pipe !== "play" && pipe !== "yuexi-feed") return false;
     if (entry.trigger === "keyword") {
       if (!entry.keywords.length) return false;
       return entry.keywords.some(word => keywordMatches(word, text));
@@ -110,8 +133,8 @@ export function selectWorldbook(
   });
 }
 
-export function fitWorldbook(entries: WorldbookEntry[]) {
-  let remaining = 12000;
+export function fitWorldbook(entries: WorldbookEntry[], limit = 12000) {
+  let remaining = Math.max(0, Math.min(12000, limit));
   const ordered = [...entries].sort((a, b) => Number(a.trigger === "keyword") - Number(b.trigger === "keyword") || a.id.localeCompare(b.id));
   return ordered.filter(entry => {
     const size = ("【" + entry.title + "】\n" + entry.content).length + 2;
@@ -125,21 +148,83 @@ export function worldbookBlock(entries: WorldbookEntry[]) {
   return fitWorldbook(entries).map(entry => "【" + entry.title + "】\n" + entry.content).join("\n\n");
 }
 
-function memoryPromptBlock(notes: MemoryNote[] | undefined, skinId: string, roomId: string) {
-  if (!notes?.length) return "";
-  const rows = notes
-    .filter(
-      (note) =>
-        note.status !== "superseded" && note.scope !== "writer" && (note.pinned || Boolean(note.kind)) &&
-        note.skinId === skinId &&
-        note.roomId === roomId,
-    )
-    .slice(0, 20);
-  if (!rows.length) return "";
-  return (
-    "「记忆」\n" +
-    rows.map((note) => `${note.kind === "boundary" ? "明确边界" : note.tag}：${note.kind === "relationship" ? currentRelationship(note)?.description ?? note.content : note.content.trim().slice(0, 300)}`).filter(Boolean).join("\n")
-  );
+export const PROMPT_CHAR_LIMIT = 32000;
+const HISTORY_CHAR_LIMIT = 16000;
+const HISTORY_RESERVE = 4000;
+
+export class PromptBudgetError extends Error {
+  constructor(message = "当前身份、指导词及必要内容超过输入预算，已停止请求。请缩短内容后重试；系统不会省略这些内容。") {
+    super(message);
+    this.name = "PromptBudgetError";
+  }
+}
+
+type MemoryRow = { id: string; text: string; boundary: boolean };
+const blockCost = (text: string) => text ? text.length + 1 : 0;
+const memoryBlock = (rows: MemoryRow[]) => rows.length ? "「记忆」\n" + rows.map(row => row.text).join("\n") : "";
+
+function fitHistory(turns: ChatTurn[], available: number) {
+  let remaining = Math.max(0, Math.min(HISTORY_CHAR_LIMIT, available));
+  const selected: ChatTurn[] = [];
+  for (const turn of turns.slice(-40).reverse()) {
+    if (turn.content.length > remaining) {
+      if (!selected.length && remaining > 0) selected.push({ ...turn, content: turn.content.slice(-remaining) });
+      break;
+    }
+    selected.push(turn);
+    remaining -= turn.content.length;
+  }
+  return selected.reverse();
+}
+
+/** Required identity, guidance and task instructions are never shortened. */
+function boundedPrompt(scene: string, requiredHead: string[], requiredTail: string[], matched: WorldbookEntry[],
+  notes: MemoryRow[], history: ChatTurn[] = [], requiredTurns: ChatTurn[] = []) {
+  const head = requiredHead.filter(Boolean).join("\n");
+  const tail = requiredTail.filter(Boolean).join("\n");
+  const requiredSystem = [head, tail].filter(Boolean).join("\n");
+  const requiredCharacters = requiredSystem.length + requiredTurns.reduce((n, turn) => n + turn.content.length, 0);
+  // The local target limits optional context. Required instructions and identity
+  // may exceed it and are always sent in full.
+  const budgetCharacters = Math.max(PROMPT_CHAR_LIMIT, requiredCharacters + HISTORY_RESERVE);
+  const free = budgetCharacters - requiredCharacters;
+  const latestMinimum = history.length ? Math.min(256, history.at(-1)!.content.length) : 0;
+  if (free < latestMinimum || free < 0) throw new PromptBudgetError();
+  // Explicit boundaries outrank worldbook and the preferred history window.
+  let optionalRoom = free - latestMinimum;
+  const selectedNotes: MemoryRow[] = [];
+  const allCandidates = [...notes].sort((a, b) => Number(b.boundary) - Number(a.boundary));
+  const candidates = allCandidates.slice(0, 20);
+  const addNotes = (rows: MemoryRow[]) => {
+    for (const row of rows) {
+      const added = blockCost(memoryBlock([...selectedNotes, row])) - blockCost(memoryBlock(selectedNotes));
+      if (added <= optionalRoom) { selectedNotes.push(row); optionalRoom -= added; }
+    }
+  };
+  const boundaries = candidates.filter(row => row.boundary);
+  addNotes(boundaries);
+  if (boundaries.some(row => !selectedNotes.includes(row))) {
+    throw new PromptBudgetError("明确边界与身份指导超出输入预算，已停止请求。请缩短相关内容后重试。");
+  }
+  const requiredWithBoundaries = requiredCharacters + blockCost(memoryBlock(selectedNotes));
+  const extraHistoryReserve = history.length ? Math.min(HISTORY_RESERVE - latestMinimum, optionalRoom) : 0;
+  optionalRoom -= extraHistoryReserve;
+  const books = fitWorldbook(matched, Math.min(12000, Math.max(0, optionalRoom - 1)));
+  optionalRoom -= blockCost(worldbookBlock(books));
+  addNotes(candidates.filter(row => !row.boundary));
+  const system = [head, worldbookBlock(books), memoryBlock(selectedNotes), tail].filter(Boolean).join("\n");
+  const selectedHistory = fitHistory(history, budgetCharacters - system.length -
+    requiredTurns.reduce((n, turn) => n + turn.content.length, 0));
+  const trimmedHistoryCharacters = selectedHistory.length
+    ? history.at(-selectedHistory.length)!.content.length - selectedHistory[0].content.length : 0;
+  const turns: ChatTurn[] = [{ role: "system", content: system }, ...requiredTurns, ...selectedHistory];
+  return inspectPrompt(scene, turns, books.map(book => book.id), selectedNotes.map(note => note.id),
+    matched.filter(book => !books.includes(book)).map(book => book.id), {
+      omittedMemoryIds: allCandidates.filter(note => !selectedNotes.includes(note)).map(note => note.id),
+      omittedHistoryCount: history.length - selectedHistory.length,
+      trimmedHistoryCharacters,
+      budgetCharacters, requiredCharacters: requiredWithBoundaries,
+    });
 }
 
 export function buildPlayTurns(
@@ -157,12 +242,8 @@ export function buildPlayTurns(
     partnerSkinId: human.id,
     roomId: room.id,
   });
-  const books = fitWorldbook(matched);
   const mirror = composeMirror(other);
-  const system = [
-    IRON_LAWS,
-    worldbookBlock(books),
-    memoryPromptBlock(notes, other.id, room.id),
+  const required = [
     guidance.global, guidance.play, guidance.style,
     `你扮演皮「${other.name}」的镜中我。`,
     mirror,
@@ -174,22 +255,23 @@ export function buildPlayTurns(
     SPECIAL_MESSAGE_RULES,
     "场景说明只用于定位本场。",
     room.scenes?.length ? "当前幕：" + room.scenes.at(-1)!.title + "\n" + room.scenes.at(-1)!.note : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ];
 
-  const messages: ChatTurn[] = [{ role: "system", content: system }];
-  for (const row of dialogueWindow(history)) {
-    if (row.layer !== "in-character") continue;
+  const historyTurns: ChatTurn[] = [];
+  for (const row of history.filter(row => row.layer === "in-character")) {
     const role = row.skinId === other.id ? "assistant" : "user";
     const name = row.skinId === other.id ? other.name : human.name;
     const quote = row.quote ? "引用：" + row.quote.body.slice(0, 500) + "\n" : "";
-    messages.push({ role, content: `${name}：${quote}${row.body}` });
+    historyTurns.push({ role, content: `${name}：${quote}${row.body}` });
   }
-  const usedNotes = (notes ?? []).filter(n => n.status !== "superseded" && n.scope !== "writer" &&
-    (n.pinned || Boolean(n.kind)) && n.skinId === other.id && n.roomId === room.id).slice(0, 20);
-  return inspectPrompt("play", messages, books.map(b => b.id), usedNotes.map(n => n.id),
-    matched.filter(b => !books.includes(b)).map(b => b.id));
+  const memoryRows: MemoryRow[] = (notes ?? []).filter(n => n.status !== "superseded" && n.scope !== "writer" &&
+    (n.pinned || Boolean(n.kind)) && n.skinId === other.id && n.roomId === room.id).map(n => ({
+      id: n.id, boundary: n.kind === "boundary",
+      text: `${n.kind === "boundary" ? "明确边界" : n.tag}：${n.kind === "relationship"
+        ? currentRelationship(n)?.description ?? n.content
+        : n.kind === "boundary" ? n.content.trim() : n.content.trim().slice(0, 300)}`,
+    }));
+  return boundedPrompt("play", [IRON_LAWS], required, matched, memoryRows, historyTurns);
 }
 
 export function buildTrialTurns(
@@ -202,44 +284,43 @@ export function buildTrialTurns(
 ): ChatTurn[] {
   const haystack = keywordContext(lines);
   const matched = selectWorldbook(world, "trial", haystack);
-  const books = fitWorldbook(matched);
-  const writerNotes = notes.filter(n => n.scope === "writer" && n.ownerWriterId === other.id && n.status !== "superseded").slice(0, 20);
-  const system = [
-    IRON_LAWS,
-    worldbookBlock(books),
+  const writerNotes = notes.filter(n => n.scope === "writer" && n.ownerWriterId === other.id && n.status !== "superseded");
+  const required = [
     guidance.global, guidance.chat,
-    ...writerNotes.map(n => "本我记忆（来源皮设 " + (n.source?.skinId ?? "") + "，窗口 " + (n.source?.roomId ?? n.source?.trialId ?? "") + "）：" + (n.kind === "relationship" ? currentRelationship(n)?.description ?? n.content : n.content)),
     `你在扩列试聊里扮演写作者「${other.cn}」本人，不是皮，不要用镜中我。`,
     other.bio,
     `文风：${other.style}。雷点：${other.boundaries.join("、") || "未写"}。`,
     `对方是「${me.cn}」。${me.bio}`,
     "只回一句皮下闲聊，短、克制。不要约戏、不要上皮。",
     "引用内容是被引用的原话，结合当前发言理解。",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ];
 
-  const messages: ChatTurn[] = [{ role: "system", content: system }];
-  for (const row of dialogueWindow(lines)) {
+  const historyTurns: ChatTurn[] = [];
+  for (const row of lines) {
     const role = row.writerId === other.id ? "assistant" : "user";
-    messages.push({ role, content: (row.quote ? "引用：" + row.quote.body.slice(0, 500) + "\n" : "") + row.body });
+    historyTurns.push({ role, content: (row.quote ? "引用：" + row.quote.body.slice(0, 500) + "\n" : "") + row.body });
   }
-  return inspectPrompt("trial", messages, books.map(b => b.id),
-    writerNotes.map(n => n.id),
-    matched.filter(b => !books.includes(b)).map(b => b.id));
+  const memoryRows: MemoryRow[] = writerNotes.map(n => ({
+    id: n.id, boundary: n.kind === "boundary",
+    text: "本我记忆（来源皮设 " + (n.source?.skinId ?? "") + "，窗口 " +
+      (n.source?.roomId ?? n.source?.trialId ?? "") + "）：" +
+      (n.kind === "relationship" ? currentRelationship(n)?.description ?? n.content :
+        n.kind === "boundary" ? n.content : n.content.slice(0, 300)),
+  }));
+  return boundedPrompt("trial", [IRON_LAWS], required, matched, memoryRows, historyTurns);
 }
 
 export function buildFeedTurns(pipe: "kuolie-feed" | "yuexi-feed", world: WorldbookEntry[],
   context: string, instruction: string, user: string, guidance: Guidance = GUIDANCE_DEFAULTS,
   purpose?: "mirror"): ChatTurn[] {
   const matched = selectWorldbook(world, pipe, context);
-  const books = fitWorldbook(matched);
-  const turns: ChatTurn[] = [
-    { role: "system", content: [purpose === "mirror" ? [IRON_LAWS, worldbookBlock(books)].filter(Boolean).join("\n") :
-      feedSystem(pipe, books, context), guidance.global, instruction].filter(Boolean).join("\n") },
-    { role: "user", content: user },
-  ];
-  return inspectPrompt(purpose ?? pipe, turns, books.map(b => b.id), [], matched.filter(b => !books.includes(b)).map(b => b.id));
+  const extra = purpose === "mirror" ? "" : pipe === "kuolie-feed"
+    ? "扩列生成的是写作者本人自介，不要写镜中我，不要写皮上人设。"
+    : "约戏先生成写作者本人（不给应戏的人看），再生成镜中我（皮上人设，看人设只展示这个）。";
+  const sceneGuidance = purpose === "mirror" || pipe === "yuexi-feed"
+    ? [guidance.play, guidance.style] : [guidance.chat];
+  return boundedPrompt(purpose ?? pipe, [IRON_LAWS], [extra, guidance.global, ...sceneGuidance, instruction],
+    matched, [], [], [{ role: "user", content: user }]);
 }
 
 export function feedSystem(pipe: "kuolie-feed" | "yuexi-feed", world: WorldbookEntry[], context = "") {

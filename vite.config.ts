@@ -28,6 +28,9 @@ function pastpointWorker(): Plugin {
       visit(publicDir);
       const files = [...new Set(["index.html", ...Object.keys(bundle), ...publicFiles])]
         .filter(path => path !== "sw.js" && !path.endsWith(".map")).sort();
+      const precache = files.filter(path => path === "index.html" || path === "manifest.webmanifest" ||
+        path === "icons/pwa.png" || (bundle[path]?.type === "chunk" && bundle[path].isEntry) ||
+        (bundle[path]?.type === "asset" && path.endsWith(".css")));
       const hash = createHash("sha256");
       const template = readFileSync(join(publicDir, "sw.js"), "utf8");
       hash.update(template);
@@ -38,7 +41,8 @@ function pastpointWorker(): Plugin {
         else hash.update(readFileSync(join(path === "index.html" ? output : publicDir, path)));
       }
       const worker = template.replace("__PASTPOINT_BUILD__", hash.digest("hex").slice(0, 16))
-        .replace("__PASTPOINT_ASSETS__", JSON.stringify(files));
+        .replace("__PASTPOINT_ASSETS__", JSON.stringify(files))
+        .replace("__PASTPOINT_PRECACHE__", JSON.stringify(precache));
       writeFileSync(join(output, "sw.js"), worker);
     },
   };

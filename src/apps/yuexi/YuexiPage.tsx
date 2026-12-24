@@ -11,7 +11,6 @@ import {
 import { useNavigate } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
 import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useStore";
-import { xifangData } from "@apps/xifang/data";
 import { kernel } from "@kernel/context";
 import { createId } from "@kernel/ids";
 import type { ApplicationId, SkinId } from "@kernel/ids";
@@ -29,6 +28,7 @@ import {
 import { FramePortal } from "../../ui/FramePortal";
 import { yuexiData } from "./data";
 import { generateYuexiBatch } from "./generate";
+import { waitForRoom } from "./waitForRoom";
 
 type ThreadFilter = "all" | "latest";
 
@@ -743,11 +743,29 @@ function ReplyBriefing({
   const [extra, setExtra] = useState(existingSkin ? skinExtra(existingSkin) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [committed, setCommitted] = useState(existingApp?.status === "trying" || existingApp?.status === "formal");
   const canEnter = Boolean(formalRoom);
+
+  useEffect(() => {
+    if (existingApp?.status === "trying" || existingApp?.status === "formal") setCommitted(true);
+  }, [existingApp?.status]);
 
   async function confirm() {
     if (formalRoom) {
       onNavigate(formalRoom.id);
+      return;
+    }
+    if (committed) {
+      setBusy(true);
+      setError(null);
+      setNotice(null);
+      try {
+        const room = await waitForRoom(post.id);
+        if (room) onNavigate(room.id);
+        else setNotice("已投递，试戏场正在打开，请稍后进入。");
+      } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+      finally { setBusy(false); }
       return;
     }
     const trimmed = name.trim();
@@ -757,6 +775,7 @@ function ReplyBriefing({
     }
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       const userSkin = packSkinFields({
         id: existingSkin?.id ?? createId<SkinId>("skn"),
@@ -788,16 +807,11 @@ function ReplyBriefing({
         { store: "yuexi_posts", put: { ...post, filled: true } },
         journalOperation(entry),
       ], undefined, { store: "yuexi_posts", id: post.id, value: post }));
-      await waitForRoom(post.id);
-      const listed = await xifangData.listRooms();
-      const room = listed.find(
-        (row) =>
-          row.fromPostId === post.id &&
-          row.status === "open",
-      );
-      if (!room) throw new Error("试戏场还没打开，请稍后查看对戏列表。");
+      setCommitted(true);
       onEntered();
-      onNavigate(room.id);
+      const room = await waitForRoom(post.id);
+      if (room) onNavigate(room.id);
+      else setNotice("已投递，试戏场正在打开，请稍后进入。");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -900,6 +914,7 @@ function ReplyBriefing({
               </form>
             )}
             {error ? <p className="yx-brief-error">{error}</p> : null}
+            {notice ? <p role="status">{notice}</p> : null}
           </div>
           <div className="yx-brief-dock">
             <button type="button" className="yx-brief-ghost" disabled={busy} onClick={onClose}>
@@ -911,7 +926,7 @@ function ReplyBriefing({
               disabled={busy}
               onClick={() => void confirm()}
             >
-              {busy ? "请稍等…" : canEnter ? "进入这一场" : "确认投递"}
+              {busy ? "请稍等…" : canEnter ? "进入这一场" : committed ? "查看试戏场" : "确认投递"}
             </button>
           </div>
         </article>
@@ -987,21 +1002,6 @@ function timeOf(iso: string) {
 function latestIndexTint(count: number) {
   if (count <= 0) return "cyan";
   return (count - 1) % 2 === 0 ? "cyan" : "lime";
-}
-
-function waitForRoom(postId: string) {
-  return new Promise<void>((resolve) => {
-    const started = Date.now();
-    const tick = async () => {
-      const rooms = await xifangData.listRooms();
-      if (rooms.some((row) => row.fromPostId === postId) || Date.now() - started > 2000) {
-        resolve();
-        return;
-      }
-      window.setTimeout(() => void tick(), 50);
-    };
-    void tick();
-  });
 }
 
 function RefreshIcon({ spinning }: { spinning: boolean }) {

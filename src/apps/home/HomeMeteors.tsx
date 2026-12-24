@@ -38,6 +38,25 @@ type Spark = {
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
+function cssRgb(name: string, fallback: string) {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  const hex = raw.startsWith("#") ? raw.slice(1) : "";
+  if (hex.length === 3) {
+    const r = parseInt(hex[0] + hex[0], 16);
+    const g = parseInt(hex[1] + hex[1], 16);
+    const b = parseInt(hex[2] + hex[2], 16);
+    return `${r},${g},${b}`;
+  }
+  if (hex.length >= 6) {
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return `${r},${g},${b}`;
+  }
+  const m = raw.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+  return m ? `${m[1]},${m[2]},${m[3]}` : fallback;
+}
+
 export function HomeMeteors() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -68,10 +87,19 @@ export function HomeMeteors() {
       ctx!.setTransform(d, 0, 0, d, 0, 0);
     }
 
+    function palette() {
+      return {
+        core: cssRgb("--hc-core", "40,110,255"),
+        sky: cssRgb("--hc-sky", "90,190,255"),
+        meteor: cssRgb("--hc-meteor", "235,250,255"),
+        wash: cssRgb("--hc-wash", "200,230,255"),
+      };
+    }
+
     function glow(px: number, py: number, r: number, color: string) {
       const g = ctx!.createRadialGradient(px, py, 0, px, py, r);
       g.addColorStop(0, color);
-      g.addColorStop(1, "rgba(30,100,255,0)");
+      g.addColorStop(1, `rgba(${palette().core},0)`);
       ctx!.fillStyle = g;
       ctx!.beginPath();
       ctx!.arc(px, py, r, 0, 6.29);
@@ -133,14 +161,14 @@ export function HomeMeteors() {
         const al = Math.min(1, p.age * 4) * Math.min(1, d / (m.w * 4)) * fade;
         for (let i = 1; i < p.h.length; i++) {
           const k = i / p.h.length;
-          ctx!.strokeStyle = `rgba(150,210,255,${al * k * 0.7})`;
+          ctx!.strokeStyle = `rgba(${palette().sky},${al * k * 0.7})`;
           ctx!.lineWidth = p.r * k * 1.4;
           ctx!.beginPath();
           ctx!.moveTo(hx + p.h[i - 1][0], hy + p.h[i - 1][1]);
           ctx!.lineTo(hx + p.h[i][0], hy + p.h[i][1]);
           ctx!.stroke();
         }
-        glow(hx + p.x, hy + p.y, p.r * 3, `rgba(225,242,255,${al})`);
+        glow(hx + p.x, hy + p.y, p.r * 3, `rgba(${palette().meteor},${al})`);
         return d > m.w * 1.5 && p.age < 2;
       });
       ctx!.lineCap = "butt";
@@ -156,7 +184,7 @@ export function HomeMeteors() {
           const r = m.R + Math.sin(k * 14 - m.t * 22 + j * 1.7 + m.ph) * m.w * (0.4 + 3 * k) * (j < 2 ? 1 : 1.8);
           const q: [number, number] = [m.cx + Math.cos(a) * r, m.cy + Math.sin(a) * r];
           if (prev) {
-            ctx!.strokeStyle = `rgba(${j % 2 ? "130,170,255" : "130,230,255"},${0.6 * (1 - k) * fade})`;
+            ctx!.strokeStyle = `rgba(${j % 2 ? palette().core : palette().sky},${0.6 * (1 - k) * fade})`;
             ctx!.lineWidth = 1.3 * (1 - k) + 0.3;
             ctx!.beginPath();
             ctx!.moveTo(prev[0], prev[1]);
@@ -177,10 +205,11 @@ export function HomeMeteors() {
       if (fade <= 0) return;
       const N = 60;
       const pt = (a: number): [number, number] => [m.cx + Math.cos(a) * m.R, m.cy + Math.sin(a) * m.R];
+      const tone = palette();
       const layers: [number, string, number, number][] = [
-        [5, "40,110,255", 0.09, 1],
-        [2, "90,190,255", 0.45, 0.9],
-        [0.7, "235,250,255", 0.95, 0.6],
+        [5, tone.core, 0.09, 1],
+        [2, tone.sky, 0.45, 0.9],
+        [0.7, tone.meteor, 0.95, 0.6],
       ];
       for (const [wide, rgb, alpha, len] of layers) {
         for (let i = 0; i < N; i++) {
@@ -197,9 +226,9 @@ export function HomeMeteors() {
       }
       ribbons(m, head, fade);
       const [hx, hy] = pt(head);
-      glow(hx, hy, m.w * 34, `rgba(40,90,255,${0.3 * fade})`);
-      glow(hx, hy, m.w * 18, `rgba(70,150,255,${0.55 * fade})`);
-      glow(hx, hy, m.w * 7, `rgba(190,230,255,${0.9 * fade})`);
+      glow(hx, hy, m.w * 34, `rgba(${tone.core},${0.3 * fade})`);
+      glow(hx, hy, m.w * 18, `rgba(${tone.sky},${0.55 * fade})`);
+      glow(hx, hy, m.w * 7, `rgba(${tone.wash},${0.9 * fade})`);
       glow(hx, hy, m.w * 4, `rgba(255,255,255,${fade})`);
       ctx!.fillStyle = `rgba(255,255,255,${fade})`;
       ctx!.beginPath();
@@ -213,7 +242,7 @@ export function HomeMeteors() {
         ctx!.save();
         ctx!.translate(hx, hy);
         ctx!.scale(sx * br, sy * br);
-        glow(0, 0, m.w * 30, `rgba(200,230,255,${0.8 * fade})`);
+        glow(0, 0, m.w * 30, `rgba(${tone.wash},${0.8 * fade})`);
         ctx!.restore();
       }
       gather(m, hx, hy, fade, dt);

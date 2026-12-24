@@ -44,11 +44,14 @@ export function PromptPreview() {
             <button className="prompt-secondary" type="button" disabled={!snapshot} onClick={() => void copy()}>复制提示词</button>
           </div>
           {snapshot ? <>
-            <div className="prompt-metrics"><span>{scenes[snapshot.scene] ?? snapshot.scene}</span><span>{snapshot.characters} 字符</span>
+            <div className="prompt-metrics"><span>{scenes[snapshot.scene] ?? snapshot.scene}</span><span>{snapshot.characters} / {snapshot.budgetCharacters || "—"} 字符</span>
               <span>{snapshot.historyCount} 条历史</span><span>{snapshot.worldIds.length} 条世界书</span><span>{snapshot.memoryIds.length} 条记忆</span></div>
             <details className="prompt-sources"><summary>注入来源与预算</summary>
               <p>世界书 {snapshot.worldIds.join("、") || "无"}</p><p>记忆 {snapshot.memoryIds.join("、") || "无"}</p>
-              <p>超预算跳过 {snapshot.omittedWorldIds.length} 条 · {snapshot.omittedWorldIds.join("、") || "无"}</p></details>
+              <p>身份与指导等必选内容 {snapshot.requiredCharacters} 字符，完整保留。字符预算是本地安全上限，不等于模型 token 上限。</p>
+              <p>世界书预算跳过 {snapshot.omittedWorldIds.length} 条 · {snapshot.omittedWorldIds.join("、") || "无"}</p>
+              <p>记忆预算跳过 {snapshot.omittedMemoryIds.length} 条 · {snapshot.omittedMemoryIds.join("、") || "无"}</p>
+              <p>历史窗口省略 {snapshot.omittedHistoryCount} 条，截短 {snapshot.trimmedHistoryCharacters} 字符</p></details>
             <div className="prompt-turns">{snapshot.turns.map((turn, i) =>
               <article key={i}><span>{turn.role.toUpperCase()} · {String(i + 1).padStart(2, "0")}</span><pre>{turn.content}</pre></article>)}</div>
           </> : <div className="prompt-preview-empty"><Sparkles size={30} /><h3>还没有请求快照</h3>

@@ -29,6 +29,8 @@ export function parseDump(raw: unknown): PastpointDump {
   if (!raw || typeof raw !== "object") throw new Error("不是过点星备份文件。");
   const rec = raw as Record<string, unknown>;
   if (rec.app !== "pastpoint" || rec.version !== 1) throw new Error("备份格式或版本不支持。");
+  if (typeof rec.exportedAt !== "string" || !Number.isFinite(Date.parse(rec.exportedAt)))
+    throw new Error("备份导出时间无效。");
   if (!rec.stores || typeof rec.stores !== "object" || Array.isArray(rec.stores))
     throw new Error("备份里没有数据仓。");
   const stores = rec.stores as Record<string, unknown>;
@@ -44,22 +46,105 @@ export function parseDump(raw: unknown): PastpointDump {
     if (!rows) continue;
     if (new Set(rows.map(row => row.id)).size !== rows.length) throw new Error("备份包含重复编号：" + name);
     const required: Partial<Record<StoreName, string[]>> = {
-      xifang_rooms: ["kind", "status", "createdAt"],
-      xifang_messages: ["roomId", "body", "createdAt", "layer"],
-      memory_notes: ["content", "createdAt"],
-      kuolie_trials: ["status", "writerA", "writerB"],
-      kernel_skins: ["writerId"],
+      kernel_writers: ["kind", "cn", "bio", "createdAt"],
+      kernel_skins: ["writerId", "name"],
+      worldbook_books: ["title", "scope"],
+      worldbook_entries: ["bookId", "title", "content", "trigger"],
+      xifang_rooms: ["kind", "status", "stage", "leftSkinId", "rightSkinId", "createdAt"],
+      xifang_messages: ["roomId", "writerId", "body", "createdAt", "layer"],
+      xifang_saves: ["roomId", "createdAt"],
+      xilu_records: ["roomId", "createdAt"],
+      memory_notes: ["skinId", "content", "createdAt"],
+      kuolie_trials: ["status", "writerA", "writerB", "startedAt", "endsAt"],
     };
     if (rows.some(row => (required[name] ?? []).some(key => typeof row[key] !== "string")))
       throw new Error("备份缺少必要字段：" + name);
+    for (const row of rows) {
+      for (const key of ["createdAt", "startedAt", "endsAt", "formedAt", "occurredAt"] as const) {
+        if (key in row && (typeof row[key] !== "string" || !Number.isFinite(Date.parse(row[key] as string))))
+          throw new Error(`备份时间无效：${name}/${row.id}/${key}`);
+      }
+      if (name === "kernel_writers" &&
+        (!["human", "simulated"].includes(row.kind as string) ||
+          typeof row.style !== "string" || !Array.isArray(row.boundaries) ||
+          row.boundaries.some(item => typeof item !== "string")))
+        throw new Error("备份写作者类型无效：" + row.id);
+      if (name === "worldbook_books" && !["global", "kuolie", "yuexi"].includes(row.scope as string))
+        throw new Error("备份世界书范围无效：" + row.id);
+      if (name === "worldbook_entries" &&
+        (!row.scope || typeof row.scope !== "object" ||
+          !["global", "kuolie", "yuexi", "skin", "room"].includes((row.scope as { kind?: string }).kind ?? "") ||
+          !["always", "keyword"].includes(row.trigger as string) ||
+          !Array.isArray(row.keywords) || row.keywords.some(word => typeof word !== "string") ||
+          (row.scope as { kind?: string; skinId?: unknown }).kind === "skin" &&
+            typeof (row.scope as { skinId?: unknown }).skinId !== "string" ||
+          (row.scope as { kind?: string; roomId?: unknown }).kind === "room" &&
+            typeof (row.scope as { roomId?: unknown }).roomId !== "string" ||
+          row.pipes !== undefined && (!Array.isArray(row.pipes) ||
+            row.pipes.some(pipe => !["play", "trial", "kuolie-feed", "yuexi-feed"].includes(pipe)))))
+        throw new Error("备份世界书词条无效：" + row.id);
+      if (name === "xifang_rooms" &&
+        (row.kind !== "play" || !["try", "formal"].includes(row.stage as string) ||
+          !["open", "archived"].includes(row.status as string)))
+        throw new Error("备份对戏窗口状态无效：" + row.id);
+      if (name === "xifang_rooms" && row.skinSnapshots !== undefined) {
+        const snapshots = row.skinSnapshots as Record<string, unknown>;
+        if (!snapshots || typeof snapshots !== "object" || Array.isArray(snapshots) ||
+          ["left", "right"].some(side => {
+            const skin = snapshots[side] as Record<string, unknown> | undefined;
+            return !skin || typeof skin !== "object" || skin.id !== row[side + "SkinId"] ||
+              typeof skin.writerId !== "string" || !skin.writerId;
+          })) throw new Error("备份窗口皮设快照无效：" + row.id);
+      }
+      if (name === "xifang_messages" &&
+        (!["in-character", "out-of-character"].includes(row.layer as string) ||
+          !(row.skinId === null || typeof row.skinId === "string")))
+        throw new Error("备份对戏消息无效：" + row.id);
+    }
   }
   return rec as PastpointDump;
+}
+
+async function validateImportReferences(dump: PastpointDump, mode: "replace" | "merge") {
+  const ids = new Map<StoreName, Set<string>>();
+  for (const name of STORES) {
+    const rows = dump.stores[name] as Array<{ id: string }> | undefined;
+    ids.set(name, new Set((rows ?? []).map(row => row.id)));
+  }
+  const checked = new Map<string, Promise<boolean>>();
+  async function exists(store: StoreName, id: string) {
+    if (ids.get(store)?.has(id)) return true;
+    if (mode === "replace") return false;
+    const key = store + "/" + id;
+    if (!checked.has(key)) checked.set(key, db.get(store, id).then(Boolean));
+    return checked.get(key)!;
+  }
+  async function requireRef(store: StoreName, id: string, source: string) {
+    if (!await exists(store, id)) throw new Error(`备份引用缺失：${source} → ${store}/${id}`);
+  }
+  for (const skin of (dump.stores.kernel_skins ?? []) as Array<{ id: string; writerId: string }>)
+    await requireRef("kernel_writers", skin.writerId, "kernel_skins/" + skin.id);
+  for (const entry of (dump.stores.worldbook_entries ?? []) as Array<{ id: string; bookId: string }>)
+    await requireRef("worldbook_books", entry.bookId, "worldbook_entries/" + entry.id);
+  for (const room of (dump.stores.xifang_rooms ?? []) as Array<{ id: string; leftSkinId: string; rightSkinId: string;
+    skinSnapshots?: { left?: { id: string; writerId: string }; right?: { id: string; writerId: string } } }>) {
+    for (const [side, skinId] of [["left", room.leftSkinId], ["right", room.rightSkinId]] as const) {
+      const snapshot = room.skinSnapshots?.[side];
+      if (snapshot?.id === skinId && typeof snapshot.writerId === "string" && snapshot.writerId) continue;
+      else await requireRef("kernel_skins", skinId, "xifang_rooms/" + room.id);
+    }
+  }
+  for (const store of ["xifang_messages"] as const) {
+    for (const row of (dump.stores[store] ?? []) as Array<{ id: string; roomId: string }>)
+      await requireRef("xifang_rooms", row.roomId, store + "/" + row.id);
+  }
 }
 
 export async function importPastpoint(input: PastpointDump, mode: "replace" | "merge") {
   const dump = parseDump(input);
   if (mode === "replace" && STORES.some(name => !Array.isArray(dump.stores[name])))
     throw new Error("备份缺少数据仓，请使用合并恢复或完整备份。");
+  await validateImportReferences(dump, mode);
   const ops: Parameters<typeof db.atomic>[1] = [];
   for (const name of STORES) {
     const rows = dump.stores[name];

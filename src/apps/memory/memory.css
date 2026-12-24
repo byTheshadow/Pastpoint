@@ -8,6 +8,11 @@
   --mem-deep: #0f294a;
   --mem-line: rgba(15, 41, 74, 0.14);
   --mem-card: rgba(255, 255, 255, 0.92);
+  --mem-orb-a: #60a5fa;
+  --mem-orb-b: #3b82f6;
+  --mem-orb-c: #7dd3fc;
+  --mem-orb-d: #0ea5e9;
+  --mem-orb-e: #93c5fd;
   --mem-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --mem-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   position: relative;
@@ -44,7 +49,7 @@
 .mem-orb-1 {
   width: 360px;
   height: 360px;
-  background: radial-gradient(circle, #60a5fa 0%, #3b82f6 52%, transparent 76%);
+  background: radial-gradient(circle, var(--mem-orb-a) 0%, var(--mem-orb-b) 52%, transparent 76%);
   top: -10%;
   left: -14%;
   opacity: 0.42;
@@ -54,7 +59,7 @@
 .mem-orb-2 {
   width: 320px;
   height: 320px;
-  background: radial-gradient(circle, #7dd3fc 0%, #0ea5e9 55%, transparent 76%);
+  background: radial-gradient(circle, var(--mem-orb-c) 0%, var(--mem-orb-d) 55%, transparent 76%);
   top: 26%;
   right: -14%;
   opacity: 0.38;
@@ -64,7 +69,7 @@
 .mem-orb-3 {
   width: 380px;
   height: 380px;
-  background: radial-gradient(circle, #93c5fd 0%, #2563eb 40%, transparent 76%);
+  background: radial-gradient(circle, var(--mem-orb-e) 0%, var(--mem-core) 40%, transparent 76%);
   bottom: -12%;
   left: 6%;
   opacity: 0.32;
@@ -251,7 +256,7 @@
   overflow: hidden;
   font-size: 12px;
   font-weight: 800;
-  background: linear-gradient(135deg, #0f294a, #2563eb);
+  background: linear-gradient(135deg, var(--mem-deep), var(--mem-core));
   color: #fff;
 }
 
@@ -382,7 +387,7 @@
   font-size: 24px;
   font-weight: 800;
   color: #fff;
-  background: linear-gradient(135deg, #0f294a, #2563eb);
+  background: linear-gradient(135deg, var(--mem-deep), var(--mem-core));
   box-shadow: 0 10px 22px rgba(37, 99, 235, 0.25);
   border: 2px solid #ffffff;
   overflow: hidden;
@@ -534,7 +539,7 @@
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: radial-gradient(circle, #38bdf8, #0f294a);
+  background: radial-gradient(circle, var(--mem-sky), var(--mem-deep));
   box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
 }
 
@@ -643,7 +648,7 @@
 
 .mem-card.is-pinned {
   border-color: rgba(37, 99, 235, 0.45);
-  background: linear-gradient(155deg, #ffffff 0%, #eff6ff 100%);
+  background: linear-gradient(155deg, #ffffff 0%, var(--mem-bg) 100%);
 }
 
 .mem-card-top {
@@ -817,8 +822,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 8px #38bdf8;
+  background: var(--mem-sky);
+  box-shadow: 0 0 8px var(--mem-sky);
   flex-shrink: 0;
 }
 
@@ -971,7 +976,7 @@
   padding: 13px;
   border-radius: 999px;
   border: 0;
-  background: linear-gradient(135deg, #0f294a 0%, #2563eb 100%);
+  background: linear-gradient(135deg, var(--mem-deep) 0%, var(--mem-core) 100%);
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;

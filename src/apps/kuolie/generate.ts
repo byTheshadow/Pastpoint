@@ -92,9 +92,7 @@ export async function pruneKuolieRecords() {
 export async function generateKuolieBatch() {
   const [cfg, world] = await Promise.all([loadLlmConfig(), loadWorldbook()]);
   const faces = FACE_IDS.join("、");
-  const recent = await kuolieData.listPosts();
-  const context = recent.slice(-20).map(row => row.blurb + " " + row.want).join("\n");
-  const turns = buildFeedTurns("kuolie-feed", world, context,
+  const turns = buildFeedTurns("kuolie-feed", world, "",
     "为扩列广场生成模拟写作者本人自介。只输出 JSON 数组。每项字段：cn, bio, style, boundaries(字符串数组), tags(1到3个字符串), want, onlineHint, blurb, face。不要生成镜中我。雷点放在 boundaries。face 必须是：" + faces,
     `生成 ${BATCH} 条互不相同的本人自介。`, await loadGuidance());
   const inspection = lastPromptInspection();

@@ -5,9 +5,18 @@ export const HOME_SKINS = {
     id: "azure",
     label: "白蓝",
   },
+  mist: {
+    id: "mist",
+    label: "白墨",
+  },
 } as const;
 
 export type HomeSkinId = keyof typeof HOME_SKINS;
+
+export const HOME_SKIN_THEME_COLOR: Record<HomeSkinId, string> = {
+  azure: "#f4f7fd",
+  mist: "#f3f3f1",
+};
 export const DEFAULT_HOME_SKIN: HomeSkinId = "azure";
 
 const LS_KEY = "pastpoint.homeSkin";
@@ -29,6 +38,9 @@ export function readHomeSkin(): HomeSkinId {
 
 export function applyHomeSkin(id: HomeSkinId) {
   document.documentElement.dataset.homeSkin = id;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const paper = getComputedStyle(document.documentElement).getPropertyValue("--hc-paper").trim();
+  meta?.setAttribute("content", paper || HOME_SKIN_THEME_COLOR[id]);
   try {
     localStorage.setItem(LS_KEY, id);
   } catch {

@@ -1,16 +1,18 @@
 /* Build replaces the version and asset list below. */
 const BUILD = "__PASTPOINT_BUILD__";
 const ASSETS = __PASTPOINT_ASSETS__;
+const PRECACHE = __PASTPOINT_PRECACHE__;
 const SCOPE = self.registration.scope;
 const PREFIX = "pastpoint:" + encodeURIComponent(SCOPE) + ":";
 const CACHE = PREFIX + BUILD;
 const urlFor = path => new URL(path, SCOPE).href;
 const assetUrls = new Set(ASSETS.map(urlFor));
+const precacheUrls = new Set(PRECACHE.map(urlFor));
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll([...assetUrls].map(url => new Request(url, { cache: "reload" })));
+    await cache.addAll([...precacheUrls].map(url => new Request(url, { cache: "reload" })));
     await self.skipWaiting();
   })());
 });
@@ -80,7 +82,9 @@ self.addEventListener("fetch", event => {
           if (previous) return previous;
         }
       }
-      return fetch(request);
+      const response = await fetch(request);
+      if (response.ok) event.waitUntil(current.put(request, response.clone()).catch(() => {}));
+      return response;
     })());
   }
 });

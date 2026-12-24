@@ -1,0 +1,156 @@
+/* Extra home skins. Azure tokens live in home-collage.css / .app-frame defaults. */
+
+html[data-home-skin="mist"] {
+  --hc-paper: #f3f3f1;
+  --hc-ambient: #f6f6f4;
+  --hc-deep: #121212;
+  --hc-core: #1a1a1a;
+  --hc-sky: #8d8d8d;
+  --hc-ink: #141414;
+  --hc-line: rgba(18, 18, 18, 0.12);
+  --hc-grid: rgba(18, 18, 18, 0.05);
+  --hc-grid-num: rgba(18, 18, 18, 0.16);
+  --hc-orb-1: #2c2c2c;
+  --hc-orb-2: #b4b4b4;
+  --hc-orb-3: #dedede;
+  --hc-hero-from: #111111;
+  --hc-hero-to: #3a3a3a;
+  --hc-meteor: #f4f4f4;
+  --hc-on-deep: #f7f7f5;
+  --hc-wash: #e6e6e4;
+  --hc-hero-cta: #d4d4d4;
+  --hc-badge: #ececec;
+  --bg: #f2f2f0;
+  color-scheme: light;
+}
+
+html[data-home-skin="mist"] .app-frame {
+  --bg: #f2f2f0;
+  --card: #ffffff;
+  --line: rgba(18, 18, 18, 0.12);
+  --ink: #141414;
+  --mute: #6a6a6a;
+  --deep: #0f0f0f;
+  --blue: #171717;
+  --gl1: #e8e8e6;
+  --gl2: #cfcfcf;
+  --glass: rgba(255, 255, 255, 0.78);
+  --off: rgba(18, 18, 18, 0.1);
+  --grid-line: rgba(0, 0, 0, 0.05);
+  --blue-core: #111111;
+  --blue-sky: #9a9a9a;
+  --paper-white: #fafafa;
+  --tape-cyan: #5c5c5c;
+  --glass-cool: rgba(18, 18, 18, 0.12);
+  --skeuo-shadow:
+    0 22px 48px -20px rgba(0, 0, 0, 0.16),
+    0 4px 12px -2px rgba(0, 0, 0, 0.05),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.04);
+  --skeuo-btn:
+    0 8px 18px rgba(0, 0, 0, 0.18),
+    0 2px 4px rgba(0, 0, 0, 0.06),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.22);
+  --tape-shadow:
+    0 24px 44px -14px rgba(0, 0, 0, 0.22),
+    0 8px 16px -6px rgba(0, 0, 0, 0.08);
+  background:
+    radial-gradient(58% 46% at 88% 2%, rgba(0, 0, 0, 0.1), transparent 72%),
+    radial-gradient(50% 42% at 4% 96%, rgba(0, 0, 0, 0.08), transparent 74%),
+    radial-gradient(36% 28% at 48% 42%, rgba(0, 0, 0, 0.045), transparent 70%),
+    var(--bg);
+}
+
+html[data-home-skin="mist"] .app-pane[data-app="memory"] {
+  --mem-bg: #f3f3f1;
+  --mem-ink: #141414;
+  --mem-sec: #3a3a3a;
+  --mem-muted: #6a6a6a;
+  --mem-core: #1a1a1a;
+  --mem-sky: #8d8d8d;
+  --mem-deep: #111111;
+  --mem-line: rgba(18, 18, 18, 0.14);
+  --mem-card: rgba(255, 255, 255, 0.92);
+  --mem-orb-a: #3a3a3a;
+  --mem-orb-b: #1a1a1a;
+  --mem-orb-c: #c8c8c8;
+  --mem-orb-d: #8a8a8a;
+  --mem-orb-e: #d8d8d8;
+}
+
+html[data-home-skin="mist"] .mem-ambient {
+  background: #f7f7f5;
+}
+
+html[data-home-skin="mist"] .app-pane[data-app="prompts"] {
+  --prompt-ink: #161616;
+  --prompt-muted: #6a6a6a;
+  --prompt-blue: #171717;
+  background:
+    radial-gradient(ellipse at 95% 0%, rgba(0, 0, 0, 0.08) 0, transparent 46%),
+    linear-gradient(170deg, #f7f7f5, #ececea);
+}
+
+html[data-home-skin="mist"] .prompt-workshop::before {
+  background-image:
+    linear-gradient(rgba(18, 18, 18, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(18, 18, 18, 0.08) 1px, transparent 1px);
+}
+
+html[data-home-skin="mist"] .prompt-back,
+html[data-home-skin="mist"] .prompt-workshop h2,
+html[data-home-skin="mist"] .prompt-dialog h2,
+html[data-home-skin="mist"] .prompt-hero h1 {
+  color: #161616;
+}
+
+html[data-home-skin="mist"] .prompt-eyebrow,
+html[data-home-skin="mist"] .prompt-progress,
+html[data-home-skin="mist"] .app-frame .prompt-tabs button,
+html[data-home-skin="mist"] .prompt-privacy,
+html[data-home-skin="mist"] .prompt-save-status {
+  color: #6a6a6a;
+}
+
+html[data-home-skin="mist"] .prompt-tabs {
+  background: #ececea;
+}
+
+html[data-home-skin="mist"] .app-frame .prompt-tabs button.is-active,
+html[data-home-skin="mist"] .app-frame button.prompt-primary {
+  color: #f7f7f5;
+  background: #171717;
+  border-color: #171717;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+}
+
+html[data-home-skin="mist"] .app-frame textarea.prompt-textarea {
+  border-color: #d8d8d6;
+  background: #f7f7f5;
+  color: #161616;
+}
+
+html[data-home-skin="mist"] .app-frame textarea.prompt-textarea:focus {
+  border-color: #171717;
+  box-shadow: 0 0 0 3px rgba(23, 23, 23, 0.12);
+}
+
+html[data-home-skin="mist"] .prompt-dialog {
+  color: #161616;
+  background: #f4f4f2;
+}
+
+html[data-home-skin="mist"] .prompt-dialog header {
+  background: #f4f4f2;
+}
+
+html[data-home-skin="mist"] .prompt-workshop button:focus-visible,
+html[data-home-skin="mist"] .prompt-dialog button:focus-visible {
+  outline-color: #171717;
+}
+
+html[data-home-skin="mist"] .kl-status-pending,
+html[data-home-skin="mist"] .kl-status-converted {
+  color: #171717;
+}

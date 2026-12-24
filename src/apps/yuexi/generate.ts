@@ -34,7 +34,7 @@ export async function generateYuexiBatch() {
     yuexiData.listPosts(),
   ]);
   const titles = posts.map((row) => row.title).join("、");
-  const turns = buildFeedTurns("yuexi-feed", world, titles,
+  const turns = buildFeedTurns("yuexi-feed", world, "",
     "为约戏广场生成招募。只输出 JSON 数组。每项：cn, bio, style, skinName, background, history, extra, title, premise, relationWanted, postStyle。cn/bio 是写作者本人（应戏的人看不见）。background/history/extra 是皮的镜中我（名字以外的三栏），看人设只展示这个。",
     `生成 ${BATCH} 条互不相同的招募。已有标题：${titles || "无"}。`, await loadGuidance());
   const inspection = lastPromptInspection();
