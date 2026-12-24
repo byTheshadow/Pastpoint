@@ -24,6 +24,11 @@ html[data-home-skin="mist"] {
   color-scheme: light;
 }
 
+html[data-home-skin="mist"] .home-collage-mark img,
+html[data-home-skin="mist"] .home-collage-tag img {
+  filter: grayscale(1) saturate(0) contrast(1.12);
+}
+
 html[data-home-skin="mist"] .app-frame {
   --bg: #f2f2f0;
   --card: #ffffff;
