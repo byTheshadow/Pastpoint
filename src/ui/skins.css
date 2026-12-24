@@ -29,6 +29,16 @@ html[data-home-skin="mist"] .home-collage-tag img {
   filter: grayscale(1) saturate(0) contrast(1.12);
 }
 
+html[data-home-skin="mist"] .home-collage-tag img {
+  filter: grayscale(1) contrast(1.12) drop-shadow(0 4px 8px color-mix(in srgb, var(--hc-sky) 35%, transparent));
+}
+
+html[data-home-skin="mist"] svg.ic,
+html[data-home-skin="mist"] svg.bry,
+html[data-home-skin="mist"] .ka-cover svg {
+  filter: grayscale(1);
+}
+
 html[data-home-skin="mist"] .app-frame {
   --bg: #f2f2f0;
   --card: #ffffff;
@@ -158,4 +168,155 @@ html[data-home-skin="mist"] .prompt-dialog button:focus-visible {
 html[data-home-skin="mist"] .kl-status-pending,
 html[data-home-skin="mist"] .kl-status-converted {
   color: #171717;
+}
+
+/* Shared blue shades and their equivalents in the white ink theme. */
+:root {
+  --tone-0b2140: #0b2140;
+  --tone-2563eb: #2563eb;
+  --tone-38bdf8: #38bdf8;
+  --tone-0f172a: #0f172a;
+  --tone-60a5fa: #60a5fa;
+  --tone-7dd3fc: #7dd3fc;
+  --tone-bae6fd: #bae6fd;
+  --tone-1d4ed8: #1d4ed8;
+  --tone-475569: #475569;
+  --tone-64748b: #64748b;
+  --tone-334155: #334155;
+  --tone-0f294a: #0f294a;
+  --tone-3b82f6: #3b82f6;
+  --tone-0ea5e9: #0ea5e9;
+  --tone-93c5fd: #93c5fd;
+  --tone-183355: #183355;
+  --tone-607898: #607898;
+  --tone-2866e7: #2866e7;
+  --tone-3565af: #3565af;
+  --tone-6b88b2: #6b88b2;
+  --tone-183b69: #183b69;
+  --tone-91b6ef: #91b6ef;
+  --tone-4f76af: #4f76af;
+  --tone-627a9d: #627a9d;
+  --tone-4e89ec: #4e89ec;
+  --tone-a9daff: #a9daff;
+  --tone-356bc3: #356bc3;
+  --tone-6093ed: #6093ed;
+  --tone-8398b3: #8398b3;
+  --tone-647c9e: #647c9e;
+  --tone-6c819f: #6c819f;
+  --tone-4084f6: #4084f6;
+  --tone-255cda: #255cda;
+  --tone-3773d5: #3773d5;
+  --tone-7085a3: #7085a3;
+  --tone-315f9f: #315f9f;
+  --tone-446caa: #446caa;
+  --tone-365f99: #365f99;
+  --tone-3d6db7: #3d6db7;
+  --tone-213d63: #213d63;
+  --tone-6e88ac: #6e88ac;
+  --tone-315880: #315880;
+  --tone-0e1a3d: #0e1a3d;
+  --tone-7a86a6: #7a86a6;
+  --tone-0a2a8f: #0a2a8f;
+  --tone-2f6bff: #2f6bff;
+  --tone-b0c6ff: #b0c6ff;
+  --tone-0066ff: #0066ff;
+  --tone-0052d4: #0052d4;
+  --tone-002882: #002882;
+  --tone-0f2b66: #0f2b66;
+  --tone-70aeff: #70aeff;
+  --tone-8fb0ff: #8fb0ff;
+  --tone-bad2ff: #bad2ff;
+  --tone-0a1a5c: #0a1a5c;
+  --tone-568cff: #568cff;
+  --tone-003ca0: #003ca0;
+  --tone-0284c7: #0284c7;
+  --tone-003399: #003399;
+  --tone-001450: #001450;
+  --tone-1e293b: #1e293b;
+  --tone-505a78: #505a78;
+  --tone-141e3c: #141e3c;
+  --tone-0e1116: #0e1116;
+  --tone-0f2d5f: #0f2d5f;
+  --tone-1e40af: #1e40af;
+  --tone-6366f1: #6366f1;
+  --tone-a8c0ff: #a8c0ff;
+  --tone-b4c8ff: #b4c8ff;
+  --tone-6b8cff: #6b8cff;
+  --tone-9ab3ff: #9ab3ff;
+  --tone-3b4f78: #3b4f78;
+}
+
+html[data-home-skin="mist"] {
+  --tone-0b2140: rgb(31, 31, 31);
+  --tone-2563eb: rgb(96, 96, 96);
+  --tone-38bdf8: rgb(165, 165, 165);
+  --tone-0f172a: rgb(23, 23, 23);
+  --tone-60a5fa: rgb(156, 156, 156);
+  --tone-7dd3fc: rgb(196, 196, 196);
+  --tone-bae6fd: rgb(222, 222, 222);
+  --tone-1d4ed8: rgb(78, 78, 78);
+  --tone-475569: rgb(83, 83, 83);
+  --tone-64748b: rgb(114, 114, 114);
+  --tone-334155: rgb(63, 63, 63);
+  --tone-0f294a: rgb(38, 38, 38);
+  --tone-3b82f6: rgb(123, 123, 123);
+  --tone-0ea5e9: rgb(138, 138, 138);
+  --tone-93c5fd: rgb(190, 190, 190);
+  --tone-183355: rgb(48, 48, 48);
+  --tone-607898: rgb(117, 117, 117);
+  --tone-2866e7: rgb(98, 98, 98);
+  --tone-3565af: rgb(96, 96, 96);
+  --tone-6b88b2: rgb(133, 133, 133);
+  --tone-183b69: rgb(55, 55, 55);
+  --tone-91b6ef: rgb(178, 178, 178);
+  --tone-4f76af: rgb(114, 114, 114);
+  --tone-627a9d: rgb(119, 119, 119);
+  --tone-4e89ec: rgb(132, 132, 132);
+  --tone-a9daff: rgb(210, 210, 210);
+  --tone-356bc3: rgb(102, 102, 102);
+  --tone-6093ed: rgb(143, 143, 143);
+  --tone-8398b3: rgb(149, 149, 149);
+  --tone-647c9e: rgb(121, 121, 121);
+  --tone-6c819f: rgb(127, 127, 127);
+  --tone-4084f6: rgb(126, 126, 126);
+  --tone-255cda: rgb(89, 89, 89);
+  --tone-3773d5: rgb(109, 109, 109);
+  --tone-7085a3: rgb(131, 131, 131);
+  --tone-315f9f: rgb(90, 90, 90);
+  --tone-446caa: rgb(104, 104, 104);
+  --tone-365f99: rgb(90, 90, 90);
+  --tone-3d6db7: rgb(104, 104, 104);
+  --tone-213d63: rgb(58, 58, 58);
+  --tone-6e88ac: rgb(133, 133, 133);
+  --tone-315880: rgb(83, 83, 83);
+  --tone-0e1a3d: rgb(26, 26, 26);
+  --tone-7a86a6: rgb(134, 134, 134);
+  --tone-0a2a8f: rgb(42, 42, 42);
+  --tone-2f6bff: rgb(105, 105, 105);
+  --tone-b0c6ff: rgb(197, 197, 197);
+  --tone-0066ff: rgb(91, 91, 91);
+  --tone-0052d4: rgb(74, 74, 74);
+  --tone-002882: rgb(38, 38, 38);
+  --tone-0f2b66: rgb(41, 41, 41);
+  --tone-70aeff: rgb(167, 167, 167);
+  --tone-8fb0ff: rgb(175, 175, 175);
+  --tone-bad2ff: rgb(208, 208, 208);
+  --tone-0a1a5c: rgb(27, 27, 27);
+  --tone-568cff: rgb(137, 137, 137);
+  --tone-003ca0: rgb(54, 54, 54);
+  --tone-0284c7: rgb(109, 109, 109);
+  --tone-003399: rgb(48, 48, 48);
+  --tone-001450: rgb(20, 20, 20);
+  --tone-1e293b: rgb(40, 40, 40);
+  --tone-505a78: rgb(90, 90, 90);
+  --tone-141e3c: rgb(30, 30, 30);
+  --tone-0e1116: rgb(17, 17, 17);
+  --tone-0f2d5f: rgb(42, 42, 42);
+  --tone-1e40af: rgb(65, 65, 65);
+  --tone-6366f1: rgb(111, 111, 111);
+  --tone-a8c0ff: rgb(191, 191, 191);
+  --tone-b4c8ff: rgb(200, 200, 200);
+  --tone-6b8cff: rgb(141, 141, 141);
+  --tone-9ab3ff: rgb(179, 179, 179);
+  --tone-3b4f78: rgb(78, 78, 78);
 }

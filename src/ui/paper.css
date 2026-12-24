@@ -2,12 +2,12 @@
   --bg: #f5f7fa;
   --card: #fff;
   --line: color-mix(in srgb, var(--blue) 12%, transparent);
-  --ink: #0e1a3d;
-  --mute: #7a86a6;
-  --deep: #0a2a8f;
-  --blue: #2f6bff;
+  --ink: var(--tone-0e1a3d);
+  --mute: var(--tone-7a86a6);
+  --deep: var(--tone-0a2a8f);
+  --blue: var(--tone-2f6bff);
   --gl1: #d6e2ff;
-  --gl2: #b0c6ff;
+  --gl2: var(--tone-b0c6ff);
   --glass: rgba(255, 255, 255, 0.74);
   --off: color-mix(in srgb, var(--blue) 14%, transparent);
   --sp: cubic-bezier(0.22, 1, 0.36, 1);
@@ -21,29 +21,29 @@
   --cast-max: 34rem;
   --cast-gap: 28px;
   --grid-size: 40px;
-  --grid-line: rgba(0, 102, 255, 0.04);
-  --blue-core: #0066ff;
-  --blue-sky: #38bdf8;
+  --grid-line: color-mix(in srgb, var(--tone-0066ff) 4%, transparent);
+  --blue-core: var(--tone-0066ff);
+  --blue-sky: var(--tone-38bdf8);
   --paper-white: #f9fbff;
   --lime: #c8f135;
   --tape-cyan: #22d3ee;
   --skeuo-shadow:
-    0 18px 36px -16px rgba(0, 82, 212, 0.11),
-    0 4px 12px -2px rgba(15, 23, 42, 0.04),
+    0 18px 36px -16px color-mix(in srgb, var(--tone-0052d4) 11%, transparent),
+    0 4px 12px -2px color-mix(in srgb, var(--tone-0f172a) 4%, transparent),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -2px 4px rgba(0, 102, 255, 0.04);
+    inset 0 -2px 4px color-mix(in srgb, var(--tone-0066ff) 4%, transparent);
   --skeuo-btn:
-    0 6px 14px rgba(0, 102, 255, 0.22),
+    0 6px 14px color-mix(in srgb, var(--tone-0066ff) 22%, transparent),
     0 2px 4px rgba(0, 0, 0, 0.06),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
-    inset 0 -2px 4px rgba(0, 40, 130, 0.18);
+    inset 0 -2px 4px color-mix(in srgb, var(--tone-002882) 18%, transparent);
   --skeuo-btn-white:
-    0 6px 14px rgba(15, 23, 42, 0.06),
+    0 6px 14px color-mix(in srgb, var(--tone-0f172a) 6%, transparent),
     inset 0 2px 2px rgba(255, 255, 255, 1),
     inset 0 -2px 4px rgba(148, 163, 184, 0.16);
   --tape-shadow:
-    0 24px 44px -14px rgba(15, 43, 102, 0.28),
-    0 8px 16px -6px rgba(37, 99, 235, 0.14);
+    0 24px 44px -14px color-mix(in srgb, var(--tone-0f2b66) 28.000000000000004%, transparent),
+    0 8px 16px -6px color-mix(in srgb, var(--tone-2563eb) 14.000000000000002%, transparent);
   --blob-size: 280px;
   --ticker-h: 40px;
   --os-dot: 10px;
@@ -52,7 +52,7 @@
   --tape-radius: 14px;
   --tape-max: 36rem;
   --glass-edge: rgba(255, 255, 255, 0.94);
-  --glass-cool: rgba(112, 174, 255, 0.3);
+  --glass-cool: color-mix(in srgb, var(--tone-70aeff) 30%, transparent);
   position: relative;
   min-height: 100%;
   min-height: 100dvh;
@@ -68,7 +68,7 @@
   line-height: 1.65;
   background:
     radial-gradient(60% 50% at 88% 0%, color-mix(in srgb, var(--blue) 14%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 0% 100%, rgba(143, 176, 255, 0.24), transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, color-mix(in srgb, var(--tone-8fb0ff) 24%, transparent), transparent 70%),
     var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
@@ -393,7 +393,7 @@ button.quiet-back {
 
 .app-frame .gl .bio,
 .app-frame .f-r .skin {
-  color: rgba(10, 42, 143, 0.7);
+  color: color-mix(in srgb, var(--tone-0a2a8f) 70%, transparent);
 }
 
 .app-frame .act {
@@ -877,7 +877,7 @@ button.quiet-back {
 .app-frame .play-card .skin {
   font-size: 13px;
   margin: 0;
-  color: rgba(10, 42, 143, 0.7);
+  color: color-mix(in srgb, var(--tone-0a2a8f) 70%, transparent);
 }
 
 .app-frame .cast-rail .card::before {
@@ -1155,7 +1155,7 @@ button.quiet-back {
   overflow: hidden;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background:
-    radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.28), transparent 42%),
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--tone-38bdf8) 28.000000000000004%, transparent), transparent 42%),
     radial-gradient(circle at 92% 88%, color-mix(in srgb, var(--blue) 22%, transparent), transparent 46%),
     #f8fbff;
 }
@@ -1265,7 +1265,7 @@ button.quiet-back {
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.72);
   border-left: 3px solid var(--blue);
-  border: 1px solid rgba(186, 210, 255, 0.45);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 45%, transparent);
   border-left-width: 3px;
   border-left-color: var(--blue);
 }
@@ -1294,7 +1294,7 @@ button.quiet-back {
   margin: 0 0 6px;
   padding: 6px 8px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.06);
+  background: color-mix(in srgb, var(--tone-0f172a) 6%, transparent);
   border-left: 3px solid color-mix(in srgb, var(--blue) 55%, transparent);
   font-size: 12px;
   line-height: 1.4;
@@ -1320,7 +1320,7 @@ button.quiet-back {
   padding: 10px 14px;
   border-radius: 14px;
   background: var(--glass);
-  border: 1px solid rgba(186, 210, 255, 0.55);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 55.00000000000001%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   color: var(--ink);
@@ -1362,7 +1362,7 @@ button.quiet-back {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--tone-0f172a) 8%, transparent);
 }
 
 .paper-sheet.is-trial .m.me .bubble {
@@ -1439,7 +1439,7 @@ button.quiet-back {
   background: rgba(255, 255, 255, 0.62);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(186, 210, 255, 0.55);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 55.00000000000001%, transparent);
   border-radius: 10px;
   padding: 16px 16px 14px;
   margin-bottom: 12px;
@@ -1494,10 +1494,10 @@ button.quiet-back {
   background: currentColor;
 }
 
-.kl-status-pending { color: #2f6bff; }
+.kl-status-pending { color: var(--tone-2f6bff); }
 .kl-status-active { color: #0f766e; background: rgba(204, 251, 241, 0.45); border-color: rgba(15, 118, 110, 0.2); }
-.kl-status-converted { color: #1d4ed8; }
-.kl-status-declined { color: #64748b; background: rgba(241, 245, 249, 0.7); border-color: rgba(100, 116, 139, 0.2); }
+.kl-status-converted { color: var(--tone-1d4ed8); }
+.kl-status-declined { color: var(--tone-64748b); background: rgba(241, 245, 249, 0.7); border-color: color-mix(in srgb, var(--tone-64748b) 20%, transparent); }
 .kl-status-expired { color: #94a3b8; background: rgba(248, 250, 252, 0.7); border-color: rgba(148, 163, 184, 0.25); }
 
 .empty,
@@ -1514,7 +1514,7 @@ button.quiet-back {
   position: absolute;
   inset: 0;
   z-index: 60;
-  background: rgba(10, 26, 92, 0.2);
+  background: color-mix(in srgb, var(--tone-0a1a5c) 20%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: grid;
@@ -1603,7 +1603,7 @@ button.quiet-back {
 .app-frame .face-picks button.pill {
   background: rgba(255, 255, 255, 0.62);
   color: var(--ink);
-  border: 1px solid rgba(186, 210, 255, 0.7);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 70%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -1614,7 +1614,7 @@ button.quiet-back {
 }
 
 .app-frame .face-picks button.pill.on {
-  background: linear-gradient(180deg, rgba(86, 140, 255, 0.96), var(--blue));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone-568cff) 96%, transparent), var(--blue));
   color: #fff;
   border-color: var(--blue);
   box-shadow:
@@ -1902,7 +1902,7 @@ button.quiet-back {
   --bg: var(--paper-white);
   --blue: var(--blue-core);
   --sp: var(--spring);
-  --line: rgba(0, 102, 255, 0.12);
+  --line: color-mix(in srgb, var(--tone-0066ff) 12%, transparent);
   --glass: rgba(255, 255, 255, 0.82);
 }
 
@@ -1939,9 +1939,9 @@ button.quiet-back {
 
 .app-pane[data-aura="paper"]::after {
   background:
-    radial-gradient(circle at 88% 6%, rgba(125, 211, 252, 0.42), transparent 42%),
-    radial-gradient(circle at 8% 48%, rgba(186, 230, 253, 0.34), transparent 46%),
-    radial-gradient(circle at 82% 92%, rgba(56, 189, 248, 0.28), transparent 40%);
+    radial-gradient(circle at 88% 6%, color-mix(in srgb, var(--tone-7dd3fc) 42%, transparent), transparent 42%),
+    radial-gradient(circle at 8% 48%, color-mix(in srgb, var(--tone-bae6fd) 34%, transparent), transparent 46%),
+    radial-gradient(circle at 82% 92%, color-mix(in srgb, var(--tone-38bdf8) 28.000000000000004%, transparent), transparent 40%);
   filter: blur(48px);
   animation: paper-blob 14s ease-in-out infinite alternate;
 }
@@ -1949,7 +1949,7 @@ button.quiet-back {
 .app-pane[data-app="worldbook"] {
   --wb-ease: var(--sp);
   --wb-glass: var(--glass);
-  --wb-glass-edge: rgba(14, 26, 61, 0.09);
+  --wb-glass-edge: color-mix(in srgb, var(--tone-0e1a3d) 9%, transparent);
   --wb-ink: var(--ink);
   --wb-mute: var(--mute);
   --wb-blue: var(--blue);
@@ -1975,8 +1975,8 @@ button.quiet-back {
 
 .app-pane[data-app="worldbook"]::after {
   background:
-    radial-gradient(circle at 86% 4%, rgba(147, 197, 253, 0.38), transparent 44%),
-    radial-gradient(circle at 6% 72%, rgba(186, 230, 253, 0.28), transparent 48%);
+    radial-gradient(circle at 86% 4%, color-mix(in srgb, var(--tone-93c5fd) 38%, transparent), transparent 44%),
+    radial-gradient(circle at 6% 72%, color-mix(in srgb, var(--tone-bae6fd) 28.000000000000004%, transparent), transparent 48%);
   filter: blur(72px);
   animation: none;
   opacity: 0.85;
@@ -1986,7 +1986,7 @@ button.quiet-back {
   background:
     radial-gradient(circle at 86% 8%, rgba(200, 241, 53, 0.28), transparent 40%),
     radial-gradient(circle at 10% 52%, rgba(34, 211, 238, 0.3), transparent 44%),
-    radial-gradient(circle at 78% 90%, rgba(56, 189, 248, 0.26), transparent 38%);
+    radial-gradient(circle at 78% 90%, color-mix(in srgb, var(--tone-38bdf8) 26%, transparent), transparent 38%);
 }
 
 @keyframes paper-blob {
@@ -2067,7 +2067,7 @@ button.quiet-back {
   align-items: center;
   justify-content: space-between;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(0, 102, 255, 0.07);
+  border-bottom: 1px solid color-mix(in srgb, var(--tone-0066ff) 7.000000000000001%, transparent);
   margin-bottom: 14px;
 }
 
@@ -2110,7 +2110,7 @@ button.quiet-back {
   margin-top: 8px;
   border-radius: 10px;
   background: linear-gradient(180deg, var(--blue-sky), var(--blue-core));
-  box-shadow: 0 10px 20px rgba(0, 102, 255, 0.26), inset 0 2px 2px rgba(255, 255, 255, 0.6);
+  box-shadow: 0 10px 20px color-mix(in srgb, var(--tone-0066ff) 26%, transparent), inset 0 2px 2px rgba(255, 255, 255, 0.6);
   position: relative;
 }
 
@@ -2121,7 +2121,7 @@ button.quiet-back {
   left: 6px;
   width: 22px;
   height: 10px;
-  background: #60a5fa;
+  background: var(--tone-60a5fa);
   border-radius: 6px 6px 0 0;
 }
 
@@ -2139,7 +2139,7 @@ button.quiet-back {
   background: #fff;
   padding: 6px;
   border-radius: 12px;
-  box-shadow: 0 8px 18px rgba(0, 60, 160, 0.1), inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--tone-003ca0) 10%, transparent), inset 0 0 0 1px rgba(0, 0, 0, 0.04);
   transform: rotate(-2deg);
   transition: transform 0.4s var(--spring);
 }
@@ -2156,15 +2156,15 @@ button.quiet-back {
   color: #fff;
   font-weight: 700;
   font-size: 13px;
-  background: linear-gradient(135deg, #bae6fd, var(--blue));
+  background: linear-gradient(135deg, var(--tone-bae6fd), var(--blue));
 }
 
 .app-frame .strip-cell:nth-child(2) {
-  background: linear-gradient(135deg, #e0f2fe, #0284c7);
+  background: linear-gradient(135deg, #e0f2fe, var(--tone-0284c7));
 }
 
 .app-frame .strip-cell:nth-child(3) {
-  background: linear-gradient(135deg, #93c5fd, #1d4ed8);
+  background: linear-gradient(135deg, var(--tone-93c5fd), var(--tone-1d4ed8));
 }
 
 .app-frame .bound {
@@ -2199,11 +2199,11 @@ button.quiet-back {
   width: 56px;
   height: 56px;
   border-radius: 18px;
-  background: radial-gradient(circle at 30% 25%, #93c5fd, #0066ff 60%, #003399 100%);
+  background: radial-gradient(circle at 30% 25%, var(--tone-93c5fd), var(--tone-0066ff) 60%, var(--tone-003399) 100%);
   box-shadow:
-    0 14px 26px rgba(0, 102, 255, 0.3),
+    0 14px 26px color-mix(in srgb, var(--tone-0066ff) 30%, transparent),
     inset 0 6px 12px rgba(255, 255, 255, 0.75),
-    inset 0 -8px 14px rgba(0, 20, 80, 0.4);
+    inset 0 -8px 14px color-mix(in srgb, var(--tone-001450) 40%, transparent);
   transform: rotate(-8deg);
   transition: transform 0.6s var(--spring);
 }
@@ -2217,8 +2217,8 @@ button.quiet-back {
   height: 12px;
   background: repeating-linear-gradient(
     to right,
-    #0f172a 0px,
-    #0f172a 2px,
+    var(--tone-0f172a) 0px,
+    var(--tone-0f172a) 2px,
     transparent 2px,
     transparent 5px
   );
@@ -2250,7 +2250,7 @@ button.quiet-back {
 .app-frame .deck-line.on {
   background: var(--ink);
   color: #fff;
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--tone-0f172a) 20%, transparent);
 }
 
 .yx-top,
@@ -2375,8 +2375,8 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 8px 24px -6px rgba(37, 99, 235, 0.12),
-    0 0 0 1px rgba(59, 130, 246, 0.08);
+    0 8px 24px -6px color-mix(in srgb, var(--tone-2563eb) 12%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--tone-3b82f6) 8%, transparent);
   border-radius: 16px;
   padding: 9px 12px;
   transition: transform 0.25s var(--sp);
@@ -2533,14 +2533,14 @@ button.quiet-back {
   border-radius: var(--tape-radius);
   background: linear-gradient(
     145deg,
-    rgba(59, 130, 246, 0.68) 0%,
-    rgba(37, 99, 235, 0.52) 52%,
-    rgba(96, 165, 250, 0.72) 100%
+    color-mix(in srgb, var(--tone-3b82f6) 68%, transparent) 0%,
+    color-mix(in srgb, var(--tone-2563eb) 52%, transparent) 52%,
+    color-mix(in srgb, var(--tone-60a5fa) 72%, transparent) 100%
   );
   box-shadow:
     var(--tape-shadow),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.72),
-    inset 0 -3px 6px rgba(15, 23, 42, 0.25),
+    inset 0 -3px 6px color-mix(in srgb, var(--tone-0f172a) 25%, transparent),
     inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
   overflow: hidden;
 }
@@ -2550,7 +2550,7 @@ button.quiet-back {
     145deg,
     rgba(190, 242, 100, 0.55) 0%,
     rgba(8, 145, 178, 0.5) 55%,
-    rgba(56, 189, 248, 0.55) 100%
+    color-mix(in srgb, var(--tone-38bdf8) 55.00000000000001%, transparent) 100%
   );
 }
 
@@ -2585,7 +2585,7 @@ button.quiet-back {
   bottom: 18%;
   border-radius: 36px;
   border: 1px dashed rgba(255, 255, 255, 0.25);
-  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.16) 0%, transparent 72%);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--tone-0f172a) 16%, transparent) 0%, transparent 72%);
 }
 
 .yx-spool {
@@ -2597,10 +2597,10 @@ button.quiet-back {
   border-radius: 50%;
   background: repeating-radial-gradient(
     circle,
-    rgba(15, 23, 42, 0.85) 0px,
-    rgba(15, 23, 42, 0.85) 1.5px,
-    rgba(30, 41, 59, 0.7) 2px,
-    rgba(15, 23, 42, 0.88) 3.5px
+    color-mix(in srgb, var(--tone-0f172a) 85%, transparent) 0px,
+    color-mix(in srgb, var(--tone-0f172a) 85%, transparent) 1.5px,
+    color-mix(in srgb, var(--tone-1e293b) 70%, transparent) 2px,
+    color-mix(in srgb, var(--tone-0f172a) 88%, transparent) 3.5px
   );
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
@@ -2613,7 +2613,7 @@ button.quiet-back {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #e2e8f0, #64748b 65%, #334155 100%);
+  background: radial-gradient(circle at 35% 35%, #e2e8f0, var(--tone-64748b) 65%, var(--tone-334155) 100%);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 0, 0, 0.35);
   z-index: 15;
 }
@@ -2622,7 +2622,7 @@ button.quiet-back {
 .yx-screw::after {
   content: "";
   position: absolute;
-  background: #1e293b;
+  background: var(--tone-1e293b);
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) rotate(22deg);
@@ -2644,7 +2644,7 @@ button.quiet-back {
   bottom: 22%;
   border-radius: 8px;
   background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16), inset 0 0 0 1px rgba(148, 163, 184, 0.25);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tone-0f172a) 16%, transparent), inset 0 0 0 1px rgba(148, 163, 184, 0.25);
   z-index: 6;
   overflow: hidden;
   display: flex;
@@ -2711,7 +2711,7 @@ button.quiet-back {
 .yx-window {
   flex: 1;
   height: 82%;
-  background: rgba(15, 23, 42, 0.92);
+  background: color-mix(in srgb, var(--tone-0f172a) 92%, transparent);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -2735,7 +2735,7 @@ button.quiet-back {
 .yx-gear {
   width: 24px;
   height: 24px;
-  color: #0f172a;
+  color: var(--tone-0f172a);
 }
 
 .yx-cass.is-front .yx-gear {
@@ -2759,7 +2759,7 @@ button.quiet-back {
   flex: none;
   margin-left: 6px;
   background: #e2e8f0;
-  color: #0f172a;
+  color: var(--tone-0f172a);
   font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", monospace;
   font-size: 7px;
   font-weight: 800;
@@ -2779,7 +2779,7 @@ button.quiet-back {
   font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", monospace;
   font-size: 9px;
   font-weight: 600;
-  color: #334155;
+  color: var(--tone-334155);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2791,7 +2791,7 @@ button.quiet-back {
   left: 16%;
   right: 16%;
   height: 19%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(15, 23, 42, 0.16) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, color-mix(in srgb, var(--tone-0f172a) 16%, transparent) 100%);
   border-top: 1px solid rgba(255, 255, 255, 0.45);
   clip-path: polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%);
   z-index: 8;
@@ -2805,7 +2805,7 @@ button.quiet-back {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.75);
+  background: color-mix(in srgb, var(--tone-0f172a) 75%, transparent);
 }
 
 .yx-bridge span.sq {
@@ -2957,7 +2957,7 @@ button.quiet-back {
 .yx-tab.on {
   background: #fff;
   color: var(--blue);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tone-0f172a) 6%, transparent);
 }
 
 .yx-threads {
@@ -3191,10 +3191,10 @@ button.quiet-back {
     #fffdf6 27px,
     color-mix(in srgb, var(--blue) 12%, transparent) 28px
   );
-  border: 1px solid rgba(80, 90, 120, 0.2);
+  border: 1px solid color-mix(in srgb, var(--tone-505a78) 20%, transparent);
   border-radius: 2px;
   padding: 18px 20px 12px;
-  box-shadow: 0 18px 32px -18px rgba(20, 30, 60, 0.35);
+  box-shadow: 0 18px 32px -18px color-mix(in srgb, var(--tone-141e3c) 35%, transparent);
 }
 
 .notebook-kicker {
@@ -3522,7 +3522,7 @@ button.quiet-back {
   top: 3px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 2px 6px rgba(14, 26, 61, 0.16);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tone-0e1a3d) 16%, transparent);
   transition: transform 0.28s var(--sp);
 }
 
@@ -3697,7 +3697,7 @@ button.quiet-back {
   height: 180px;
   top: 8%;
   right: -10%;
-  background: rgba(96, 165, 250, 0.45);
+  background: color-mix(in srgb, var(--tone-60a5fa) 45%, transparent);
 }
 
 .store-gate-orb.b {
@@ -3705,7 +3705,7 @@ button.quiet-back {
   height: 200px;
   bottom: 4%;
   left: -16%;
-  background: rgba(186, 230, 253, 0.55);
+  background: color-mix(in srgb, var(--tone-bae6fd) 55.00000000000001%, transparent);
 }
 
 .store-gate-card {
@@ -3723,7 +3723,7 @@ button.quiet-back {
   border: 1px solid var(--glass-edge);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 16px 36px -18px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 16px 36px -18px color-mix(in srgb, var(--tone-2563eb) 28.000000000000004%, transparent);
 }
 
 .store-gate-pulse {
@@ -3731,7 +3731,7 @@ button.quiet-back {
   height: 10px;
   border-radius: 50%;
   background: var(--blue);
-  box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-2563eb) 45%, transparent);
   animation: store-gate-pulse 1.4s ease-out infinite;
 }
 
@@ -3754,9 +3754,9 @@ button.quiet-back {
 }
 
 @keyframes store-gate-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
-  70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-2563eb) 40%, transparent); }
+  70% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--tone-2563eb) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-2563eb) 0%, transparent); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3787,7 +3787,7 @@ button.quiet-back {
   letter-spacing: -0.04em;
   line-height: 0.9;
   text-align: left;
-  color: rgba(14, 26, 61, 0.06);
+  color: color-mix(in srgb, var(--tone-0e1a3d) 6%, transparent);
   filter: blur(2.5px);
   pointer-events: none;
   user-select: none;
@@ -3853,7 +3853,7 @@ button.quiet-back {
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  background: rgba(14, 26, 61, 0.06);
+  background: color-mix(in srgb, var(--tone-0e1a3d) 6%, transparent);
   color: var(--wb-ink, var(--ink));
 }
 
@@ -3965,7 +3965,7 @@ button.quiet-back {
   background: var(--wb-swatch, var(--deep));
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 10px 24px rgba(14, 26, 61, 0.14);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--tone-0e1a3d) 14.000000000000002%, transparent);
   overflow: hidden;
   transform-origin: 50% 86%;
   animation: wb-cover-idle 5.2s ease-in-out infinite;
@@ -3988,12 +3988,12 @@ button.quiet-back {
 
 .wb-fan-card.on .wb-cover-face,
 .app-frame button.wb-cover-face.on {
-  box-shadow: 0 18px 36px rgba(14, 26, 61, 0.24);
+  box-shadow: 0 18px 36px color-mix(in srgb, var(--tone-0e1a3d) 24%, transparent);
 }
 
 .wb-fan.is-solo .wb-cover-face,
 .wb-fan.is-solo .wb-fan-card.on .wb-cover-face {
-  box-shadow: 0 16px 36px rgba(14, 26, 61, 0.22);
+  box-shadow: 0 16px 36px color-mix(in srgb, var(--tone-0e1a3d) 22%, transparent);
   animation-duration: 4.6s;
 }
 
@@ -4061,8 +4061,8 @@ button.quiet-back {
   background: var(--wb-glass, rgba(255, 255, 255, 0.64));
   backdrop-filter: blur(28px) saturate(115%);
   -webkit-backdrop-filter: blur(28px) saturate(115%);
-  border: 1px solid var(--wb-glass-edge, rgba(14, 26, 61, 0.09));
-  box-shadow: 0 8px 24px -12px rgba(14, 26, 61, 0.08);
+  border: 1px solid var(--wb-glass-edge, color-mix(in srgb, var(--tone-0e1a3d) 9%, transparent));
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--tone-0e1a3d) 8%, transparent);
 }
 
 .wb-card {
@@ -4186,7 +4186,7 @@ button.quiet-back {
   border-radius: 6px;
   border: 1px solid transparent;
   color: var(--wb-mute, var(--mute));
-  background: rgba(14, 26, 61, 0.04);
+  background: color-mix(in srgb, var(--tone-0e1a3d) 4%, transparent);
 }
 
 .app-frame .chip.on,
@@ -4239,7 +4239,7 @@ button.quiet-back {
   align-items: end;
   place-items: end center;
   padding: 0;
-  background: rgba(14, 17, 22, 0.22);
+  background: color-mix(in srgb, var(--tone-0e1116) 22%, transparent);
 }
 
 .wb-dlg {
@@ -4249,7 +4249,7 @@ button.quiet-back {
   border-radius: 22px 22px 0 0;
   background: rgba(248, 250, 253, 0.92);
   border: 0;
-  border-top: 1px solid rgba(14, 17, 22, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--tone-0e1116) 10%, transparent);
   animation: kl-sheet-up 0.35s var(--wb-ease, var(--sp)) both;
 }
 
@@ -4285,7 +4285,7 @@ button.quiet-back {
   top: 6px;
   font-size: 38px;
   font-weight: 800;
-  color: rgba(14, 26, 61, 0.05);
+  color: color-mix(in srgb, var(--tone-0e1a3d) 5%, transparent);
   pointer-events: none;
 }
 
@@ -4368,7 +4368,7 @@ button.quiet-back {
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(14, 26, 61, 0.06);
+  background: color-mix(in srgb, var(--tone-0e1a3d) 6%, transparent);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4379,7 +4379,7 @@ button.quiet-back {
   width: var(--wb-switch-w, 38px);
   height: var(--wb-switch-h, 20px);
   border-radius: 999px;
-  background: rgba(14, 26, 61, 0.14);
+  background: color-mix(in srgb, var(--tone-0e1a3d) 14.000000000000002%, transparent);
   padding: 2px;
   border: 0;
   transition: background 0.2s var(--wb-ease, var(--sp));
@@ -4501,8 +4501,8 @@ button.quiet-back {
   background: var(--wb-glass, rgba(255, 255, 255, 0.64));
   backdrop-filter: blur(28px) saturate(115%);
   -webkit-backdrop-filter: blur(28px) saturate(115%);
-  border: 1px solid var(--wb-glass-edge, rgba(14, 26, 61, 0.09));
-  box-shadow: 0 8px 24px -12px rgba(14, 26, 61, 0.08);
+  border: 1px solid var(--wb-glass-edge, color-mix(in srgb, var(--tone-0e1a3d) 9%, transparent));
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--tone-0e1a3d) 8%, transparent);
   border-radius: var(--wb-radius, 14px);
 }
 
@@ -4534,7 +4534,7 @@ button.quiet-back {
   color: var(--wb-ink, var(--ink));
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 4px 10px rgba(14, 26, 61, 0.08);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--tone-0e1a3d) 8%, transparent);
 }
 
 .wb-fan-card > .wb-toggle {
@@ -4599,7 +4599,7 @@ button.quiet-back {
   height: 300px;
   top: -60px;
   right: -80px;
-  background: radial-gradient(circle, #60a5fa 0%, #bfdbfe 60%, transparent 100%);
+  background: radial-gradient(circle, var(--tone-60a5fa) 0%, #bfdbfe 60%, transparent 100%);
   animation: me-blob-a 14s ease-in-out infinite alternate;
 }
 
@@ -4608,7 +4608,7 @@ button.quiet-back {
   height: 280px;
   top: 38%;
   left: -100px;
-  background: radial-gradient(circle, #93c5fd 0%, #dbeafe 65%, transparent 100%);
+  background: radial-gradient(circle, var(--tone-93c5fd) 0%, #dbeafe 65%, transparent 100%);
   animation: me-blob-b 18s ease-in-out infinite alternate;
 }
 
@@ -4661,7 +4661,7 @@ button.quiet-back {
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
-  color: rgba(186, 230, 253, 0.92);
+  color: color-mix(in srgb, var(--tone-bae6fd) 92%, transparent);
   text-align: left;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
@@ -4677,7 +4677,7 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(22px);
   border: 1px solid rgba(255, 255, 255, 0.94);
   border-radius: 26px;
-  box-shadow: 0 18px 42px -12px rgba(37, 99, 235, 0.14), 0 4px 14px -2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 18px 42px -12px color-mix(in srgb, var(--tone-2563eb) 14.000000000000002%, transparent), 0 4px 14px -2px color-mix(in srgb, var(--tone-0f172a) 4%, transparent);
 }
 
 .me-hero {
@@ -4696,7 +4696,7 @@ button.quiet-back {
   right: -30px;
   width: 170px;
   height: 170px;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, rgba(147, 197, 253, 0.08) 60%, transparent 100%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-3b82f6) 28.000000000000004%, transparent) 0%, color-mix(in srgb, var(--tone-93c5fd) 8%, transparent) 60%, transparent 100%);
   filter: blur(18px);
   pointer-events: none;
 }
@@ -4726,7 +4726,7 @@ button.quiet-back {
   background: var(--blue);
 }
 .me-win-dot.d2 {
-  background: #60a5fa;
+  background: var(--tone-60a5fa);
 }
 .me-win-dot.d3 {
   background: #cbd5e1;
@@ -4738,7 +4738,7 @@ button.quiet-back {
   padding: 4px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.84);
-  border: 1px solid rgba(37, 99, 235, 0.14);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 14.000000000000002%, transparent);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -4780,11 +4780,11 @@ button.quiet-back {
   0%,
   100% {
     opacity: 0.72;
-    filter: drop-shadow(0 0 2px rgba(96, 165, 250, 0.35));
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--tone-60a5fa) 35%, transparent));
   }
   50% {
     opacity: 1;
-    filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.85));
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tone-3b82f6) 85%, transparent));
   }
 }
 
@@ -4814,7 +4814,7 @@ button.quiet-back {
   gap: 7px;
   margin: 0;
   padding-top: 10px;
-  border-top: 1px dashed rgba(37, 99, 235, 0.16);
+  border-top: 1px dashed color-mix(in srgb, var(--tone-2563eb) 16%, transparent);
   font-size: 12px;
   font-weight: 500;
   color: var(--mute);
@@ -4834,10 +4834,10 @@ button.quiet-back {
 @keyframes me-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-2563eb) 18%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.04);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone-2563eb) 4%, transparent);
   }
 }
 
@@ -4851,7 +4851,7 @@ button.quiet-back {
   background: transparent;
   font-size: 13.5px;
   line-height: 1.55;
-  color: #475569;
+  color: var(--tone-475569);
 }
 
 .me-photos {
@@ -4881,7 +4881,7 @@ button.quiet-back {
 
 .me-frame.is-on,
 .me-frame.is-plaza {
-  border-color: rgba(37, 99, 235, 0.45);
+  border-color: color-mix(in srgb, var(--tone-2563eb) 45%, transparent);
 }
 
 .me-frame-canvas {
@@ -4903,7 +4903,7 @@ button.quiet-back {
   height: 100%;
   font-size: 11px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--tone-64748b);
 }
 
 .me-slot-chip {
@@ -4924,7 +4924,7 @@ button.quiet-back {
 }
 
 .me-slot-chip.is-plaza {
-  background: rgba(37, 99, 235, 0.88);
+  background: color-mix(in srgb, var(--tone-2563eb) 88%, transparent);
   color: #fff;
 }
 
@@ -4942,7 +4942,7 @@ button.quiet-back {
   height: 40px;
   object-fit: cover;
   border-radius: 12px;
-  border: 1px solid rgba(37, 99, 235, 0.18);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 18%, transparent);
   flex: none;
 }
 
@@ -4983,7 +4983,7 @@ button.quiet-back {
   border-radius: 999px;
   color: var(--ink);
   background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(37, 99, 235, 0.16);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 16%, transparent);
 }
 
 .me-chip {
@@ -4994,7 +4994,7 @@ button.quiet-back {
   font-weight: 600;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.42);
-  border: 1px solid rgba(186, 210, 255, 0.5);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 50%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: none;
@@ -5004,7 +5004,7 @@ button.quiet-back {
 .me-chip.is-on {
   color: var(--deep);
   background: rgba(214, 230, 255, 0.72);
-  border-color: rgba(186, 210, 255, 0.65);
+  border-color: color-mix(in srgb, var(--tone-bad2ff) 65%, transparent);
   box-shadow: none;
 }
 
@@ -5108,7 +5108,7 @@ button.quiet-back {
   align-items: center;
   padding: 14px 10px;
   background: rgba(239, 246, 255, 0.48);
-  border-right: 1.5px dashed rgba(37, 99, 235, 0.22);
+  border-right: 1.5px dashed color-mix(in srgb, var(--tone-2563eb) 22%, transparent);
   position: relative;
 }
 
@@ -5135,8 +5135,8 @@ button.quiet-back {
   height: 28px;
   background: repeating-linear-gradient(
     to right,
-    #0f172a 0px,
-    #0f172a 1.5px,
+    var(--tone-0f172a) 0px,
+    var(--tone-0f172a) 1.5px,
     transparent 1.5px,
     transparent 4px
   );
@@ -5158,7 +5158,7 @@ button.quiet-back {
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--blue);
-  background: rgba(37, 99, 235, 0.08);
+  background: color-mix(in srgb, var(--tone-2563eb) 8%, transparent);
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -5255,7 +5255,7 @@ button.quiet-back {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.2);
+  background: color-mix(in srgb, var(--tone-2563eb) 20%, transparent);
 }
 
 .me-dot-page.is-on {
@@ -5268,7 +5268,7 @@ button.quiet-back {
   height: 108px;
   padding: 0;
   border-radius: 16px;
-  border: 1px solid rgba(37, 99, 235, 0.12);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 12%, transparent);
   background: rgba(255, 255, 255, 0.86);
   position: relative;
   overflow: hidden;
@@ -5314,7 +5314,7 @@ button.quiet-back {
 }
 
 .me-tile.is-add {
-  border: 1.5px dashed rgba(37, 99, 235, 0.28);
+  border: 1.5px dashed color-mix(in srgb, var(--tone-2563eb) 28.000000000000004%, transparent);
   background: rgba(248, 250, 252, 0.65);
 }
 
@@ -5324,7 +5324,7 @@ button.quiet-back {
   justify-content: center;
   padding: 0;
   overflow: hidden;
-  background: rgba(15, 23, 42, 0.26);
+  background: color-mix(in srgb, var(--tone-0f172a) 26%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -5337,7 +5337,7 @@ button.quiet-back {
   border-radius: 28px 28px 0 0;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(244, 248, 255, 0.97) 100%);
   border-top: 1px solid #ffffff;
-  box-shadow: 0 -16px 48px rgba(37, 99, 235, 0.16);
+  box-shadow: 0 -16px 48px color-mix(in srgb, var(--tone-2563eb) 16%, transparent);
   padding: 16px 18px calc(28px + env(safe-area-inset-bottom, 0px));
   animation: me-sheet-in 0.36s ease both;
 }
@@ -5386,11 +5386,11 @@ button.quiet-back {
   padding: 18px 10px 22px;
   overflow: hidden;
   border-radius: 22px;
-  border: 1px solid rgba(37, 99, 235, 0.14);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 14.000000000000002%, transparent);
   background: #ffffff;
   background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--tone-0f172a) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--tone-0f172a) 3%, transparent) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
@@ -5407,15 +5407,15 @@ button.quiet-back {
   grid-template-columns: repeat(3, 18px);
   gap: 4px;
   padding: 5px;
-  border: 1.2px solid #0f172a;
+  border: 1.2px solid var(--tone-0f172a);
   background: #ffffff;
-  box-shadow: 3px 3px 0 rgba(37, 99, 235, 0.12);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--tone-2563eb) 12%, transparent);
 }
 
 .me-swatch-cell {
   width: 18px;
   height: 18px;
-  border: 1px solid #0f172a;
+  border: 1px solid var(--tone-0f172a);
   position: relative;
 }
 
@@ -5427,21 +5427,21 @@ button.quiet-back {
 }
 
 .me-swatch-cell.is-solid {
-  background: #0f172a;
+  background: var(--tone-0f172a);
 }
 
 .me-swatch-cell.is-grad {
-  background: linear-gradient(90deg, #0f172a, #93c5fd, #fff);
+  background: linear-gradient(90deg, var(--tone-0f172a), var(--tone-93c5fd), #fff);
 }
 
 .me-swatch-cell.is-slash {
-  background: linear-gradient(to top right, transparent 46%, #0f172a 48%, #0f172a 52%, transparent 54%);
+  background: linear-gradient(to top right, transparent 46%, var(--tone-0f172a) 48%, var(--tone-0f172a) 52%, transparent 54%);
 }
 
 .me-marquee {
   width: 24px;
   height: 24px;
-  border: 1.5px dashed #0f172a;
+  border: 1.5px dashed var(--tone-0f172a);
   opacity: 0.7;
 }
 
@@ -5464,7 +5464,7 @@ button.quiet-back {
   width: 188px;
   height: 188px;
   flex-shrink: 0;
-  border: 1.2px solid #0f172a;
+  border: 1.2px solid var(--tone-0f172a);
   background: #f1f5f9;
 }
 
@@ -5473,7 +5473,7 @@ button.quiet-back {
   top: -26px;
   left: 52%;
   transform: translateX(-50%);
-  color: #0f172a;
+  color: var(--tone-0f172a);
   pointer-events: none;
 }
 
@@ -5482,7 +5482,7 @@ button.quiet-back {
   width: 9px;
   height: 9px;
   background: #ffffff;
-  border: 1.2px solid #0f172a;
+  border: 1.2px solid var(--tone-0f172a);
   z-index: 4;
   pointer-events: none;
 }
@@ -5518,7 +5518,7 @@ button.quiet-back {
   gap: 4px;
   padding: 12px;
   text-align: center;
-  color: #475569;
+  color: var(--tone-475569);
 }
 
 .me-studio-prompt strong {
@@ -5531,7 +5531,7 @@ button.quiet-back {
 
 .me-studio-prompt span {
   font-size: 11px;
-  color: #64748b;
+  color: var(--tone-64748b);
 }
 
 .me-studio-meta {
@@ -5547,15 +5547,15 @@ button.quiet-back {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: #0f172a;
+  color: var(--tone-0f172a);
 }
 
 .me-ps-menu {
   width: 184px;
   padding: 4px 0;
-  border: 1.2px solid #0f172a;
+  border: 1.2px solid var(--tone-0f172a);
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 4px 4px 0 rgba(37, 99, 235, 0.14);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--tone-2563eb) 14.000000000000002%, transparent);
   font-size: 11px;
 }
 
@@ -5577,7 +5577,7 @@ button.quiet-back {
 .me-studio-field textarea {
   width: 100%;
   border-radius: 13px;
-  border: 1px solid rgba(37, 99, 235, 0.18);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 18%, transparent);
   background: rgba(255, 255, 255, 0.92);
   padding: 9px 11px;
   font-size: 13px;
@@ -5590,7 +5590,7 @@ button.quiet-back {
 .me-studio-field input:focus,
 .me-studio-field textarea:focus {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-2563eb) 12%, transparent);
   outline: none;
 }
 
@@ -5648,7 +5648,7 @@ button.quiet-back {
   background: rgba(255, 255, 255, 0.42);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(186, 210, 255, 0.55);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 55.00000000000001%, transparent);
   box-shadow: none;
 }
 
@@ -5678,7 +5678,7 @@ button.quiet-back {
   background: rgba(255, 255, 255, 0.28);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(186, 210, 255, 0.5);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 50%, transparent);
   box-shadow: none;
   transition: background 0.25s var(--sp);
 }
@@ -5757,7 +5757,7 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(12px);
   border-radius: 10px;
   box-shadow: none;
-  border: 1px solid rgba(186, 210, 255, 0.5);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 50%, transparent);
   overflow: hidden;
 }
 
@@ -5920,7 +5920,7 @@ button.quiet-back {
   font-weight: 700;
   color: var(--deep);
   background: rgba(214, 230, 255, 0.92);
-  border: 1px solid rgba(186, 210, 255, 0.8);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 80%, transparent);
 }
 
 .app-pane[data-app="kuolie"] .kl-card.f-letter .kl-me,
@@ -5940,7 +5940,7 @@ button.quiet-back {
   justify-content: center;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(186, 210, 255, 0.5);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 50%, transparent);
   box-shadow: none;
   transition: background 0.25s var(--sp);
 }
@@ -5990,7 +5990,7 @@ button.quiet-back {
 
 .kl-bracket-word {
   color: var(--blue-core);
-  background: rgba(56, 189, 248, 0.14);
+  background: color-mix(in srgb, var(--tone-38bdf8) 14.000000000000002%, transparent);
   padding: 0 8px;
   border-radius: 8px;
 }
@@ -6101,8 +6101,8 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(28px) saturate(165%);
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow:
-    0 28px 64px -12px rgba(15, 45, 95, 0.14),
-    0 8px 24px -6px rgba(56, 189, 248, 0.12),
+    0 28px 64px -12px color-mix(in srgb, var(--tone-0f2d5f) 14.000000000000002%, transparent),
+    0 8px 24px -6px color-mix(in srgb, var(--tone-38bdf8) 12%, transparent),
     inset 0 1px 1px rgba(255, 255, 255, 0.96);
   padding: 20px 18px 38px;
   animation: kl-sheet-up 0.45s var(--sp) both;
@@ -6149,15 +6149,15 @@ button.quiet-back {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #0ea5e9;
-  box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55);
+  background: var(--tone-0ea5e9);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-0ea5e9) 55.00000000000001%, transparent);
   animation: kl-id-pulse 2s infinite;
 }
 
 @keyframes kl-id-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55); }
-  70% { box-shadow: 0 0 0 6px rgba(14, 165, 233, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-0ea5e9) 55.00000000000001%, transparent); }
+  70% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone-0ea5e9) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-0ea5e9) 0%, transparent); }
 }
 
 .kl-id-close {
@@ -6214,8 +6214,8 @@ button.quiet-back {
   height: 68px;
   border-radius: 24px;
   padding: 2.5px;
-  background: linear-gradient(135deg, #38bdf8, var(--blue), #93c5fd);
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
+  background: linear-gradient(135deg, var(--tone-38bdf8), var(--blue), var(--tone-93c5fd));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--tone-2563eb) 18%, transparent);
 }
 
 .kl-disc-inner {
@@ -6263,7 +6263,7 @@ button.quiet-back {
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1.2px solid rgba(37, 99, 235, 0.45);
+  border: 1.2px solid color-mix(in srgb, var(--tone-2563eb) 45%, transparent);
   color: var(--blue);
   background: rgba(255, 255, 255, 0.6);
   flex-shrink: 0;
@@ -6290,7 +6290,7 @@ button.quiet-back {
   position: absolute;
   inset: 0;
   opacity: 0.25;
-  background-image: radial-gradient(rgba(37, 99, 235, 0.28) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--tone-2563eb) 28.000000000000004%, transparent) 1px, transparent 1px);
   background-size: 12px 12px;
   pointer-events: none;
 }
@@ -6312,7 +6312,7 @@ button.quiet-back {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.88);
   color: var(--deep);
-  box-shadow: 0 2px 6px rgba(15, 41, 74, 0.05);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tone-0f294a) 5%, transparent);
 }
 
 .kl-id-cover-body {
@@ -6329,13 +6329,13 @@ button.quiet-back {
 
 .kl-id-acc {
   border-radius: 20px;
-  border: 1px solid rgba(15, 41, 74, 0.12);
+  border: 1px solid color-mix(in srgb, var(--tone-0f294a) 12%, transparent);
   background: rgba(255, 255, 255, 0.58);
   overflow: hidden;
 }
 
 .kl-id-acc.is-open {
-  background: linear-gradient(135deg, rgba(15, 41, 74, 0.92), rgba(30, 64, 175, 0.88));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tone-0f294a) 92%, transparent), color-mix(in srgb, var(--tone-1e40af) 88%, transparent));
   border-color: rgba(255, 255, 255, 0.25);
   color: #fff;
 }
@@ -6391,9 +6391,9 @@ button.quiet-back {
   justify-content: flex-end;
   padding: 7px 9px;
   border-radius: 22px;
-  background: linear-gradient(135deg, rgba(15, 41, 74, 0.94), rgba(29, 78, 216, 0.9));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tone-0f294a) 94%, transparent), color-mix(in srgb, var(--tone-1d4ed8) 90%, transparent));
   border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 16px 34px rgba(15, 41, 74, 0.28);
+  box-shadow: 0 16px 34px color-mix(in srgb, var(--tone-0f294a) 28.000000000000004%, transparent);
 }
 
 .kl-close {
@@ -6466,8 +6466,8 @@ button.quiet-back {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  box-shadow: 0 4px 10px rgba(15, 41, 74, 0.1);
+  border: 1px solid color-mix(in srgb, var(--tone-38bdf8) 35%, transparent);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--tone-0f294a) 10%, transparent);
   font-size: 9.5px;
   font-weight: 600;
   color: var(--deep);
@@ -6490,7 +6490,7 @@ button.quiet-back {
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
-  background: linear-gradient(160deg, #0f294a, #38bdf8);
+  background: linear-gradient(160deg, var(--tone-0f294a), var(--tone-38bdf8));
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -6532,15 +6532,15 @@ button.quiet-back {
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.98);
   background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.06);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tone-2563eb) 6%, transparent);
   color: var(--ink);
 }
 
 .kl-tags span.kl-tags-on {
-  background: linear-gradient(135deg, #0f294a, var(--blue));
+  background: linear-gradient(135deg, var(--tone-0f294a), var(--blue));
   color: #fff;
   border-color: transparent;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--tone-2563eb) 20%, transparent);
 }
 
 .kl-sheet-done {
@@ -6553,7 +6553,7 @@ button.quiet-back {
   background: rgba(255, 255, 255, 0.28);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(186, 210, 255, 0.5);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 50%, transparent);
   box-shadow: none;
   border-radius: 9px;
   color: var(--ink);
@@ -6565,7 +6565,7 @@ button.quiet-back {
 .kl-sheet .pill.pri {
   background: rgba(232, 240, 255, 0.55);
   color: var(--deep);
-  border-color: rgba(186, 210, 255, 0.55);
+  border-color: color-mix(in srgb, var(--tone-bad2ff) 55.00000000000001%, transparent);
   box-shadow: none;
 }
 
@@ -6595,7 +6595,7 @@ button.quiet-back {
 
 .app-frame .kl-btn,
 .app-frame button.kl-btn {
-  border: 1px solid rgba(186, 210, 255, 0.55);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 55.00000000000001%, transparent);
   border-radius: 999px;
   padding: 10px 12px;
   font-size: 13px;
@@ -6673,7 +6673,7 @@ button.quiet-back {
   border-radius: 8px;
   color: var(--mute);
   background: rgba(255, 255, 255, 0.4);
-  border: 1px solid rgba(186, 210, 255, 0.45);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 45%, transparent);
 }
 
 .kl-banner {
@@ -6697,12 +6697,12 @@ button.quiet-back {
   border-radius: 8px;
   color: var(--mute);
   background: rgba(255, 255, 255, 0.4);
-  border: 1px solid rgba(186, 210, 255, 0.45);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 45%, transparent);
 }
 
 .app-frame button.kl-vdismiss {
   background: rgba(255, 255, 255, 0.4);
-  border: 1px solid rgba(186, 210, 255, 0.45);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 45%, transparent);
 }
 
 .kl-status-line {
@@ -6721,10 +6721,10 @@ button.quiet-back {
   font-size: 11px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, #38bdf8, var(--blue));
+  background: linear-gradient(135deg, var(--tone-38bdf8), var(--blue));
   border: 0;
   border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tone-38bdf8) 30%, transparent);
 }
 
 .app-frame button.kl-id-fold {
@@ -6732,10 +6732,10 @@ button.quiet-back {
   font-size: 11px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, #38bdf8, var(--blue));
+  background: linear-gradient(135deg, var(--tone-38bdf8), var(--blue));
   border: 0;
   border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tone-38bdf8) 30%, transparent);
 }
 
 .kl-face-mark {
@@ -6781,7 +6781,7 @@ button.quiet-back {
   height: 220px;
   top: -18%;
   left: -16%;
-  background: radial-gradient(circle, #60a5fa 0%, var(--blue) 50%, transparent 75%);
+  background: radial-gradient(circle, var(--tone-60a5fa) 0%, var(--blue) 50%, transparent 75%);
   animation: kl-orb-float-a 14s ease-in-out infinite alternate;
 }
 
@@ -6791,7 +6791,7 @@ button.quiet-back {
   top: 34%;
   right: -18%;
   opacity: 0.45;
-  background: radial-gradient(circle, #7dd3fc 0%, #0ea5e9 55%, transparent 75%);
+  background: radial-gradient(circle, var(--tone-7dd3fc) 0%, var(--tone-0ea5e9) 55%, transparent 75%);
   animation: kl-orb-float-b 18s ease-in-out infinite alternate;
 }
 
@@ -6801,7 +6801,7 @@ button.quiet-back {
   bottom: -20%;
   left: 8%;
   opacity: 0.38;
-  background: radial-gradient(circle, #93c5fd 0%, #6366f1 42%, transparent 75%);
+  background: radial-gradient(circle, var(--tone-93c5fd) 0%, var(--tone-6366f1) 42%, transparent 75%);
   animation: kl-orb-float-c 16s ease-in-out infinite alternate;
 }
 
@@ -6811,7 +6811,7 @@ button.quiet-back {
   top: 18%;
   left: 44%;
   opacity: 0.65;
-  background: radial-gradient(circle, #bae6fd 0%, transparent 72%);
+  background: radial-gradient(circle, var(--tone-bae6fd) 0%, transparent 72%);
   animation: kl-orb-float-b 12s ease-in-out infinite alternate-reverse;
 }
 
@@ -6855,7 +6855,7 @@ button.quiet-back {
   color: var(--deep);
   font-weight: 650;
   text-align: center;
-  border: 1px solid rgba(186, 210, 255, 0.6);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 60%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 16px 36px -18px color-mix(in srgb, var(--blue) 40%, transparent);
@@ -6897,7 +6897,7 @@ button.quiet-back {
   border-radius: 12px;
   color: var(--ink);
   background: rgba(255, 255, 255, 0.4);
-  border: 1px solid rgba(186, 210, 255, 0.5);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 50%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -6919,7 +6919,7 @@ button.quiet-back {
 
 .app-frame .trial-ico.pri {
   border-radius: 50%;
-  background: linear-gradient(135deg, #38bdf8, var(--blue));
+  background: linear-gradient(135deg, var(--tone-38bdf8), var(--blue));
   color: #fff;
   border: 0;
 }
@@ -6960,7 +6960,7 @@ button.quiet-back {
 .app-frame button.yx-btn-enter {
   background: rgba(214, 230, 255, 0.78);
   color: var(--deep);
-  border: 1px solid rgba(186, 210, 255, 0.6);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 60%, transparent);
   box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--blue) 40%, transparent);
 }
 
@@ -6968,12 +6968,12 @@ button.quiet-back {
 .app-frame button.yx-btn-skin {
   background: rgba(255, 255, 255, 0.42);
   color: var(--ink);
-  border: 1px solid rgba(186, 210, 255, 0.5);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 50%, transparent);
 }
 
 .app-frame .yx-tabs {
   background: rgba(255, 255, 255, 0.38);
-  border: 1px solid rgba(186, 210, 255, 0.45);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 45%, transparent);
   padding: 3px;
   border-radius: 999px;
 }
@@ -7007,8 +7007,8 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 8px 24px -6px rgba(37, 99, 235, 0.12),
-    0 0 0 1px rgba(59, 130, 246, 0.08);
+    0 8px 24px -6px color-mix(in srgb, var(--tone-2563eb) 12%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--tone-3b82f6) 8%, transparent);
   border-radius: 16px;
   padding: 9px 12px;
 }
@@ -7042,7 +7042,7 @@ button.quiet-back {
   align-items: center;
   place-items: center;
   padding: 20px 16px 28px;
-  background: rgba(15, 23, 42, 0.12);
+  background: color-mix(in srgb, var(--tone-0f172a) 12%, transparent);
 }
 
 .yx-brief,
@@ -7066,8 +7066,8 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(32px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.96);
   box-shadow:
-    0 28px 60px -14px rgba(37, 99, 235, 0.22),
-    0 8px 20px -4px rgba(15, 23, 42, 0.06),
+    0 28px 60px -14px color-mix(in srgb, var(--tone-2563eb) 22%, transparent),
+    0 8px 20px -4px color-mix(in srgb, var(--tone-0f172a) 6%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 1);
   color: var(--ink);
 }
@@ -7094,7 +7094,7 @@ button.quiet-back {
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
-  color: #0f172a;
+  color: var(--tone-0f172a);
 }
 
 .yx-brief-kicker {
@@ -7113,13 +7113,13 @@ button.quiet-back {
   margin: 0 0 8px;
   font-size: 14.5px;
   line-height: 1.62;
-  color: #0f172a;
+  color: var(--tone-0f172a);
 }
 
 .yx-brief-rel {
   margin: 0;
   font-size: 12.5px;
-  color: #64748b;
+  color: var(--tone-64748b);
 }
 
 .yx-brief-skin,
@@ -7151,7 +7151,7 @@ button.quiet-back {
   margin: 0;
   font-size: 14.5px;
   line-height: 1.62;
-  color: #0f172a;
+  color: var(--tone-0f172a);
   white-space: pre-wrap;
 }
 
@@ -7170,26 +7170,26 @@ button.quiet-back {
   gap: 4px;
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--tone-64748b);
 }
 
 .yx-brief-form input,
 .yx-brief-form textarea {
   width: 100%;
-  border: 1px solid rgba(37, 99, 235, 0.28);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 28.000000000000004%, transparent);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.9);
   padding: 8px 10px;
   font: inherit;
   font-size: 13.5px;
-  color: #0f172a;
+  color: var(--tone-0f172a);
   outline: none;
 }
 
 .yx-brief-form input:focus,
 .yx-brief-form textarea:focus {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-2563eb) 12%, transparent);
 }
 
 .yx-brief-form textarea {
@@ -7236,8 +7236,8 @@ button.quiet-back {
 
 .app-frame button.yx-brief-ghost {
   background: rgba(255, 255, 255, 0.78);
-  color: #334155;
-  border: 1px solid rgba(37, 99, 235, 0.16);
+  color: var(--tone-334155);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 16%, transparent);
   box-shadow: none;
 }
 
@@ -7245,7 +7245,7 @@ button.quiet-back {
   background: linear-gradient(135deg, var(--blue) 0%, var(--blue) 100%);
   color: #ffffff;
   border: none;
-  box-shadow: 0 10px 22px -6px rgba(37, 99, 235, 0.45);
+  box-shadow: 0 10px 22px -6px color-mix(in srgb, var(--tone-2563eb) 45%, transparent);
 }
 
 .yx-skin-glow {
@@ -7260,7 +7260,7 @@ button.quiet-back {
   left: -45px;
   width: 210px;
   height: 210px;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.24) 0%, rgba(147, 197, 253, 0.06) 60%, transparent 100%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-3b82f6) 24%, transparent) 0%, color-mix(in srgb, var(--tone-93c5fd) 6%, transparent) 60%, transparent 100%);
 }
 
 .yx-skin-glow-b {
@@ -7268,7 +7268,7 @@ button.quiet-back {
   right: -40px;
   width: 190px;
   height: 190px;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.16) 0%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-2563eb) 16%, transparent) 0%, transparent 70%);
   filter: blur(24px);
 }
 
@@ -7277,8 +7277,8 @@ button.quiet-back {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(to right, rgba(37, 99, 235, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 99, 235, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--tone-2563eb) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--tone-2563eb) 3%, transparent) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -7298,11 +7298,11 @@ button.quiet-back {
   padding: 5px 11px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(37, 99, 235, 0.12);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 12%, transparent);
   font-size: 11.5px;
   font-weight: 700;
-  color: #334155;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.05);
+  color: var(--tone-334155);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--tone-2563eb) 5%, transparent);
 }
 
 .yx-skin-pill em {
@@ -7319,7 +7319,7 @@ button.quiet-back {
   height: 6.5px;
   border-radius: 50%;
   background: var(--blue);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-2563eb) 16%, transparent);
 }
 
 .app-frame button.yx-skin-close {
@@ -7327,9 +7327,9 @@ button.quiet-back {
   height: 30px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  border: 1px solid color-mix(in srgb, var(--tone-0f172a) 6%, transparent);
   background: rgba(255, 255, 255, 0.82);
-  color: #64748b;
+  color: var(--tone-64748b);
 }
 
 .yx-skin-hero {
@@ -7354,7 +7354,7 @@ button.quiet-back {
   position: absolute;
   inset: -4px;
   border-radius: 23px;
-  border: 1px solid rgba(37, 99, 235, 0.22);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 22%, transparent);
 }
 
 .yx-skin-av {
@@ -7367,9 +7367,9 @@ button.quiet-back {
   color: #ffffff;
   font-size: 27px;
   font-weight: 800;
-  background: linear-gradient(145deg, var(--blue) 0%, #1d4ed8 100%);
+  background: linear-gradient(145deg, var(--blue) 0%, var(--tone-1d4ed8) 100%);
   box-shadow:
-    0 12px 24px -6px rgba(37, 99, 235, 0.45),
+    0 12px 24px -6px color-mix(in srgb, var(--tone-2563eb) 45%, transparent),
     inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
@@ -7394,8 +7394,8 @@ button.quiet-back {
   font-size: 11px;
   font-weight: 700;
   color: var(--blue);
-  background: rgba(37, 99, 235, 0.08);
-  border: 1px solid rgba(37, 99, 235, 0.18);
+  background: color-mix(in srgb, var(--tone-2563eb) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 18%, transparent);
 }
 
 .yx-skin-meta {
@@ -7405,17 +7405,17 @@ button.quiet-back {
   margin: 0;
   font-size: 12.5px;
   font-weight: 500;
-  color: #64748b;
+  color: var(--tone-64748b);
 }
 
 .yx-skin-slash {
-  color: rgba(37, 99, 235, 0.35);
+  color: color-mix(in srgb, var(--tone-2563eb) 35%, transparent);
   font-weight: 700;
 }
 
 .yx-skin-hairline {
   height: 1px;
-  background: linear-gradient(90deg, rgba(37, 99, 235, 0.22) 0%, rgba(37, 99, 235, 0.05) 75%, transparent 100%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone-2563eb) 22%, transparent) 0%, color-mix(in srgb, var(--tone-2563eb) 5%, transparent) 75%, transparent 100%);
   margin: 0 0 16px;
 }
 
@@ -7433,7 +7433,7 @@ button.quiet-back {
   bottom: 3px;
   width: 2.5px;
   border-radius: 99px;
-  background: linear-gradient(180deg, var(--blue) 0%, rgba(147, 197, 253, 0.35) 100%);
+  background: linear-gradient(180deg, var(--blue) 0%, color-mix(in srgb, var(--tone-93c5fd) 35%, transparent) 100%);
 }
 
 .yx-skin-label {
@@ -7458,7 +7458,7 @@ button.quiet-back {
   font-size: 14.5px;
   line-height: 1.62;
   font-weight: 450;
-  color: #0f172a;
+  color: var(--tone-0f172a);
   white-space: pre-wrap;
 }
 
@@ -7471,7 +7471,7 @@ button.quiet-back {
   border-radius: 18px;
   background: rgba(239, 246, 255, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 4px 16px -4px rgba(37, 99, 235, 0.08);
+  box-shadow: 0 4px 16px -4px color-mix(in srgb, var(--tone-2563eb) 8%, transparent);
   margin: 0 0 8px;
 }
 
@@ -7479,7 +7479,7 @@ button.quiet-back {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--tone-0f172a);
   white-space: pre-wrap;
 }
 
@@ -7515,7 +7515,7 @@ button.quiet-back {
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 10px 22px -6px rgba(37, 99, 235, 0.45);
+  box-shadow: 0 10px 22px -6px color-mix(in srgb, var(--tone-2563eb) 45%, transparent);
 }
 
 .yx-id-scrim {
@@ -7544,8 +7544,8 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(28px) saturate(165%);
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow:
-    0 28px 64px -12px rgba(15, 45, 95, 0.14),
-    0 8px 24px -6px rgba(56, 189, 248, 0.12),
+    0 28px 64px -12px color-mix(in srgb, var(--tone-0f2d5f) 14.000000000000002%, transparent),
+    0 8px 24px -6px color-mix(in srgb, var(--tone-38bdf8) 12%, transparent),
     inset 0 1px 1px rgba(255, 255, 255, 0.96);
   color: var(--ink);
 }
@@ -7563,7 +7563,7 @@ button.quiet-back {
   height: 180px;
   top: -70px;
   left: -50px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.65), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-38bdf8) 65%, transparent), transparent 70%);
 }
 
 .yx-orb-b {
@@ -7571,7 +7571,7 @@ button.quiet-back {
   height: 200px;
   right: -70px;
   bottom: -60px;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.4), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-2563eb) 40%, transparent), transparent 70%);
 }
 
 .yx-orb-c {
@@ -7579,7 +7579,7 @@ button.quiet-back {
   height: 140px;
   top: 42%;
   left: 48%;
-  background: radial-gradient(circle, rgba(96, 165, 250, 0.4), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-60a5fa) 40%, transparent), transparent 70%);
 }
 
 .yx-id-top {
@@ -7609,7 +7609,7 @@ button.quiet-back {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #0ea5e9;
+  background: var(--tone-0ea5e9);
 }
 
 .app-frame button.yx-id-close {
@@ -7656,8 +7656,8 @@ button.quiet-back {
   color: #fff;
   font-size: 22px;
   font-weight: 800;
-  background: linear-gradient(135deg, #38bdf8, var(--blue), #93c5fd);
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
+  background: linear-gradient(135deg, var(--tone-38bdf8), var(--blue), var(--tone-93c5fd));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--tone-2563eb) 18%, transparent);
 }
 
 .yx-id-meta {
@@ -7685,7 +7685,7 @@ button.quiet-back {
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1.2px solid rgba(37, 99, 235, 0.45);
+  border: 1.2px solid color-mix(in srgb, var(--tone-2563eb) 45%, transparent);
   color: var(--blue);
   background: rgba(255, 255, 255, 0.6);
 }
@@ -7721,7 +7721,7 @@ button.quiet-back {
   font-size: 11px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, #38bdf8, var(--blue));
+  background: linear-gradient(135deg, var(--tone-38bdf8), var(--blue));
   border: 0;
   border-radius: 999px;
 }
@@ -7742,7 +7742,7 @@ button.quiet-back {
   border: 1px solid rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  box-shadow: 0 12px 30px -8px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 12px 30px -8px color-mix(in srgb, var(--tone-2563eb) 12%, transparent);
 }
 
 .app-frame .me-clear,
@@ -7763,7 +7763,7 @@ button.quiet-back {
   padding: 6px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(37, 99, 235, 0.14);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 14.000000000000002%, transparent);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
@@ -7786,7 +7786,7 @@ button.quiet-back {
   padding: 8px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(37, 99, 235, 0.16);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 16%, transparent);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
@@ -7805,7 +7805,7 @@ button.quiet-back {
   height: 30px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid color-mix(in srgb, var(--tone-0f172a) 8%, transparent);
   background: #fff;
   font-size: 16px;
   line-height: 1;
@@ -7816,11 +7816,11 @@ button.quiet-back {
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1.2px solid #0f172a;
+  border: 1.2px solid var(--tone-0f172a);
   background: #ffffff;
   display: grid;
   place-items: center;
-  color: #0f172a;
+  color: var(--tone-0f172a);
 }
 
 .app-frame button.me-tool-btn.is-on {
@@ -7833,7 +7833,7 @@ button.quiet-back {
   width: 188px;
   height: 188px;
   padding: 0;
-  border: 1.2px solid #0f172a;
+  border: 1.2px solid var(--tone-0f172a);
   background: #f1f5f9;
   color: inherit;
 }
@@ -7846,14 +7846,14 @@ button.quiet-back {
   padding: 5px 10px;
   border: 0;
   background: transparent;
-  color: #334155;
+  color: var(--tone-334155);
   font-size: 11px;
   line-height: 1.35;
   text-align: left;
 }
 
 .app-frame button.me-ps-item.is-on {
-  background: rgba(37, 99, 235, 0.1);
+  background: color-mix(in srgb, var(--tone-2563eb) 10%, transparent);
   color: var(--blue);
   font-weight: 700;
 }
@@ -7870,7 +7870,7 @@ button.quiet-back {
 
 .app-frame button.me-sheet-ghost {
   background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(37, 99, 235, 0.16);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 16%, transparent);
   color: var(--ink);
 }
 
@@ -7879,7 +7879,7 @@ button.quiet-back {
   background: linear-gradient(135deg, var(--blue) 0%, var(--blue) 100%);
   border: 0;
   color: #fff;
-  box-shadow: 0 10px 24px -6px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--tone-2563eb) 40%, transparent);
 }
 
 .app-frame button.me-frame {
@@ -7889,12 +7889,12 @@ button.quiet-back {
 
 .app-frame button.me-tile {
   background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(37, 99, 235, 0.12);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 12%, transparent);
 }
 
 .app-frame button.me-tile.is-add {
   background: rgba(248, 250, 252, 0.65);
-  border: 1.5px dashed rgba(37, 99, 235, 0.28);
+  border: 1.5px dashed color-mix(in srgb, var(--tone-2563eb) 28.000000000000004%, transparent);
 }
 
 .app-frame button.me-dot-page.is-on {
@@ -7902,7 +7902,7 @@ button.quiet-back {
 }
 
 .app-frame .me-stack-tag {
-  background: rgba(37, 99, 235, 0.1);
+  background: color-mix(in srgb, var(--tone-2563eb) 10%, transparent);
   color: var(--blue);
   border: 0;
 }
@@ -8043,7 +8043,7 @@ button.quiet-back {
   padding: 12px 14px;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(186, 210, 255, 0.5);
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 50%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   text-decoration: none;
@@ -8152,7 +8152,7 @@ button.quiet-back {
   height: 360px;
   top: -90px;
   right: -100px;
-  background: radial-gradient(circle, rgba(168, 192, 255, 0.55) 0%, rgba(219, 234, 254, 0) 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-a8c0ff) 55.00000000000001%, transparent) 0%, rgba(219, 234, 254, 0) 70%);
   animation: xf-mist-1 16s ease-in-out infinite alternate;
 }
 
@@ -8161,7 +8161,7 @@ button.quiet-back {
   height: 340px;
   bottom: -90px;
   left: -110px;
-  background: radial-gradient(circle, rgba(180, 200, 255, 0.48) 0%, rgba(224, 231, 255, 0) 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-b4c8ff) 48%, transparent) 0%, rgba(224, 231, 255, 0) 70%);
   animation: xf-mist-2 18s ease-in-out infinite alternate;
 }
 
@@ -8217,9 +8217,9 @@ button.quiet-back {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.96);
-  box-shadow: 0 6px 20px -6px rgba(107, 140, 255, 0.18);
+  box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--tone-6b8cff) 18%, transparent);
   text-decoration: none;
-  color: #6b8cff;
+  color: var(--tone-6b8cff);
   flex: none;
 }
 
@@ -8244,7 +8244,7 @@ button.quiet-back {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.96);
-  box-shadow: 0 6px 20px -6px rgba(107, 140, 255, 0.18);
+  box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--tone-6b8cff) 18%, transparent);
 }
 
 .xf-top-av {
@@ -8266,8 +8266,8 @@ button.quiet-back {
 .xf-top-av .face-photo,
 .xf-msg-avatar .face-photo,
 .xf-cast .face-photo {
-  background: linear-gradient(160deg, #dce7ff, #9ab3ff);
-  color: #3b4f78;
+  background: linear-gradient(160deg, #dce7ff, var(--tone-9ab3ff));
+  color: var(--tone-3b4f78);
   font-weight: 600;
 }
 
@@ -8281,8 +8281,8 @@ button.quiet-back {
   background: rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(186, 210, 255, 0.7);
-  color: #6b8cff;
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 70%, transparent);
+  color: var(--tone-6b8cff);
 }
 
 .xf-story {
@@ -8322,7 +8322,7 @@ button.quiet-back {
   border-radius: 50%;
   overflow: hidden;
   border: 2px solid #fff;
-  box-shadow: 0 4px 12px -3px rgba(107, 140, 255, 0.25);
+  box-shadow: 0 4px 12px -3px color-mix(in srgb, var(--tone-6b8cff) 25%, transparent);
   flex: none;
   margin-top: 18px;
   background: #eef4ff;
@@ -8345,7 +8345,7 @@ button.quiet-back {
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.04em;
-  color: #6b8cff;
+  color: var(--tone-6b8cff);
   padding: 0 2px;
 }
 
@@ -8357,19 +8357,19 @@ button.quiet-back {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.92);
-  border-left: 2.5px solid #9ab3ff;
-  box-shadow: 0 8px 24px -12px rgba(107, 140, 255, 0.12);
+  border-left: 2.5px solid var(--tone-9ab3ff);
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--tone-6b8cff) 12%, transparent);
   font-size: 14.5px;
   line-height: 1.75;
-  color: #1e293b;
+  color: var(--tone-1e293b);
 }
 
 .app-frame .xf-chat .m.me .bubble {
   border-radius: 18px 4px 18px 18px;
   background: rgba(238, 244, 255, 0.76);
-  color: #1e293b;
+  color: var(--tone-1e293b);
   border: 1px solid rgba(255, 255, 255, 0.92);
-  border-right: 2.5px solid #6b8cff;
+  border-right: 2.5px solid var(--tone-6b8cff);
 }
 
 .app-frame .xf-chat .m.ooc .bubble {
@@ -8377,7 +8377,7 @@ button.quiet-back {
   text-align: center;
   border-radius: 14px;
   padding: 7px 14px;
-  border: 1px dashed rgba(154, 179, 255, 0.65);
+  border: 1px dashed color-mix(in srgb, var(--tone-9ab3ff) 65%, transparent);
   background: rgba(255, 255, 255, 0.58);
   color: #8a96a8;
   font-size: 12px;
@@ -8390,7 +8390,7 @@ button.quiet-back {
 }
 
 .app-frame .xf-chat .m.ooc .bubble strong {
-  color: #6b8cff;
+  color: var(--tone-6b8cff);
   font-weight: 500;
 }
 
@@ -8408,7 +8408,7 @@ button.quiet-back {
   width: 4px;
   height: 4px;
   margin: 0;
-  background: #9ab3ff;
+  background: var(--tone-9ab3ff);
 }
 
 .xf-scene {
@@ -8429,9 +8429,9 @@ button.quiet-back {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 6px 18px -6px rgba(107, 140, 255, 0.16);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--tone-6b8cff) 16%, transparent);
   font-size: 12px;
-  color: #334155;
+  color: var(--tone-334155);
   max-width: 100%;
 }
 
@@ -8440,7 +8440,7 @@ button.quiet-back {
 }
 
 .xf-scene-badge {
-  color: #6b8cff;
+  color: var(--tone-6b8cff);
   font-weight: 600;
   white-space: nowrap;
   display: inline-flex;
@@ -8500,7 +8500,7 @@ button.quiet-back {
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.96);
-  box-shadow: 0 14px 36px -12px rgba(107, 140, 255, 0.16);
+  box-shadow: 0 14px 36px -12px color-mix(in srgb, var(--tone-6b8cff) 16%, transparent);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -8509,7 +8509,7 @@ button.quiet-back {
 .xf-scene-eye {
   margin: 0;
   font-size: 11px;
-  color: #6b8cff;
+  color: var(--tone-6b8cff);
   font-weight: 500;
   letter-spacing: 0.04em;
 }
@@ -8520,7 +8520,7 @@ button.quiet-back {
   font-weight: 200;
   letter-spacing: 0.02em;
   line-height: 1.25;
-  color: #1e293b;
+  color: var(--tone-1e293b);
 }
 
 .xf-scene-card p {
@@ -8558,7 +8558,7 @@ button.quiet-back {
   padding: 3px 10px 3px 4px;
   border-radius: 999px;
   background: rgba(238, 244, 255, 0.85);
-  color: #6b8cff;
+  color: var(--tone-6b8cff);
   font-weight: 500;
   border: 1px solid rgba(255, 255, 255, 0.9);
 }
@@ -8575,14 +8575,14 @@ button.quiet-back {
   font-weight: 500;
   padding: 5px 12px;
   border-radius: 999px;
-  background: #9ab3ff;
+  background: var(--tone-9ab3ff);
   color: #fff;
-  box-shadow: 0 4px 12px -3px rgba(154, 179, 255, 0.6);
+  box-shadow: 0 4px 12px -3px color-mix(in srgb, var(--tone-9ab3ff) 60%, transparent);
 }
 
 .app-frame button.xf-next:active {
   transform: scale(0.92);
-  background: #6b8cff;
+  background: var(--tone-6b8cff);
 }
 
 .app-pane[data-app="xifang"] .compose.xf-compose {
@@ -8615,13 +8615,13 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.98);
   box-shadow:
-    0 14px 36px -10px rgba(107, 140, 255, 0.16),
-    0 2px 10px -2px rgba(15, 23, 42, 0.03);
+    0 14px 36px -10px color-mix(in srgb, var(--tone-6b8cff) 16%, transparent),
+    0 2px 10px -2px color-mix(in srgb, var(--tone-0f172a) 3%, transparent);
 }
 
 .xf-compose.is-ooc .xf-capsule {
-  border-color: rgba(154, 179, 255, 0.85);
-  box-shadow: 0 14px 36px -10px rgba(107, 140, 255, 0.26);
+  border-color: color-mix(in srgb, var(--tone-9ab3ff) 85%, transparent);
+  box-shadow: 0 14px 36px -10px color-mix(in srgb, var(--tone-6b8cff) 26%, transparent);
 }
 
 .app-pane[data-app="xifang"] .xf-compose .xf-input,
@@ -8633,7 +8633,7 @@ button.quiet-back {
   padding: 8px 0;
   font: inherit;
   font-size: 13.5px;
-  color: #1e293b;
+  color: var(--tone-1e293b);
   outline: none;
 }
 
@@ -8654,13 +8654,13 @@ button.quiet-back {
   font-weight: 500;
   background: rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(226, 232, 240, 0.75);
-  color: #1e293b;
+  color: var(--tone-1e293b);
 }
 
 .app-frame button.xf-ooc.on {
   background: #eef4ff;
-  border-color: #9ab3ff;
-  color: #6b8cff;
+  border-color: var(--tone-9ab3ff);
+  color: var(--tone-6b8cff);
 }
 
 .app-frame .xf-capsule button.trial-ico.pri {
@@ -8670,12 +8670,12 @@ button.quiet-back {
   border-radius: 50%;
   border: 0;
   color: #fff;
-  background: #9ab3ff;
-  box-shadow: 0 6px 16px -4px rgba(154, 179, 255, 0.65);
+  background: var(--tone-9ab3ff);
+  box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--tone-9ab3ff) 65%, transparent);
 }
 
 .app-frame .xf-capsule button.trial-ico.pri.xf-spark {
-  background: #6b8cff;
+  background: var(--tone-6b8cff);
 }
 
 .app-frame .xf-chat .m.is-open > .trial-msg-acts,
@@ -8692,8 +8692,8 @@ button.quiet-back {
   height: 36px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(186, 210, 255, 0.55);
-  color: #6b8cff;
+  border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 55.00000000000001%, transparent);
+  color: var(--tone-6b8cff);
 }
 
 .dlg .xf-busy {
@@ -8707,7 +8707,7 @@ button.quiet-back {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   font-size: 13px;
-  color: #6b8cff;
+  color: var(--tone-6b8cff);
   pointer-events: none;
 }
 

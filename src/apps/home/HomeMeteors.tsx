@@ -284,7 +284,7 @@ export function HomeMeteors() {
         if (p.life > 0) {
           const al = Math.min(1, p.life) * (0.65 + 0.35 * Math.sin(now / 60 + p.ph));
           const r = p.r * Math.min(1, p.life);
-          ctx!.fillStyle = `rgba(170,220,255,${al})`;
+          ctx!.fillStyle = `rgba(${palette().meteor},${al})`;
           ctx!.beginPath();
           ctx!.arc(p.x, p.y, r, 0, 6.29);
           ctx!.fill();

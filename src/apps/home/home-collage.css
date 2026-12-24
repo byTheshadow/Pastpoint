@@ -3,23 +3,23 @@ html[data-home-skin="azure"] {
   --hc-paper: #f4f7fd;
   --bg: #f5f7fa;
   --hc-ambient: #f5f8ff;
-  --hc-deep: #0b2140;
-  --hc-core: #2563eb;
-  --hc-sky: #38bdf8;
-  --hc-ink: #0f172a;
-  --hc-line: rgba(11, 33, 64, 0.12);
-  --hc-grid: rgba(11, 33, 64, 0.045);
-  --hc-grid-num: rgba(11, 33, 64, 0.14);
-  --hc-orb-1: #60a5fa;
-  --hc-orb-2: #7dd3fc;
-  --hc-orb-3: #bae6fd;
-  --hc-hero-from: #0b2140;
-  --hc-hero-to: #1d4ed8;
+  --hc-deep: var(--tone-0b2140);
+  --hc-core: var(--tone-2563eb);
+  --hc-sky: var(--tone-38bdf8);
+  --hc-ink: var(--tone-0f172a);
+  --hc-line: color-mix(in srgb, var(--tone-0b2140) 12%, transparent);
+  --hc-grid: color-mix(in srgb, var(--tone-0b2140) 4.5%, transparent);
+  --hc-grid-num: color-mix(in srgb, var(--tone-0b2140) 14.000000000000002%, transparent);
+  --hc-orb-1: var(--tone-60a5fa);
+  --hc-orb-2: var(--tone-7dd3fc);
+  --hc-orb-3: var(--tone-bae6fd);
+  --hc-hero-from: var(--tone-0b2140);
+  --hc-hero-to: var(--tone-1d4ed8);
   --hc-meteor: #e0f2fe;
   --hc-on-deep: #ffffff;
   --hc-wash: #dbeafe;
-  --hc-hero-cta: #7dd3fc;
-  --hc-badge: #bae6fd;
+  --hc-hero-cta: var(--tone-7dd3fc);
+  --hc-badge: var(--tone-bae6fd);
   --hc-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --hc-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -159,7 +159,7 @@ html.home-paper {
   position: absolute;
   border-radius: 50%;
   border: 1.5px solid color-mix(in srgb, var(--hc-core) 45%, transparent);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tone-38bdf8) 35%, transparent);
   transform: translate(-50%, -50%) scale(0.2);
   animation: home-collage-ripple 0.9s var(--hc-spring) forwards;
 }
@@ -345,7 +345,7 @@ html.home-paper {
   border-radius: 12px;
   background: #ffffff;
   border: 1px solid var(--hc-line);
-  box-shadow: 0 8px 18px rgba(11, 33, 64, 0.09);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--tone-0b2140) 9%, transparent);
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 700;
@@ -396,7 +396,7 @@ html.home-paper {
 
 .home-collage-mailn.empty {
   background: #cbd5e1;
-  color: #475569;
+  color: var(--tone-475569);
 }
 
 .home-collage a.home-collage-gear,
@@ -508,7 +508,7 @@ html.home-paper {
   right: 18px;
   font-size: 10px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--tone-64748b);
 }
 
 .home-collage-giant {
@@ -522,7 +522,7 @@ html.home-paper {
   font-size: 72px;
   font-weight: 700;
   letter-spacing: -0.05em;
-  color: rgba(11, 33, 64, 0.09);
+  color: color-mix(in srgb, var(--tone-0b2140) 9%, transparent);
   pointer-events: none;
   animation: home-collage-slide 6s ease-in-out infinite alternate;
 }
@@ -545,7 +545,7 @@ html.home-paper {
   border-radius: 20px;
   background: linear-gradient(145deg, var(--hc-hero-from) 0%, var(--hc-hero-to) 100%);
   color: #ffffff;
-  box-shadow: 0 22px 44px rgba(11, 33, 64, 0.25);
+  box-shadow: 0 22px 44px color-mix(in srgb, var(--tone-0b2140) 25%, transparent);
   transform: rotate(-2.5deg);
   text-decoration: none;
   display: block;
@@ -708,7 +708,7 @@ html.home-paper {
   height: 46px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 4px 12px rgba(11, 33, 64, 0.12);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tone-0b2140) 12%, transparent);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -769,7 +769,7 @@ html.home-paper {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1.2px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 12px 28px rgba(11, 33, 64, 0.1);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--tone-0b2140) 10%, transparent);
   padding: 14px 14px 12px;
   display: flex;
   flex-direction: column;
@@ -797,7 +797,7 @@ html.home-paper {
 
 .home-collage-foldersub {
   font-size: 10.5px;
-  color: #334155;
+  color: var(--tone-334155);
 }
 
 .home-collage-folderpill {
@@ -806,7 +806,7 @@ html.home-paper {
   bottom: 12px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(11, 33, 64, 0.88);
+  background: color-mix(in srgb, var(--tone-0b2140) 88%, transparent);
   color: #ffffff;
   font-size: 9.5px;
   font-weight: 700;
@@ -821,7 +821,7 @@ html.home-paper {
   border-radius: 18px;
   background: #ffffff;
   border: 1px solid var(--hc-line);
-  box-shadow: 0 12px 26px rgba(11, 33, 64, 0.08);
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--tone-0b2140) 8%, transparent);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -856,7 +856,7 @@ html.home-paper {
 .home-collage-calsub {
   font-size: 10px;
   font-weight: 600;
-  color: #475569;
+  color: var(--tone-475569);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -886,7 +886,7 @@ html.home-paper {
 
 .home-collage-xilutxt span {
   font-size: 11px;
-  color: #64748b;
+  color: var(--tone-64748b);
 }
 
 .home-collage-deco {
@@ -922,8 +922,8 @@ html.home-paper {
   width: 52px;
   height: 62px;
   border-radius: 10px;
-  border: 1px solid rgba(11, 33, 64, 0.16);
-  box-shadow: 0 6px 14px rgba(11, 33, 64, 0.12);
+  border: 1px solid color-mix(in srgb, var(--tone-0b2140) 16%, transparent);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--tone-0b2140) 12%, transparent);
   transition: transform 0.35s var(--hc-bounce), background 0.3s;
 }
 
@@ -1156,7 +1156,7 @@ html.home-paper {
   opacity: 0;
   pointer-events: none;
   transition: all 0.35s var(--hc-spring);
-  box-shadow: 0 10px 24px rgba(11, 33, 64, 0.24);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--tone-0b2140) 24%, transparent);
   white-space: nowrap;
 }
 

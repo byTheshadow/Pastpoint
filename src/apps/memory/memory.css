@@ -1,18 +1,18 @@
 .app-pane[data-app="memory"] {
   --mem-bg: #f4f8ff;
-  --mem-ink: #0f172a;
-  --mem-sec: #334155;
-  --mem-muted: #64748b;
-  --mem-core: #2563eb;
-  --mem-sky: #38bdf8;
-  --mem-deep: #0f294a;
-  --mem-line: rgba(15, 41, 74, 0.14);
+  --mem-ink: var(--tone-0f172a);
+  --mem-sec: var(--tone-334155);
+  --mem-muted: var(--tone-64748b);
+  --mem-core: var(--tone-2563eb);
+  --mem-sky: var(--tone-38bdf8);
+  --mem-deep: var(--tone-0f294a);
+  --mem-line: color-mix(in srgb, var(--tone-0f294a) 14.000000000000002%, transparent);
   --mem-card: rgba(255, 255, 255, 0.92);
-  --mem-orb-a: #60a5fa;
-  --mem-orb-b: #3b82f6;
-  --mem-orb-c: #7dd3fc;
-  --mem-orb-d: #0ea5e9;
-  --mem-orb-e: #93c5fd;
+  --mem-orb-a: var(--tone-60a5fa);
+  --mem-orb-b: var(--tone-3b82f6);
+  --mem-orb-c: var(--tone-7dd3fc);
+  --mem-orb-d: var(--tone-0ea5e9);
+  --mem-orb-e: var(--tone-93c5fd);
   --mem-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --mem-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   position: relative;
@@ -115,7 +115,7 @@
 .mem-eyebrow-pill {
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(37, 99, 235, 0.3);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 30%, transparent);
   background: rgba(255, 255, 255, 0.85);
 }
 
@@ -147,7 +147,7 @@
   place-items: center;
   color: var(--mem-deep);
   margin-left: -4px;
-  box-shadow: 0 4px 12px rgba(15, 41, 74, 0.06);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tone-0f294a) 6%, transparent);
   padding: 0;
 }
 
@@ -231,7 +231,7 @@
   border-radius: 999px;
   border: 1px solid var(--mem-line);
   background: var(--mem-card);
-  box-shadow: 0 4px 12px rgba(15, 41, 74, 0.05);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tone-0f294a) 5%, transparent);
 }
 
 .app-frame button.mem-token.is-on {
@@ -337,8 +337,8 @@
   border-radius: 28px;
   padding: 18px;
   background: linear-gradient(150deg, #ffffff 0%, rgba(239, 246, 255, 0.94) 100%);
-  border: 1.2px solid rgba(15, 41, 74, 0.14);
-  box-shadow: 0 18px 40px -10px rgba(15, 41, 74, 0.12), 0 4px 14px rgba(56, 189, 248, 0.12);
+  border: 1.2px solid color-mix(in srgb, var(--tone-0f294a) 14.000000000000002%, transparent);
+  box-shadow: 0 18px 40px -10px color-mix(in srgb, var(--tone-0f294a) 12%, transparent), 0 4px 14px color-mix(in srgb, var(--tone-38bdf8) 12%, transparent);
   margin-bottom: 18px;
   overflow: hidden;
 }
@@ -356,7 +356,7 @@
   position: absolute;
   inset: 0;
   opacity: 0.22;
-  background-image: radial-gradient(rgba(37, 99, 235, 0.3) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--tone-2563eb) 30%, transparent) 1px, transparent 1px);
   background-size: 13px 13px;
   pointer-events: none;
 }
@@ -388,7 +388,7 @@
   font-weight: 800;
   color: #fff;
   background: linear-gradient(135deg, var(--mem-deep), var(--mem-core));
-  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--tone-2563eb) 25%, transparent);
   border: 2px solid #ffffff;
   overflow: hidden;
 }
@@ -402,8 +402,8 @@
   padding: 2px 7px;
   border-radius: 999px;
   background: #ffffff;
-  border: 1px solid rgba(37, 99, 235, 0.22);
-  box-shadow: 0 3px 8px rgba(15, 41, 74, 0.1);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 22%, transparent);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--tone-0f294a) 10%, transparent);
   font-size: 9px;
   font-weight: 700;
   color: var(--mem-deep);
@@ -434,7 +434,7 @@
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.1);
+  background: color-mix(in srgb, var(--tone-2563eb) 10%, transparent);
   color: var(--mem-core);
 }
 
@@ -443,7 +443,7 @@
   line-height: 1.45;
   color: var(--mem-sec);
   background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(15, 41, 74, 0.08);
+  border: 1px solid color-mix(in srgb, var(--tone-0f294a) 8%, transparent);
   padding: 6px 10px;
   border-radius: 12px;
 }
@@ -455,7 +455,7 @@
   align-items: center;
   justify-content: space-between;
   padding-top: 12px;
-  border-top: 1px dashed rgba(15, 41, 74, 0.12);
+  border-top: 1px dashed color-mix(in srgb, var(--tone-0f294a) 12%, transparent);
 }
 
 .mem-hero-left {
@@ -540,7 +540,7 @@
   height: 13px;
   border-radius: 50%;
   background: radial-gradient(circle, var(--mem-sky), var(--mem-deep));
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tone-38bdf8) 55.00000000000001%, transparent);
 }
 
 @keyframes mem-spin {
@@ -599,7 +599,7 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--mem-sec);
-  box-shadow: 0 4px 12px rgba(15, 41, 74, 0.04);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tone-0f294a) 4%, transparent);
 }
 
 .app-frame button.mem-win .mem-win-label {
@@ -615,7 +615,7 @@
   font-weight: 700;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(15, 41, 74, 0.08);
+  background: color-mix(in srgb, var(--tone-0f294a) 8%, transparent);
   color: var(--mem-deep);
 }
 
@@ -643,11 +643,11 @@
   background: var(--mem-card);
   backdrop-filter: blur(20px);
   border: 1px solid var(--mem-line);
-  box-shadow: 0 8px 24px rgba(15, 41, 74, 0.05);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--tone-0f294a) 5%, transparent);
 }
 
 .mem-card.is-pinned {
-  border-color: rgba(37, 99, 235, 0.45);
+  border-color: color-mix(in srgb, var(--tone-2563eb) 45%, transparent);
   background: linear-gradient(155deg, #ffffff 0%, var(--mem-bg) 100%);
 }
 
@@ -677,7 +677,7 @@
 .mem-win-pill {
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.1);
+  background: color-mix(in srgb, var(--tone-2563eb) 10%, transparent);
   font-size: 10.5px;
   font-weight: 700;
   color: var(--mem-core);
@@ -704,7 +704,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1px solid rgba(15, 41, 74, 0.1);
+  border: 1px solid color-mix(in srgb, var(--tone-0f294a) 10%, transparent);
   background: #ffffff;
   color: var(--mem-sec);
   display: grid;
@@ -742,7 +742,7 @@
   font-weight: 500;
   color: var(--mem-muted);
   padding-top: 8px;
-  border-top: 1px solid rgba(15, 41, 74, 0.07);
+  border-top: 1px solid color-mix(in srgb, var(--tone-0f294a) 7.000000000000001%, transparent);
 }
 
 .mem-empty-notes,
@@ -751,7 +751,7 @@
   padding: 36px 20px;
   border-radius: 24px;
   background: var(--mem-card);
-  border: 1.5px dashed rgba(37, 99, 235, 0.28);
+  border: 1.5px dashed color-mix(in srgb, var(--tone-2563eb) 28.000000000000004%, transparent);
   color: var(--mem-sec);
 }
 
@@ -803,9 +803,9 @@
   justify-content: space-between;
   padding: 7px 8px 7px 15px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(15, 41, 74, 0.96), rgba(29, 78, 216, 0.94));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tone-0f294a) 96%, transparent), color-mix(in srgb, var(--tone-1d4ed8) 94%, transparent));
   border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 16px 36px rgba(15, 41, 74, 0.28);
+  box-shadow: 0 16px 36px color-mix(in srgb, var(--tone-0f294a) 28.000000000000004%, transparent);
   color: #ffffff;
 }
 
@@ -851,7 +851,7 @@
   height: auto;
   border: 0;
   border-radius: 0;
-  background: rgba(15, 41, 74, 0.32);
+  background: color-mix(in srgb, var(--tone-0f294a) 32%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -865,8 +865,8 @@
   max-width: 440px;
   border-radius: 30px 30px 0 0;
   background: #ffffff;
-  border-top: 1px solid rgba(15, 41, 74, 0.1);
-  box-shadow: 0 -20px 50px rgba(15, 41, 74, 0.18);
+  border-top: 1px solid color-mix(in srgb, var(--tone-0f294a) 10%, transparent);
+  box-shadow: 0 -20px 50px color-mix(in srgb, var(--tone-0f294a) 18%, transparent);
   padding: 12px 20px 28px;
 }
 
@@ -886,7 +886,7 @@
   width: 38px;
   height: 4px;
   border-radius: 99px;
-  background: rgba(15, 41, 74, 0.18);
+  background: color-mix(in srgb, var(--tone-0f294a) 18%, transparent);
   margin: 0 auto 14px;
 }
 
@@ -980,7 +980,7 @@
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--tone-2563eb) 25%, transparent);
 }
 
 .mem-toast {
@@ -991,7 +991,7 @@
   z-index: 99;
   padding: 9px 16px;
   border-radius: 999px;
-  background: rgba(15, 41, 74, 0.96);
+  background: color-mix(in srgb, var(--tone-0f294a) 96%, transparent);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
@@ -1001,8 +1001,8 @@
 }
 
 .app-frame button.mem-toast-x {
-  background: rgba(56, 189, 248, 0.25);
-  color: #7dd3fc;
+  background: color-mix(in srgb, var(--tone-38bdf8) 25%, transparent);
+  color: var(--tone-7dd3fc);
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -1013,7 +1013,7 @@
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 6px 20px rgba(15, 41, 74, 0.04);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--tone-0f294a) 4%, transparent);
   backdrop-filter: blur(16px);
   margin-bottom: 20px;
   padding: 12px 0 14px;
@@ -1047,7 +1047,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--mem-core);
-  box-shadow: 0 0 8px rgba(37, 99, 235, 0.55);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--tone-2563eb) 55.00000000000001%, transparent);
   flex-shrink: 0;
 }
 
@@ -1065,7 +1065,7 @@
   background: rgba(255, 255, 255, 0.85);
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(37, 99, 235, 0.14);
+  border: 1px solid color-mix(in srgb, var(--tone-2563eb) 14.000000000000002%, transparent);
 }
 
 .mem-self-chev {
@@ -1115,7 +1115,7 @@
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.1);
+  background: color-mix(in srgb, var(--tone-2563eb) 10%, transparent);
   color: var(--mem-core);
 }
 
@@ -1167,7 +1167,7 @@
   font-size: 10.5px;
   font-weight: 700;
   color: var(--mem-core);
-  background: rgba(37, 99, 235, 0.1);
+  background: color-mix(in srgb, var(--tone-2563eb) 10%, transparent);
   padding: 2px 7px;
   border-radius: 6px;
   max-width: 140px;
@@ -1247,7 +1247,7 @@
   grid-template-columns: 72px 1fr;
   gap: 8px;
   padding: 8px 0;
-  border-top: 1px solid rgba(15, 41, 74, 0.06);
+  border-top: 1px solid color-mix(in srgb, var(--tone-0f294a) 6%, transparent);
 }
 
 .mem-src-row:first-child {
