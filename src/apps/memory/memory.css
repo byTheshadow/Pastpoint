@@ -1,5 +1,5 @@
 .app-pane[data-app="memory"] {
-  --mem-bg: #f4f8ff;
+  --mem-bg: var(--shade-f4f8ff);
   --mem-ink: var(--tone-0f172a);
   --mem-sec: var(--tone-334155);
   --mem-muted: var(--tone-64748b);
@@ -336,7 +336,7 @@
   position: relative;
   border-radius: 28px;
   padding: 18px;
-  background: linear-gradient(150deg, #ffffff 0%, rgba(239, 246, 255, 0.94) 100%);
+  background: linear-gradient(150deg, #ffffff 0%, color-mix(in srgb, var(--shade-eff6ff) 94%, transparent) 100%);
   border: 1.2px solid color-mix(in srgb, var(--tone-0f294a) 14.000000000000002%, transparent);
   box-shadow: 0 18px 40px -10px color-mix(in srgb, var(--tone-0f294a) 12%, transparent), 0 4px 14px color-mix(in srgb, var(--tone-38bdf8) 12%, transparent);
   margin-bottom: 18px;

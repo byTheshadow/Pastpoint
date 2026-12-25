@@ -6,7 +6,7 @@
   --mute: var(--tone-7a86a6);
   --deep: var(--tone-0a2a8f);
   --blue: var(--tone-2f6bff);
-  --gl1: #d6e2ff;
+  --gl1: var(--shade-d6e2ff);
   --gl2: var(--tone-b0c6ff);
   --glass: rgba(255, 255, 255, 0.74);
   --off: color-mix(in srgb, var(--blue) 14%, transparent);
@@ -40,7 +40,7 @@
   --skeuo-btn-white:
     0 6px 14px color-mix(in srgb, var(--tone-0f172a) 6%, transparent),
     inset 0 2px 2px rgba(255, 255, 255, 1),
-    inset 0 -2px 4px rgba(148, 163, 184, 0.16);
+    inset 0 -2px 4px color-mix(in srgb, var(--shade-94a3b8) 16%, transparent);
   --tape-shadow:
     0 24px 44px -14px color-mix(in srgb, var(--tone-0f2b66) 28.000000000000004%, transparent),
     0 8px 16px -6px color-mix(in srgb, var(--tone-2563eb) 14.000000000000002%, transparent);
@@ -1242,7 +1242,7 @@ button.quiet-back {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: linear-gradient(135deg, #e0f2fe, #fff, #dbeafe);
+  background: linear-gradient(135deg, var(--shade-e0f2fe), #fff, var(--shade-dbeafe));
   border: 2px solid #fff;
   overflow: hidden;
   padding: 0;
@@ -1483,7 +1483,7 @@ button.quiet-back {
   font-weight: 600;
   letter-spacing: 0.02em;
   border: 1px solid color-mix(in srgb, var(--blue) 18%, transparent);
-  background: rgba(232, 240, 255, 0.55);
+  background: color-mix(in srgb, var(--shade-e8f0ff) 55%, transparent);
   color: var(--deep);
 }
 
@@ -1497,8 +1497,8 @@ button.quiet-back {
 .kl-status-pending { color: var(--tone-2f6bff); }
 .kl-status-active { color: #0f766e; background: rgba(204, 251, 241, 0.45); border-color: rgba(15, 118, 110, 0.2); }
 .kl-status-converted { color: var(--tone-1d4ed8); }
-.kl-status-declined { color: var(--tone-64748b); background: rgba(241, 245, 249, 0.7); border-color: color-mix(in srgb, var(--tone-64748b) 20%, transparent); }
-.kl-status-expired { color: #94a3b8; background: rgba(248, 250, 252, 0.7); border-color: rgba(148, 163, 184, 0.25); }
+.kl-status-declined { color: var(--tone-64748b); background: color-mix(in srgb, var(--shade-f1f5f9) 70%, transparent); border-color: color-mix(in srgb, var(--tone-64748b) 20%, transparent); }
+.kl-status-expired { color: var(--shade-94a3b8); background: rgba(248, 250, 252, 0.7); border-color: color-mix(in srgb, var(--shade-94a3b8) 25%, transparent); }
 
 .empty,
 .app-frame .muted,
@@ -1609,7 +1609,7 @@ button.quiet-back {
 }
 
 .app-frame .face-picks button.pill:hover {
-  background: rgba(232, 240, 255, 0.88);
+  background: color-mix(in srgb, var(--shade-e8f0ff) 88%, transparent);
   border-color: color-mix(in srgb, var(--blue) 28%, transparent);
 }
 
@@ -1907,8 +1907,8 @@ button.quiet-back {
 }
 
 .app-pane[data-app="yuexi"] {
-  --blue: #0891b2;
-  --line: rgba(8, 145, 178, 0.18);
+  --blue: var(--shade-0891b2);
+  --line: color-mix(in srgb, var(--shade-0891b2) 18%, transparent);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -2160,7 +2160,7 @@ button.quiet-back {
 }
 
 .app-frame .strip-cell:nth-child(2) {
-  background: linear-gradient(135deg, #e0f2fe, var(--tone-0284c7));
+  background: linear-gradient(135deg, var(--shade-e0f2fe), var(--tone-0284c7));
 }
 
 .app-frame .strip-cell:nth-child(3) {
@@ -2357,8 +2357,8 @@ button.quiet-back {
   font-size: 11px;
   font-weight: 600;
   color: var(--blue);
-  background: rgba(8, 145, 178, 0.08);
-  border: 1px solid rgba(8, 145, 178, 0.16);
+  background: color-mix(in srgb, var(--shade-0891b2) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--shade-0891b2) 16%, transparent);
   padding: 3px 9px;
   border-radius: 6px;
 }
@@ -2412,7 +2412,7 @@ button.quiet-back {
 .yx-last-av.yx-tint-lime,
 .yx-thread-av.yx-tint-lime,
 .yx-spine.yx-tint-lime {
-  background: linear-gradient(135deg, #0e7490, var(--lime));
+  background: linear-gradient(135deg, var(--shade-0e7490), var(--lime));
 }
 
 .yx-last-body {
@@ -2441,7 +2441,7 @@ button.quiet-back {
   font-size: 9.5px;
   font-weight: 600;
   color: var(--blue);
-  background: rgba(8, 145, 178, 0.1);
+  background: color-mix(in srgb, var(--shade-0891b2) 10%, transparent);
   padding: 1px 5px;
   border-radius: 4px;
   overflow: hidden;
@@ -2470,7 +2470,7 @@ button.quiet-back {
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  background: rgba(8, 145, 178, 0.08);
+  background: color-mix(in srgb, var(--shade-0891b2) 8%, transparent);
   color: var(--blue);
   display: grid;
   place-items: center;
@@ -2549,7 +2549,7 @@ button.quiet-back {
   background: linear-gradient(
     145deg,
     rgba(190, 242, 100, 0.55) 0%,
-    rgba(8, 145, 178, 0.5) 55%,
+    color-mix(in srgb, var(--shade-0891b2) 50%, transparent) 55%,
     color-mix(in srgb, var(--tone-38bdf8) 55.00000000000001%, transparent) 100%
   );
 }
@@ -2613,7 +2613,7 @@ button.quiet-back {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #e2e8f0, var(--tone-64748b) 65%, var(--tone-334155) 100%);
+  background: radial-gradient(circle at 35% 35%, var(--shade-e2e8f0), var(--tone-64748b) 65%, var(--tone-334155) 100%);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 0, 0, 0.35);
   z-index: 15;
 }
@@ -2644,7 +2644,7 @@ button.quiet-back {
   bottom: 22%;
   border-radius: 8px;
   background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--tone-0f172a) 16%, transparent), inset 0 0 0 1px rgba(148, 163, 184, 0.25);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tone-0f172a) 16%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--shade-94a3b8) 25%, transparent);
   z-index: 6;
   overflow: hidden;
   display: flex;
@@ -2658,8 +2658,8 @@ button.quiet-back {
     180deg,
     transparent,
     transparent 8px,
-    rgba(148, 163, 184, 0.16) 8px,
-    rgba(148, 163, 184, 0.16) 9px
+    color-mix(in srgb, var(--shade-94a3b8) 16%, transparent) 8px,
+    color-mix(in srgb, var(--shade-94a3b8) 16%, transparent) 9px
   );
   display: flex;
   flex-direction: column;
@@ -2677,7 +2677,7 @@ button.quiet-back {
 }
 
 .yx-brand {
-  border: 1px solid #94a3b8;
+  border: 1px solid var(--shade-94a3b8);
   border-radius: 99px;
   padding: 0.5px 6px;
 }
@@ -2705,7 +2705,7 @@ button.quiet-back {
 }
 
 .yx-tint-lime .yx-label-mid {
-  background: #0e7490;
+  background: var(--shade-0e7490);
 }
 
 .yx-window {
@@ -2729,7 +2729,7 @@ button.quiet-back {
   background: #fff;
   display: grid;
   place-items: center;
-  box-shadow: inset 0 0 0 2px #cbd5e1;
+  box-shadow: inset 0 0 0 2px var(--shade-cbd5e1);
 }
 
 .yx-gear {
@@ -2746,7 +2746,7 @@ button.quiet-back {
   margin: 0;
   flex: 1;
   min-width: 0;
-  color: #e2e8f0;
+  color: var(--shade-e2e8f0);
   font-size: 11px;
   font-weight: 600;
   text-align: center;
@@ -2758,7 +2758,7 @@ button.quiet-back {
 .yx-side {
   flex: none;
   margin-left: 6px;
-  background: #e2e8f0;
+  background: var(--shade-e2e8f0);
   color: var(--tone-0f172a);
   font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", monospace;
   font-size: 7px;
@@ -2841,7 +2841,7 @@ button.quiet-back {
   width: 6px;
   height: 6px;
   border-radius: 99px;
-  background: rgba(148, 163, 184, 0.45);
+  background: color-mix(in srgb, var(--shade-94a3b8) 45%, transparent);
   flex: none;
   transition: width 0.3s var(--sp), background 0.3s var(--sp);
 }
@@ -2900,7 +2900,7 @@ button.quiet-back {
   -webkit-backdrop-filter: blur(24px);
   border-top: 1px solid var(--glass-edge);
   border-radius: 26px 26px 0 0;
-  box-shadow: 0 -10px 35px rgba(8, 145, 178, 0.07);
+  box-shadow: 0 -10px 35px color-mix(in srgb, var(--shade-0891b2) 7%, transparent);
   overflow: hidden;
 }
 
@@ -2908,7 +2908,7 @@ button.quiet-back {
   width: 36px;
   height: 4px;
   border-radius: 99px;
-  background: rgba(148, 163, 184, 0.35);
+  background: color-mix(in srgb, var(--shade-94a3b8) 35%, transparent);
   margin: 9px auto 4px;
 }
 
@@ -2933,7 +2933,7 @@ button.quiet-back {
   font-size: 10.5px;
   font-weight: 700;
   color: var(--blue);
-  background: rgba(8, 145, 178, 0.1);
+  background: color-mix(in srgb, var(--shade-0891b2) 10%, transparent);
   padding: 1px 7px;
   border-radius: 99px;
 }
@@ -2941,7 +2941,7 @@ button.quiet-back {
 .yx-tabs {
   display: flex;
   gap: 4px;
-  background: rgba(226, 232, 240, 0.5);
+  background: color-mix(in srgb, var(--shade-e2e8f0) 50%, transparent);
   padding: 3px;
   border-radius: 9px;
 }
@@ -2981,7 +2981,7 @@ button.quiet-back {
   padding: 4px 4px 4px 12px;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(226, 232, 240, 0.75);
+  border: 1px solid color-mix(in srgb, var(--shade-e2e8f0) 75%, transparent);
   text-align: left;
   animation: yx-thread-in 0.48s var(--sp) both;
   animation-delay: var(--yx-stagger, 0ms);
@@ -3006,8 +3006,8 @@ button.quiet-back {
 
 .yx-thread.on {
   background: rgba(255, 255, 255, 0.96);
-  border-color: rgba(8, 145, 178, 0.42);
-  box-shadow: 0 8px 22px -6px rgba(8, 145, 178, 0.14);
+  border-color: color-mix(in srgb, var(--shade-0891b2) 42%, transparent);
+  box-shadow: 0 8px 22px -6px color-mix(in srgb, var(--shade-0891b2) 14%, transparent);
 }
 
 .yx-thread-del {
@@ -3074,7 +3074,7 @@ button.quiet-back {
   font-size: 9.5px;
   font-weight: 600;
   color: var(--blue);
-  background: rgba(8, 145, 178, 0.08);
+  background: color-mix(in srgb, var(--shade-0891b2) 8%, transparent);
   padding: 1px 5px;
   border-radius: 4px;
   flex: none;
@@ -4599,7 +4599,7 @@ button.quiet-back {
   height: 300px;
   top: -60px;
   right: -80px;
-  background: radial-gradient(circle, var(--tone-60a5fa) 0%, #bfdbfe 60%, transparent 100%);
+  background: radial-gradient(circle, var(--tone-60a5fa) 0%, var(--shade-bfdbfe) 60%, transparent 100%);
   animation: me-blob-a 14s ease-in-out infinite alternate;
 }
 
@@ -4608,7 +4608,7 @@ button.quiet-back {
   height: 280px;
   top: 38%;
   left: -100px;
-  background: radial-gradient(circle, var(--tone-93c5fd) 0%, #dbeafe 65%, transparent 100%);
+  background: radial-gradient(circle, var(--tone-93c5fd) 0%, var(--shade-dbeafe) 65%, transparent 100%);
   animation: me-blob-b 18s ease-in-out infinite alternate;
 }
 
@@ -4617,7 +4617,7 @@ button.quiet-back {
   height: 320px;
   bottom: -80px;
   right: -60px;
-  background: radial-gradient(circle, var(--blue) 0%, #eff6ff 70%, transparent 100%);
+  background: radial-gradient(circle, var(--blue) 0%, var(--shade-eff6ff) 70%, transparent 100%);
   opacity: 0.35;
   animation: me-blob-c 16s ease-in-out infinite alternate;
 }
@@ -4686,7 +4686,7 @@ button.quiet-back {
   overflow: hidden;
   transform-style: preserve-3d;
   transition: transform 0.2s var(--sp);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(239, 246, 255, 0.7) 100%);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, color-mix(in srgb, var(--shade-eff6ff) 70%, transparent) 100%);
 }
 
 .me-hero::before {
@@ -4729,7 +4729,7 @@ button.quiet-back {
   background: var(--tone-60a5fa);
 }
 .me-win-dot.d3 {
-  background: #cbd5e1;
+  background: var(--shade-cbd5e1);
 }
 
 .me-card-pill {
@@ -4869,7 +4869,7 @@ button.quiet-back {
   padding: 0;
   border-radius: 16px;
   overflow: hidden;
-  background: linear-gradient(135deg, rgba(226, 232, 240, 0.65), rgba(219, 234, 254, 0.65));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--shade-e2e8f0) 65%, transparent), color-mix(in srgb, var(--shade-dbeafe) 65%, transparent));
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow: none;
   min-height: 0;
@@ -4947,7 +4947,7 @@ button.quiet-back {
 }
 
 .me-plaza-preview.is-empty {
-  background: rgba(219, 234, 254, 0.7);
+  background: color-mix(in srgb, var(--shade-dbeafe) 70%, transparent);
 }
 
 .me-plaza-copy {
@@ -5003,7 +5003,7 @@ button.quiet-back {
 
 .me-chip.is-on {
   color: var(--deep);
-  background: rgba(214, 230, 255, 0.72);
+  background: color-mix(in srgb, var(--shade-d6e6ff) 72%, transparent);
   border-color: color-mix(in srgb, var(--tone-bad2ff) 65%, transparent);
   box-shadow: none;
 }
@@ -5107,7 +5107,7 @@ button.quiet-back {
   justify-content: space-between;
   align-items: center;
   padding: 14px 10px;
-  background: rgba(239, 246, 255, 0.48);
+  background: color-mix(in srgb, var(--shade-eff6ff) 48%, transparent);
   border-right: 1.5px dashed color-mix(in srgb, var(--tone-2563eb) 22%, transparent);
   position: relative;
 }
@@ -5335,7 +5335,7 @@ button.quiet-back {
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 28px 28px 0 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(244, 248, 255, 0.97) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, color-mix(in srgb, var(--shade-f4f8ff) 97%, transparent) 100%);
   border-top: 1px solid #ffffff;
   box-shadow: 0 -16px 48px color-mix(in srgb, var(--tone-2563eb) 16%, transparent);
   padding: 16px 18px calc(28px + env(safe-area-inset-bottom, 0px));
@@ -5353,7 +5353,7 @@ button.quiet-back {
   width: 40px;
   height: 4px;
   border-radius: 999px;
-  background: #cbd5e1;
+  background: var(--shade-cbd5e1);
   margin: 0 auto 14px;
 }
 
@@ -5465,7 +5465,7 @@ button.quiet-back {
   height: 188px;
   flex-shrink: 0;
   border: 1.2px solid var(--tone-0f172a);
-  background: #f1f5f9;
+  background: var(--shade-f1f5f9);
 }
 
 .me-pen {
@@ -5894,7 +5894,7 @@ button.quiet-back {
 .app-pane[data-app="kuolie"] .kl-card.mine {
   cursor: default;
   background:
-    linear-gradient(180deg, rgba(232, 244, 255, 0.82), rgba(255, 255, 255, 0.78)),
+    linear-gradient(180deg, color-mix(in srgb, var(--shade-e8f4ff) 82%, transparent), rgba(255, 255, 255, 0.78)),
     rgba(255, 255, 255, 0.7);
   border-color: color-mix(in srgb, var(--blue) 22%, transparent);
 }
@@ -5906,7 +5906,7 @@ button.quiet-back {
 }
 
 .app-pane[data-app="kuolie"] .kl-card.mine.f-bub .bub {
-  background: linear-gradient(180deg, rgba(219, 236, 255, 0.92), rgba(255, 255, 255, 0.88));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shade-dbecff) 92%, transparent), rgba(255, 255, 255, 0.88));
 }
 
 .kl-me {
@@ -5919,7 +5919,7 @@ button.quiet-back {
   font-size: 11px;
   font-weight: 700;
   color: var(--deep);
-  background: rgba(214, 230, 255, 0.92);
+  background: color-mix(in srgb, var(--shade-d6e6ff) 92%, transparent);
   border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 80%, transparent);
 }
 
@@ -5951,7 +5951,7 @@ button.quiet-back {
 }
 
 .kl-btn-pri {
-  background: rgba(232, 240, 255, 0.55);
+  background: color-mix(in srgb, var(--shade-e8f0ff) 55%, transparent);
   color: var(--deep);
 }
 
@@ -6040,7 +6040,7 @@ button.quiet-back {
   width: 40px;
   height: 5px;
   border-radius: 999px;
-  background: #cbd5e1;
+  background: var(--shade-cbd5e1);
   margin: 0 auto 12px;
 }
 
@@ -6095,7 +6095,7 @@ button.quiet-back {
     150deg,
     rgba(255, 255, 255, 0.78) 0%,
     rgba(255, 255, 255, 0.54) 55%,
-    rgba(239, 246, 255, 0.68) 100%
+    color-mix(in srgb, var(--shade-eff6ff) 68%, transparent) 100%
   );
   backdrop-filter: blur(28px) saturate(165%);
   -webkit-backdrop-filter: blur(28px) saturate(165%);
@@ -6118,7 +6118,7 @@ button.quiet-back {
   width: 40px;
   height: 5px;
   border-radius: 999px;
-  background: #cbd5e1;
+  background: var(--shade-cbd5e1);
   margin: 0 auto 18px;
 }
 
@@ -6225,7 +6225,7 @@ button.quiet-back {
   height: 100%;
   border-radius: 21px;
   overflow: hidden;
-  background: linear-gradient(160deg, #eff6ff 0%, #dbeafe 100%);
+  background: linear-gradient(160deg, var(--shade-eff6ff) 0%, var(--shade-dbeafe) 100%);
 }
 
 .kl-disc-inner .face-photo,
@@ -6282,7 +6282,7 @@ button.quiet-back {
   padding: 14px 15px;
   margin-bottom: 14px;
   overflow: hidden;
-  background: linear-gradient(155deg, rgba(219, 234, 254, 0.58) 0%, rgba(255, 255, 255, 0.62) 100%);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--shade-dbeafe) 58%, transparent) 0%, rgba(255, 255, 255, 0.62) 100%);
   border: 1px solid rgba(255, 255, 255, 0.9);
 }
 
@@ -6563,7 +6563,7 @@ button.quiet-back {
 .app-frame:has(.app-pane[data-app="kuolie"]) .pill.pri,
 .app-pane[data-app="kuolie"] .pill.pri,
 .kl-sheet .pill.pri {
-  background: rgba(232, 240, 255, 0.55);
+  background: color-mix(in srgb, var(--shade-e8f0ff) 55%, transparent);
   color: var(--deep);
   border-color: color-mix(in srgb, var(--tone-bad2ff) 55.00000000000001%, transparent);
   box-shadow: none;
@@ -6614,7 +6614,7 @@ button.quiet-back {
 }
 
 .app-frame .kl-btn-pri {
-  background: rgba(214, 230, 255, 0.72);
+  background: color-mix(in srgb, var(--shade-d6e6ff) 72%, transparent);
   color: var(--deep);
 }
 
@@ -6958,7 +6958,7 @@ button.quiet-back {
 
 .app-frame .yx-btn-enter,
 .app-frame button.yx-btn-enter {
-  background: rgba(214, 230, 255, 0.78);
+  background: color-mix(in srgb, var(--shade-d6e6ff) 78%, transparent);
   color: var(--deep);
   border: 1px solid color-mix(in srgb, var(--tone-bad2ff) 60%, transparent);
   box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--blue) 40%, transparent);
@@ -7029,7 +7029,7 @@ button.quiet-back {
   height: 6px;
   padding: 0;
   border-radius: 99px;
-  background: rgba(148, 163, 184, 0.45);
+  background: color-mix(in srgb, var(--shade-94a3b8) 45%, transparent);
 }
 
 .app-frame button.yx-dot.on {
@@ -7059,8 +7059,8 @@ button.quiet-back {
   background: linear-gradient(
     155deg,
     rgba(255, 255, 255, 0.88) 0%,
-    rgba(245, 249, 255, 0.82) 55%,
-    rgba(235, 244, 255, 0.78) 100%
+    color-mix(in srgb, var(--shade-f5f9ff) 82%, transparent) 55%,
+    color-mix(in srgb, var(--shade-ebf4ff) 78%, transparent) 100%
   );
   backdrop-filter: blur(32px) saturate(160%);
   -webkit-backdrop-filter: blur(32px) saturate(160%);
@@ -7469,7 +7469,7 @@ button.quiet-back {
   gap: 12px;
   padding: 13px 15px;
   border-radius: 18px;
-  background: rgba(239, 246, 255, 0.65);
+  background: color-mix(in srgb, var(--shade-eff6ff) 65%, transparent);
   border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow: 0 4px 16px -4px color-mix(in srgb, var(--tone-2563eb) 8%, transparent);
   margin: 0 0 8px;
@@ -7538,7 +7538,7 @@ button.quiet-back {
     150deg,
     rgba(255, 255, 255, 0.78) 0%,
     rgba(255, 255, 255, 0.54) 55%,
-    rgba(239, 246, 255, 0.68) 100%
+    color-mix(in srgb, var(--shade-eff6ff) 68%, transparent) 100%
   );
   backdrop-filter: blur(28px) saturate(165%);
   -webkit-backdrop-filter: blur(28px) saturate(165%);
@@ -7704,7 +7704,7 @@ button.quiet-back {
 .yx-id-scroll .yx-brief-skin > p {
   padding: 11px;
   border-radius: 18px;
-  background: linear-gradient(155deg, rgba(191, 219, 254, 0.55) 0%, rgba(255, 255, 255, 0.5) 100%);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--shade-bfdbfe) 55%, transparent) 0%, rgba(255, 255, 255, 0.5) 100%);
   border: 1px solid rgba(255, 255, 255, 0.9);
 }
 
@@ -7738,7 +7738,7 @@ button.quiet-back {
 
 .app-frame .me-stack-card,
 .app-frame button.me-stack-card {
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.9) 0%, rgba(239, 246, 255, 0.85) 100%);
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.9) 0%, color-mix(in srgb, var(--shade-eff6ff) 85%, transparent) 100%);
   border: 1px solid rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
@@ -7834,7 +7834,7 @@ button.quiet-back {
   height: 188px;
   padding: 0;
   border: 1.2px solid var(--tone-0f172a);
-  background: #f1f5f9;
+  background: var(--shade-f1f5f9);
   color: inherit;
 }
 
@@ -7883,7 +7883,7 @@ button.quiet-back {
 }
 
 .app-frame button.me-frame {
-  background: linear-gradient(135deg, rgba(226, 232, 240, 0.65), rgba(219, 234, 254, 0.65));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--shade-e2e8f0) 65%, transparent), color-mix(in srgb, var(--shade-dbeafe) 65%, transparent));
   border: 1px solid rgba(255, 255, 255, 0.9);
 }
 
@@ -8107,7 +8107,7 @@ button.quiet-back {
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(214, 230, 255, 0.7);
+  background: color-mix(in srgb, var(--shade-d6e6ff) 70%, transparent);
   color: var(--deep);
 }
 
@@ -8152,7 +8152,7 @@ button.quiet-back {
   height: 360px;
   top: -90px;
   right: -100px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--tone-a8c0ff) 55.00000000000001%, transparent) 0%, rgba(219, 234, 254, 0) 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-a8c0ff) 55.00000000000001%, transparent) 0%, color-mix(in srgb, var(--shade-dbeafe) 0%, transparent) 70%);
   animation: xf-mist-1 16s ease-in-out infinite alternate;
 }
 
@@ -8161,7 +8161,7 @@ button.quiet-back {
   height: 340px;
   bottom: -90px;
   left: -110px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--tone-b4c8ff) 48%, transparent) 0%, rgba(224, 231, 255, 0) 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone-b4c8ff) 48%, transparent) 0%, color-mix(in srgb, var(--shade-e0e7ff) 0%, transparent) 70%);
   animation: xf-mist-2 18s ease-in-out infinite alternate;
 }
 
@@ -8253,7 +8253,7 @@ button.quiet-back {
   border-radius: 50%;
   overflow: hidden;
   border: 2px solid #fff;
-  background: #eef4ff;
+  background: var(--shade-eef4ff);
   display: grid;
   place-items: center;
   position: relative;
@@ -8266,7 +8266,7 @@ button.quiet-back {
 .xf-top-av .face-photo,
 .xf-msg-avatar .face-photo,
 .xf-cast .face-photo {
-  background: linear-gradient(160deg, #dce7ff, var(--tone-9ab3ff));
+  background: linear-gradient(160deg, var(--shade-dce7ff), var(--tone-9ab3ff));
   color: var(--tone-3b4f78);
   font-weight: 600;
 }
@@ -8325,7 +8325,7 @@ button.quiet-back {
   box-shadow: 0 4px 12px -3px color-mix(in srgb, var(--tone-6b8cff) 25%, transparent);
   flex: none;
   margin-top: 18px;
-  background: #eef4ff;
+  background: var(--shade-eef4ff);
 }
 
 .xf-msg-stack {
@@ -8366,7 +8366,7 @@ button.quiet-back {
 
 .app-frame .xf-chat .m.me .bubble {
   border-radius: 18px 4px 18px 18px;
-  background: rgba(238, 244, 255, 0.76);
+  background: color-mix(in srgb, var(--shade-eef4ff) 76%, transparent);
   color: var(--tone-1e293b);
   border: 1px solid rgba(255, 255, 255, 0.92);
   border-right: 2.5px solid var(--tone-6b8cff);
@@ -8379,7 +8379,7 @@ button.quiet-back {
   padding: 7px 14px;
   border: 1px dashed color-mix(in srgb, var(--tone-9ab3ff) 65%, transparent);
   background: rgba(255, 255, 255, 0.58);
-  color: #8a96a8;
+  color: var(--shade-8a96a8);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -8399,7 +8399,7 @@ button.quiet-back {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #b0bac9;
+  color: var(--shade-b0bac9);
   font-style: italic;
   padding: 4px 6px;
 }
@@ -8464,7 +8464,7 @@ button.quiet-back {
 }
 
 .xf-scene-chev {
-  color: #8a96a8;
+  color: var(--shade-8a96a8);
   display: flex;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -8527,7 +8527,7 @@ button.quiet-back {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.65;
-  color: #8a96a8;
+  color: var(--shade-8a96a8);
 }
 
 .xf-scene-foot {
@@ -8537,7 +8537,7 @@ button.quiet-back {
   gap: 8px;
   flex-wrap: wrap;
   padding-top: 8px;
-  border-top: 1px dashed rgba(203, 213, 225, 0.55);
+  border-top: 1px dashed color-mix(in srgb, var(--shade-cbd5e1) 55%, transparent);
 }
 
 .xf-scene-cast {
@@ -8557,7 +8557,7 @@ button.quiet-back {
   font-size: 11px;
   padding: 3px 10px 3px 4px;
   border-radius: 999px;
-  background: rgba(238, 244, 255, 0.85);
+  background: color-mix(in srgb, var(--shade-eef4ff) 85%, transparent);
   color: var(--tone-6b8cff);
   font-weight: 500;
   border: 1px solid rgba(255, 255, 255, 0.9);
@@ -8638,7 +8638,7 @@ button.quiet-back {
 }
 
 .app-pane[data-app="xifang"] .xf-compose .xf-input::placeholder {
-  color: #8a96a8;
+  color: var(--shade-8a96a8);
 }
 
 .xf-quote-chip {
@@ -8653,12 +8653,12 @@ button.quiet-back {
   font-size: 12.5px;
   font-weight: 500;
   background: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(226, 232, 240, 0.75);
+  border: 1px solid color-mix(in srgb, var(--shade-e2e8f0) 75%, transparent);
   color: var(--tone-1e293b);
 }
 
 .app-frame button.xf-ooc.on {
-  background: #eef4ff;
+  background: var(--shade-eef4ff);
   border-color: var(--tone-9ab3ff);
   color: var(--tone-6b8cff);
 }
