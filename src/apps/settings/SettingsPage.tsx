@@ -9,6 +9,7 @@ import { LlmError, listModels } from "@kernel/llm";
 import {
   isKeepAlivePlaying,
   loadKeepAlive,
+  onKeepAlivePlaybackChange,
   startKeepAliveAudio,
   stopKeepAliveAudio,
 } from "../../pwa/keepalive";
@@ -23,6 +24,9 @@ import { enableSystemNotifications, permissionState, sendTestNotification } from
 import { GlassIcon } from "../../ui/GlassIcon";
 import { Bell, Pause, Play } from "../../ui/icons";
 import { PaperHeader } from "../../ui/PaperHeader";
+import { Modal, type ModalSpec } from "../../ui/Modal";
+import { FramePortal } from "../../ui/FramePortal";
+import "./settings-polish.css";
 import { HOME_SKINS, persistHomeSkin, readHomeSkin, type HomeSkinId } from "@kernel/theme";
 import {
   hasStoredKey,
@@ -42,6 +46,11 @@ function summarizeModels(ids: string[]) {
 
 export function SettingsPage() {
   const { bus } = useKernel();
+  const [includeSecrets, setIncludeSecrets] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [dialog, setDialog] = useState<ModalSpec | null>(null);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [storageStatus, setStorageStatus] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [keySaved, setKeySaved] = useState(false);
@@ -71,6 +80,8 @@ export function SettingsPage() {
   const [busySave, setBusySave] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => onKeepAlivePlaybackChange(setKeepPlaying), []);
 
   useEffect(() => {
     void (async () => {
@@ -198,17 +209,26 @@ export function SettingsPage() {
   }
 
   async function onExport() {
-    const dump = await exportPastpoint();
-    downloadJson(`pastpoint-${dump.exportedAt.slice(0, 10)}.json`, dump);
-    note("已下载本机备份。文件里含密钥，不要发到网上。");
+    if (includeSecrets) {
+      setDialog({ icon: "lock", title: "下载包含凭据的备份？",
+        summary: "文件将包含明文密钥和推送凭据，请保存在可信位置。",
+        confirmLabel: "确认下载", onConfirm: () => downloadBackup() });
+      return;
+    }
+    await downloadBackup();
+  }
+
+  async function downloadBackup() {
+    try {
+      const dump = await exportPastpoint({ includeSecrets });
+      downloadJson(`pastpoint-${dump.exportedAt.slice(0, 10)}.json`, dump);
+      note(includeSecrets ? "已下载含凭据备份，请妥善保管。" : "已下载不含凭据的备份。");
+    } catch (error) {
+      note(error instanceof Error ? error.message : "导出失败。");
+    }
   }
 
   async function onImportFile(file: File, mode: "replace" | "merge") {
-    const ok =
-      mode === "replace"
-        ? window.confirm("导入会覆盖本机同名仓里的数据。确定？")
-        : window.confirm("导入会合并进本机数据（同 id 覆盖）。确定？");
-    if (!ok) return;
     try {
       const dump = parseDump(JSON.parse(await file.text()));
       await importPastpoint(dump, mode);
@@ -218,35 +238,55 @@ export function SettingsPage() {
     }
   }
 
-  async function onGithubBackup() {
-    await saveGithubFields({ gistId, token: gistToken });
-    if (gistToken) {
-      setTokenSaved(true);
-      setGistToken("");
+  async function requestPersistentStorage() {
+    if (!navigator.storage?.persist) {
+      setStorageStatus("此浏览器不支持申请持久存储，请定期备份。");
+      return;
     }
-    const dump = await exportPastpoint();
-    downloadJson(`pastpoint-github-${dump.exportedAt.slice(0, 10)}.json`, dump);
-    note(
-      "已下载备份文件。浏览器不能安全直连 GitHub Gist（跨域），不会假装已经传到云端。把这份 JSON 自行贴进 Gist。",
-    );
+    try {
+      const granted = await navigator.storage.persist();
+      setStorageStatus(granted ? "已获得持久存储权限。" : "浏览器未授予持久存储，请定期备份。");
+    } catch {
+      setStorageStatus("申请失败，请检查浏览器权限。");
+    }
+  }
+
+  async function onGithubBackup() {
+    try {
+      await saveGithubFields({ gistId, token: gistToken });
+      if (gistToken) {
+        setTokenSaved(true);
+        setGistToken("");
+      }
+      const dump = await exportPastpoint();
+      downloadJson(`pastpoint-github-${dump.exportedAt.slice(0, 10)}.json`, dump);
+      note("已下载备份文件。浏览器不能安全直连 GitHub Gist（跨域），不会假装已经传到云端。把这份 JSON 自行贴进 Gist。");
+    } catch (error) {
+      note(error instanceof Error ? `GitHub 备份失败：${error.message}` : "GitHub 备份失败，请检查本地存储后重试。");
+    }
   }
 
   async function onPlayKeep() {
     try {
       await startKeepAliveAudio();
-      setKeepPlaying(true);
+      setKeepPlaying(isKeepAlivePlaying());
       setKeepWanted(true);
-      note("保活在播：近超声振荡 + 定时唤醒 Service Worker。不是服务器常驻。");
+      note("十分钟低频音频正在循环。后台运行仍取决于浏览器和系统。");
     } catch (error) {
       note(error instanceof Error ? error.message : String(error));
     }
   }
 
   async function onPauseKeep() {
-    await stopKeepAliveAudio();
-    setKeepPlaying(false);
-    setKeepWanted(false);
-    note("保活已停。");
+    try {
+      await stopKeepAliveAudio();
+      setKeepWanted(false);
+      note("保活已停。");
+    } catch (error) {
+      note(error instanceof Error ? `保活已停止，偏好保存失败：${error.message}` : "保活已停止，偏好保存失败。");
+    } finally {
+      setKeepPlaying(isKeepAlivePlaying());
+    }
   }
 
   async function onAddToHome() {
@@ -489,12 +529,21 @@ export function SettingsPage() {
           <div className="paper-row">
             <span>
               <b>导出本机仓</b>
-              <small>IndexedDB 里过点星拥有的全部 store，不下传到服务器。</small>
+              <small>默认排除 API 密钥、GitHub 令牌和推送凭据，数据仅下载到本机。</small>
             </span>
             <button type="button" className="pill" onClick={() => void onExport()}>
               下载 JSON
             </button>
           </div>
+          <label className="paper-row">
+            <span><b>包含凭据</b><small>仅在需要迁移密钥时开启。文件为明文。</small></span>
+            <input type="checkbox" checked={includeSecrets} onChange={event => setIncludeSecrets(event.target.checked)} />
+          </label>
+          <div className="paper-row">
+            <span><b>持久存储</b><small>申请减少浏览器自动清理的可能性，仍建议定期备份。</small></span>
+            <button type="button" className="pill" onClick={() => void requestPersistentStorage()}>申请</button>
+          </div>
+          {storageStatus ? <p role="status">{storageStatus}</p> : null}
           <div className="paper-row">
             <span>
               <b>导入</b>
@@ -515,8 +564,7 @@ export function SettingsPage() {
               const file = event.target.files?.[0];
               event.target.value = "";
               if (!file) return;
-              const mode = window.confirm("确定用替换？取消则改为合并。") ? "replace" : "merge";
-              void onImportFile(file, mode);
+              setImportFile(file);
             }}
           />
         </div>
@@ -527,11 +575,14 @@ export function SettingsPage() {
             <GlassIcon name="mail" size={56} />
           </span>
           <h2>GitHub 备份</h2>
+          <button type="button" className="settings-help" aria-label="GitHub 备份说明"
+            aria-expanded={helpOpen} aria-controls="github-backup-help" onClick={() => setHelpOpen(!helpOpen)}>?</button>
         </div>
         <div className="paper-box">
-          <p className="paper-note">
-            这是本机备份入口。Gist 地址和令牌可以记下，但浏览器直连 GitHub 会被 CORS 拦住，所以不会假装上传成功。
-          </p>
+          {helpOpen ? <p id="github-backup-help" className="settings-help-text">
+            此入口下载脱敏 JSON。请自行打开 GitHub Gist，创建私密 Gist 并粘贴文件内容。
+            当前页面不会自动上传。请勿将令牌写入公开内容。
+          </p> : null}
           <label className="paper-row col">
             <span>
               <b>Gist id（可选）</b>
@@ -561,7 +612,7 @@ export function SettingsPage() {
           <div className="paper-row">
             <span>
               <b>下载备份文件</b>
-              <small>自行放到 Gist。这就是备份。</small>
+              <small>下载不含凭据的备份，自行决定是否上传。</small>
             </span>
             <button type="button" className="pill pri" onClick={() => void onGithubBackup()}>
               下载并说明
@@ -592,8 +643,8 @@ export function SettingsPage() {
               </svg>
             </div>
             <div className="ka-meta">
-              <b>夜河·听不见</b>
-              <small>过点星</small>
+              <b>低频循环</b>
+              <small>30 Hz · 10 分钟</small>
               <div className="ka-bar" data-on={keepPlaying ? "1" : "0"}>
                 <i />
               </div>
@@ -611,7 +662,7 @@ export function SettingsPage() {
             </div>
           </div>
           <p className="paper-note">
-            用人耳几乎听不到的频段把页面留在后台，不是服务器常驻。一些系统仍会杀进程。
+            以极低音量循环播放十分钟的 30 Hz 音频。需手动播放以满足浏览器音频权限。后台仍可能被系统暂停或关闭。
             {keepWanted && !keepPlaying ? " 点播放继续保活。" : ""}
           </p>
         </div>
@@ -710,6 +761,24 @@ export function SettingsPage() {
           <li key={`${line}-${index}`}>{line}</li>
         ))}
       </ul>
+      {dialog ? <Modal spec={dialog} onClose={() => setDialog(null)} /> : null}
+      {importFile ? <FramePortal><div className="scrim">
+        <div className="dlg settings-import-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-import-title">
+          <div className="dlg-body">
+            <h3 id="settings-import-title">选择导入方式</h3>
+            <p>合并会覆盖相同编号的数据。替换会清空备份涉及的数据仓后再写入。</p>
+          </div>
+          <div className="r">
+            <button type="button" className="pill" onClick={() => setImportFile(null)}>取消</button>
+            <button type="button" className="pill" onClick={() => {
+              const file = importFile; setImportFile(null); void onImportFile(file, "merge");
+            }}>合并</button>
+            <button type="button" className="pill pri" onClick={() => {
+              const file = importFile; setImportFile(null); void onImportFile(file, "replace");
+            }}>替换</button>
+          </div>
+        </div>
+      </div></FramePortal> : null}
       <div className="paper-save">
         <span>{busyPrimary ? "正在查询模型…" : dirty ? "有未保存的更改" : "保存后不会自动拉模型"}</span>
         <button type="button" className="pill" disabled={busy || !dirty} onClick={revert}>

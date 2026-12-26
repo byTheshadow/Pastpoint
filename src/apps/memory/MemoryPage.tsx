@@ -15,6 +15,8 @@ import { FramePortal } from "../../ui/FramePortal";
 import { Plus, Search, X } from "../../ui/icons";
 import { memoryData } from "./data";
 import "./memory.css";
+import "./memory-polish.css";
+import { Modal } from "../../ui/Modal";
 
 const TAGS: MemoryNoteTag[] = ["关键剧情", "性格偏好", "重要约定", "细节习惯", "明确边界"];
 const ALL_ROOMS = "__all__";
@@ -124,6 +126,7 @@ export function MemoryPage() {
   const [sheetTag, setSheetTag] = useState<MemoryNoteTag>("关键剧情");
   const [sheetBody, setSheetBody] = useState("");
   const [hint, setHint] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MemoryNote | null>(null);
 
   useEffect(() => {
     if (!hint) return;
@@ -518,7 +521,7 @@ export function MemoryPage() {
                             type="button"
                             className="mem-icon-btn mem-del"
                             aria-label="删除"
-                            onClick={() => void removeNote(note)}
+                            onClick={() => setDeleteTarget(note)}
                           >
                             <X size={12} />
                           </button>
@@ -540,6 +543,10 @@ export function MemoryPage() {
           <div className="mem-dock-spacer" />
         </div>
 
+        {deleteTarget ? <Modal onClose={() => setDeleteTarget(null)} spec={{
+          icon: "lock", title: "删除这条记忆", summary: "删除后无法恢复，依赖这条记忆的整理结果会失效。",
+          confirmLabel: "确认删除", onConfirm: () => removeNote(deleteTarget),
+        }} /> : null}
         <FramePortal>
           <div className="mem-float">
             <div className="mem-float-status">

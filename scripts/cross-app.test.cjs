@@ -76,6 +76,7 @@ test("memory failures pause automatic calls and manual retry clears the job", as
   const { runRoomMemoryJob } = load("src/kernel/memoryJobs.ts", {
     "./storage": { db },
     "./memoryConsolidation": { consolidateRoom: run, flushRoomMemories: run },
+    "./memorySchedule": {},
     "./resourceLock": { ResourceBusyError },
     "./llm": { LlmError },
   });
@@ -89,4 +90,36 @@ test("memory failures pause automatic calls and manual retry clears the job", as
   await runRoomMemoryJob(room, {}, {}, { flush: true, manual: true });
   assert.equal(job, undefined);
   assert.equal(calls, 4);
+});
+
+test("memory queue skips arbitrarily many out-of-character pages", async () => {
+  const { collectPending } = load("src/kernel/memoryQueue.ts", {});
+  const rows = Array.from({ length: 230 }, (_, id) => ({ id, layer: id >= 205 ? "in-character" : "out-of-character" }));
+  const { pending, last } = await collectPending(async after =>
+    rows.slice(after ? after.id + 1 : 0, after ? after.id + 101 : 100),
+    row => row.layer === "in-character", 4);
+  assert.deepEqual(pending.map(row => row.id), [205, 206, 207, 208]);
+  assert.equal(last.id, 208);
+});
+
+test("trial memory failures are visible and automatic retry is bounded", async () => {
+  let job, calls = 0;
+  class LlmError extends Error {}
+  class ResourceBusyError extends Error {}
+  const db = {
+    get: async () => job,
+    atomic: async (_, writes) => { job = writes[0].put; },
+  };
+  const { runTrialMemoryJob } = load("src/kernel/memoryJobs.ts", {
+    "./storage": { db },
+    "./memoryConsolidation": { consolidateTrial: async () => { calls++; throw new Error("failed"); } },
+    "./memorySchedule": { scheduleTrialMemory: async () => {} },
+    "./resourceLock": { ResourceBusyError },
+    "./llm": { LlmError },
+  });
+  const trial = { id: "t" }, writer = { id: "w" };
+  for (let i = 0; i < 3; i++) await assert.rejects(runTrialMemoryJob(trial, writer, {}));
+  assert.equal(job.failures, 3);
+  assert.equal(await runTrialMemoryJob(trial, writer, {}), false);
+  assert.equal(calls, 3);
 });

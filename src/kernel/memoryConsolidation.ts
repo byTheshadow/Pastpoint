@@ -1,3 +1,4 @@
+import { collectPending } from "./memoryQueue";
 import { withResourceLock } from "./resourceLock";
 import { dependentMemoryIds, memoryVersion } from "./memoryDependencies";
 import type { StoreName } from "./storage";
@@ -11,6 +12,17 @@ import type { MemoryNoteId, RoomId } from "./ids";
 
 type Operation = { store: StoreName; put: { id: string } & Record<string, unknown> } | { store: StoreName; delete: string };
 
+/** Fetch only in-character messages, paging past out-of-character traffic. */
+export async function pendingRoomMessages(roomId: string) {
+  const checkpoint = await db.get<{ id: string; time: string; messageId: string }>("kernel_meta", "memory_cursor_" + roomId);
+  const readPage = (after?: import("./models").RoomMessage) => {
+    const cursor = after ? { time: after.createdAt, messageId: after.id } : checkpoint;
+    const lower: IDBValidKey = cursor ? [roomId, cursor.time, cursor.messageId] : [roomId, ""];
+    const range = IDBKeyRange.bound(lower, [roomId, "\uffff"], Boolean(cursor), false);
+    return db.indexPage<import("./models").RoomMessage>("xifang_messages", "room_time", range, 100, "next");
+  };
+  return collectPending(readPage, m => m.layer === "in-character", 40);
+}
 /** Consolidate bounded batches; stable IDs make retries idempotent. */
 export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmConfig, force = false) {
   return withResourceLock("room_" + room.id, async lease => {
@@ -19,17 +31,12 @@ export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmCon
     const settings = await loadMemorySettings();
     if (!force && !settings.enabled) return false;
     const checkpointId = "memory_cursor_" + room.id;
-    const checkpoint = await db.get<{ id: string; time: string; messageId: string }>("kernel_meta", checkpointId);
-    const lower: IDBValidKey = checkpoint ? [room.id, checkpoint.time, checkpoint.messageId] : [room.id, ""];
-    const range = IDBKeyRange.bound(lower, [room.id, "\uffff"], Boolean(checkpoint), false);
-    const pending = (await db.indexPage<import("./models").RoomMessage>(
-      "xifang_messages", "room_time", range, 40, "next",
-    )).filter(m => m.layer === "in-character");
+    const { pending, last: scannedLast } = await pendingRoomMessages(room.id);
     if (!pending.length) {
-      const rows = await db.indexPage<import("./models").RoomMessage>("xifang_messages", "room_time", range, 40, "next");
-      const last = rows.at(-1);
-      if (last) await db.atomic("kernel", [{ store: "kernel_meta", put: { id: checkpointId, time: last.createdAt, messageId: last.id } }], lease);
-      return Boolean(last);
+      if (scannedLast) await db.atomic("kernel", [{ store: "kernel_meta", put: {
+        id: checkpointId, time: scannedLast.createdAt, messageId: scannedLast.id,
+      } }], lease);
+      return Boolean(scannedLast);
     }
     const elapsed = Date.now() - Date.parse(pending[0].createdAt);
     if (!force && pending.length < settings.messageThreshold && !(pending.length >= 4 && elapsed >= settings.hours * 3600000)) return false;
@@ -93,17 +100,17 @@ export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmCon
 }
 /** Consolidate only new trial lines into the simulated writer's own memory. */
 export async function consolidateTrial(trial: import("./models").KuolieTrial,
-  writer: import("./models").Writer, config: LlmConfig) {
+  writer: import("./models").Writer, config: LlmConfig, force = false) {
   const key = "trial_memory_cursor_" + trial.id;
   return withResourceLock(key, async lease => {
     const current = await db.get<import("./models").KuolieTrial>("kuolie_trials", trial.id);
     if (!current || JSON.stringify(current) !== JSON.stringify(trial)) return;
     const settings = await loadMemorySettings();
-    if (!settings.enabled) return;
+    if (!force && !settings.enabled) return false;
     const cursor = await db.get<{ id: string; count: number }>("kernel_meta", key);
     const pending = (trial.lines ?? []).slice(cursor?.count ?? 0);
     const age = pending.length ? Date.now() - Date.parse(pending[0].createdAt) : 0;
-    if (pending.length < settings.messageThreshold && !(pending.length >= 4 && age >= settings.hours * 3600000)) return;
+    if (!pending.length || (!force && pending.length < settings.messageThreshold && !(pending.length >= 4 && age >= settings.hours * 3600000))) return false;
     const batch = pending.slice(0, 20);
     const raw = await chatCompletions(config, [
       { role: "system", content: "根据皮下聊天整理写作者的经历、明确偏好、边界与感受。输出 JSON 对象 {summary: 字符串}，只记录有证据的内容，区分推测。" },
@@ -122,6 +129,7 @@ export async function consolidateTrial(trial: import("./models").KuolieTrial,
       { store: "memory_notes", put: note },
       { store: "kernel_meta", put: { id: key, count: (cursor?.count ?? 0) + batch.length } },
     ], lease, { store: "kuolie_trials", id: trial.id, value: trial }, { bumpMemoryVersion: true });
+    return true;
   });
 }
 /** Finish outstanding batches after an explicit save or end of a room. */

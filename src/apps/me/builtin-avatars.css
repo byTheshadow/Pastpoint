@@ -1,0 +1,6 @@
+.builtin-avatar-picker { margin: 16px 0; width: 100%; color: var(--ink); }
+.builtin-avatar-picker > span { font-size: 13px; font-weight: 650; }
+.builtin-avatar-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.app-frame .builtin-avatar-grid button { display: grid; place-items: center; gap: 4px; padding: 7px 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 12px; }
+.builtin-avatar-grid img { width: min(52px, 100%); aspect-ratio: 1; border-radius: 12px; }
+.app-frame .builtin-avatar-grid button.is-selected { border-color: var(--blue); box-shadow: 0 0 0 2px var(--gl2); }

@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import { KernelContext, kernel } from "@kernel/context";
 import { seedIfNeeded } from "@kernel/seed";
+import { StorageBlockedError } from "@kernel/storage";
 import { applyHomeSkin, readHomeSkin } from "@kernel/theme";
 import { registerXifangListeners } from "@apps/xifang/register";
 import { registerYuexiListeners } from "@apps/yuexi/register";
@@ -69,7 +70,8 @@ async function boot() {
   } catch (error) {
     window.clearTimeout(slow);
     console.error("[boot] 启动失败", error);
-    bootMessage("打开失败。请检查浏览器的本地存储是否可用，然后重试。", true);
+    bootMessage(error instanceof StorageBlockedError ? error.message :
+      "打开失败。请检查浏览器的本地存储是否可用，然后重试。", true);
   }
 }
 

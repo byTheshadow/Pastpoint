@@ -1,4 +1,5 @@
 import { journalOperation } from "@kernel/eventJournal";
+import { scheduleRoomMemory } from "@kernel/memorySchedule";
 import { withResourceLock } from "@kernel/resourceLock";
 import { scopedNotes } from "@kernel/memoryAccess";
 import { recordPromptUsage } from "@kernel/promptUsage";
@@ -73,6 +74,7 @@ export async function persistUserLine(room: PlayRoom, body: string, quote?: Play
     quote,
   };
   await putOpenRoomMessage(room, userMsg);
+  void scheduleRoomMemory(room.id).catch(error => console.warn("[memory] 整理调度失败", error));
 }
 
 export function requestReply(room: PlayRoom, replaceId?: string, signal?: AbortSignal) {
@@ -94,6 +96,8 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
 
   const page = await messagesForRoom(room.id);
   const replaced = replaceId ? page.find(m => m.id === replaceId) : undefined;
+  if (replaceId && (page.at(-1)?.id !== replaceId || replaced?.layer !== "in-character" ||
+    replaced.skinId !== other.id)) throw new Error("只能重写最后一条对方消息。");
   if (replaceId && !replaced) throw new Error("找不到要重写的消息。");
   const history = replaced ? page.slice(0, page.indexOf(replaced)) : page;
   const notes = await readRoomMemories({ mode: "room", writerId: other.writerId, skinId: other.id, roomId: room.id }, history.slice(-3).map(m => m.body).join(" "));
@@ -159,7 +163,7 @@ export async function appendScene(room: PlayRoom, title: string, note: string): 
 export async function rerollLastInCharacter(room: PlayRoom, messageId: string) {
   const history = await messagesForRoom(room.id);
   const row = history.find(m => m.id === messageId);
-  if (!row || row.layer !== "in-character" || row.skinId === userSkinForRoom(room))
+  if (!row || history.at(-1)?.id !== messageId || row.layer !== "in-character" || row.skinId === userSkinForRoom(room))
     throw new Error("还没有可重来的戏文。");
   await requestReply(room, messageId);
 }
@@ -224,4 +228,31 @@ export async function saveRoom(room: PlayRoom, close = false): Promise<RoomSave 
   ], undefined, { store: "xifang_rooms", id: room.id, value: current },
     { messageSnapshot: { roomId: room.id, messages: [...collected].reverse() } }));
   return save;
+}
+
+/** Remove the live window and its messages together. Saved records and memories remain. */
+export async function deleteRoom(room: PlayRoom) {
+  return withResourceLock("room_" + room.id, async lease => {
+    const current = await xifangData.getRoom(room.id);
+    if (!current) return;
+    const messages: RoomMessage[] = [];
+    let before: RoomMessage | undefined;
+    while (true) {
+      const page = await roomMessagePage(room.id, 200, before);
+      messages.push(...page);
+      if (page.length < 200) break;
+      before = page.at(-1);
+    }
+    const operations: Parameters<typeof db.atomic>[1] = messages.map(message => ({
+      store: "xifang_messages", delete: message.id,
+    }));
+    operations.push(
+      { store: "xifang_rooms", delete: room.id },
+      { store: "kernel_meta", delete: "memory_cursor_" + room.id },
+      { store: "kernel_meta", delete: "memory_due_room_" + room.id },
+      { store: "kernel_meta", delete: "memory_job_" + room.id },
+    );
+    await db.atomic("kernel", operations, lease, { store: "xifang_rooms", id: room.id, value: current },
+      { messageSnapshot: { roomId: room.id, messages: messages.reverse() } });
+  });
 }

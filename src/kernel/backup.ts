@@ -6,10 +6,15 @@ export type PastpointDump = {
   app: "pastpoint";
   version: 1;
   exportedAt: string;
+  includesSecrets?: boolean;
   stores: Partial<Record<StoreName, unknown[]>>;
 };
 
-export async function exportPastpoint(): Promise<PastpointDump> {
+/** Settings containing credentials or push authentication are excluded by default. */
+const SECRET_SETTINGS = new Set(["api_key", "fb_api_key", "gh_gist_token", "push_subscription"]);
+export function isSecretSetting(id: string) { return SECRET_SETTINGS.has(id); }
+
+export async function exportPastpoint(options: { includeSecrets?: boolean } = {}): Promise<PastpointDump> {
   const stores: PastpointDump["stores"] = {};
   const database = await db.open();
   const tx = database.transaction(STORES, "readonly");
@@ -18,11 +23,13 @@ export async function exportPastpoint(): Promise<PastpointDump> {
     req.onerror = () => reject(req.error);
     req.onsuccess = () => {
       stores[name] = name === "kernel_meta"
-        ? req.result.filter(row => !String(row.id).startsWith("lease_")) : req.result;
+        ? req.result.filter(row => !String(row.id).startsWith("lease_") && row.id !== "memory_data_version")
+        : name === "settings_kv" && !options.includeSecrets
+          ? req.result.filter(row => !isSecretSetting(String(row.id))) : req.result;
       resolve();
     };
   })));
-  return { app: "pastpoint", version: 1, exportedAt: new Date().toISOString(), stores };
+  return { app: "pastpoint", version: 1, exportedAt: new Date().toISOString(), includesSecrets: Boolean(options.includeSecrets), stores };
 }
 
 export function parseDump(raw: unknown): PastpointDump {
@@ -150,9 +157,21 @@ export async function importPastpoint(input: PastpointDump, mode: "replace" | "m
     const rows = dump.stores[name];
     if (!Array.isArray(rows)) continue;
     if (mode === "replace") ops.push({ store: name, clear: true });
-    for (const row of rows) ops.push({ store: name, put: row as { id: string } & Record<string, unknown> });
+    for (const row of rows) {
+      const item = row as { id: string } & Record<string, unknown>;
+      if (name === "kernel_meta" && item.id === "memory_data_version") continue;
+      ops.push({ store: name, put: item });
+    }
   }
-  await db.atomic("kernel", ops, undefined, undefined, { requireIdle: true });
+  // A redacted backup must not erase credentials already configured on this device.
+  if (mode === "replace") {
+    const restored = new Set((dump.stores.settings_kv ?? []).map(row => (row as { id: string }).id));
+    const current = await db.getAll<{ id: string }>("settings_kv");
+    for (const row of current) {
+      if (isSecretSetting(row.id) && !restored.has(row.id)) ops.push({ store: "settings_kv", put: row });
+    }
+  }
+  await db.atomic("kernel", ops, undefined, undefined, { requireIdle: true, bumpMemoryVersion: true });
 }
 
 export function downloadJson(filename: string, data: unknown) {

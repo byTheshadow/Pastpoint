@@ -15,6 +15,7 @@ import { kernel } from "@kernel/context";
 import { xifangData } from "./data";
 import {
   appendScene,
+  deleteRoom,
   userSkinForRoom,
   saveRoom,
   removeRoomMessage,
@@ -29,6 +30,7 @@ import { SEED_IDS } from "@kernel/seed";
 import { ChevronDown, ChevronLeft, Plus, Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
 import { Face } from "../../ui/Face";
 import { FramePortal } from "../../ui/FramePortal";
+import { Modal, type ModalSpec } from "../../ui/Modal";
 
 export function XifangPage() {
   const { roomId } = useParams();
@@ -130,6 +132,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const [saveBusy, setSaveBusy] = useState(false);
   const [promoting, setPromoting] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
+  const [dialog, setDialog] = useState<ModalSpec | null>(null);
   const [generating, setGenerating] = useState(false);
   const generation = useRef<AbortController | null>(null);
   useEffect(() => () => { generation.current?.abort(); }, [roomId]);
@@ -276,16 +279,47 @@ function RoomScreen({ roomId }: { roomId: string }) {
     }
   }
 
-  async function onSaveRoom(close: boolean) {
-    if (!room || saveBusy || busy || generating) return;
-    if (close && !window.confirm("结束这一场并整理剩余记忆？结束后可继续查看。")) return;
+  async function onSaveRoom(close: boolean, fromDialog = false) {
+    if (!room || saveBusy || busy || generating) {
+      if (fromDialog) throw new Error("这一场正在处理，请稍后重试。");
+      return;
+    }
     setSaveBusy(true); setSaveStatus("");
     try {
       const save = await saveRoom(room, close);
       if (close) { setRoom({ ...room, status: "archived" }); rooms.reload(); }
       setSaveStatus(save?.pending ? "已保存，剩余记忆待整理，可再次存档重试" : close ? "这一场已结束" : save ? "已存档" : "暂无内容可存档");
-    } catch (err) { fail(err); }
+    } catch (err) { if (fromDialog) throw err; fail(err); }
     finally { setSaveBusy(false); }
+  }
+
+  function requestSave(close: boolean) {
+    const key = close ? "pastpoint.explained.close" : "pastpoint.explained.save";
+    let explained = false;
+    try { explained = localStorage.getItem(key) === "1"; } catch { /* explain when storage is unavailable */ }
+    if (explained) { void onSaveRoom(close); return; }
+    setDialog({
+      icon: close ? "lock" : "file",
+      title: close ? "结戏会发生什么？" : "存档会发生什么？",
+      summary: close
+        ? "结戏会整理剩余记忆、保存戏文并关闭这一场。结束后仍可查看和整理存档，不能继续发送。"
+        : "存档会收藏当前戏文，并尝试整理记忆。这一场仍可继续，之后可以再次存档。",
+      confirmLabel: close ? "确认结戏" : "确认存档",
+      onConfirm: async () => {
+        await onSaveRoom(close, true);
+        try { localStorage.setItem(key, "1"); } catch { /* optional preference */ }
+      },
+    });
+  }
+
+  function requestDeleteRoom() {
+    if (!room || busy || saveBusy || generating) return;
+    setDialog({
+      icon: "lock", title: "删除这一场窗口？",
+      summary: "窗口和其中的消息将永久删除。已存档的戏文、戏录和已整理的记忆仍会保留。",
+      confirmLabel: "删除窗口",
+      onConfirm: async () => { await deleteRoom(room); navigate("/xifang"); },
+    });
   }
 
   async function promote() {
@@ -398,11 +432,12 @@ function RoomScreen({ roomId }: { roomId: string }) {
                 <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={80} />
               </span>
             </div>
-            {room.status === "archived" ? <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => void onSaveRoom(false)}>整理存档</button> : null}
+            {room.status === "archived" ? <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => requestSave(false)}>整理存档</button> : null}
             {room.status === "open" ? <>
-              <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => void onSaveRoom(false)}>存档</button>
-              <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => void onSaveRoom(true)}>结戏</button>
+              <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => requestSave(false)}>存档</button>
+              <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => requestSave(true)}>结戏</button>
             </> : null}
+            <button type="button" className="xf-formal" disabled={busy || saveBusy || generating} onClick={requestDeleteRoom}>删除窗口</button>
             {room.status === "open" && room.stage === "try" ? (
               <button type="button" className="xf-formal" disabled={promoting || saveBusy} onClick={() => void promote()}>
                 {promoting ? "正在开场…" : "开正式场"}
@@ -519,7 +554,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
                     <>
                       <div className="xf-speaker">{speakerName}</div>
                       <div
-                        className="bubble"
+                        className="bubble xf-letter"
                         onClick={() => setOpenActsId((cur) => (cur === msg.id ? null : msg.id))}
                       >
                         {msg.quote ? (
@@ -548,7 +583,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
                     >
                       <Quote size={14} strokeWidth={1.8} />
                     </button>
-                    {otherPlay ? (
+                    {otherPlay && messages.at(-1)?.id === msg.id ? (
                       <button
                         type="button"
                         className="trial-ico"
@@ -575,7 +610,12 @@ function RoomScreen({ roomId }: { roomId: string }) {
                       aria-label="删除"
                       disabled={busy || generating}
                       onClick={() => {
-                        void removeRoomMessage(room, msg.id).then(() => reloadMessages()).catch(fail);
+                        setDialog({
+                          icon: "lock", title: "删除这条消息？",
+                          summary: "这条消息会从窗口移除，相关整理记忆将失效。",
+                          confirmLabel: "删除消息",
+                          onConfirm: async () => { await removeRoomMessage(room, msg.id); await reloadMessages(); },
+                        });
                       }}
                     >
                       <Trash2 size={14} strokeWidth={1.8} />
@@ -606,7 +646,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           <div ref={endRef} />
         </div>
       </div>
-      {saveStatus ? <p role="status">{saveStatus}</p> : null}
+      {saveStatus ? <p className="xf-save-status" role="status">{saveStatus}</p> : null}
       {room.status === "open" ? <form
         className={ooc ? "compose xf-compose is-ooc" : "compose xf-compose"}
         onSubmit={(event) => {
@@ -669,6 +709,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           </button>
         </div>
       </form> : <p>这一场已结束</p>}
+      {dialog ? <Modal spec={dialog} onClose={() => setDialog(null)} /> : null}
       {sceneOpen ? (
         <FramePortal>
           <div
@@ -677,7 +718,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
               if (event.target === event.currentTarget && !sceneBusy) setSceneOpen(false);
             }}
           >
-            <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="xf-scene-dlg">
+            <div className="dlg xf-scene-dialog" role="dialog" aria-modal="true" aria-labelledby="xf-scene-dlg">
               <div className="dlg-body">
                 <h3 id="xf-scene-dlg">开启新的一幕</h3>
                 <p>写下这一幕的标题，以及地点、时间、气氛。</p>

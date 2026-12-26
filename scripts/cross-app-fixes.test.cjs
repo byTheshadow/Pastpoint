@@ -4,6 +4,46 @@ const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
 
+test("shared modal prevents duplicate confirmation while awaiting and permits retry after failure", async () => {
+  const source = fs.readFileSync(path.join(__dirname, "../src/ui/Modal.tsx"), "utf8");
+  const code = ts.transpileModule(source, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
+  } }).outputText;
+  const refs = [];
+  let refIndex = 0;
+  const react = {
+    useState: value => [value, () => {}],
+    useRef: value => { const index = refIndex++; return refs[index] ??= { current: value }; },
+    useEffect: () => {},
+  };
+  const jsx = (type, props) => ({ type, props });
+  const module = { exports: {} };
+  new Function("require", "module", "exports", code)(name => name === "react" ? react :
+    name === "react/jsx-runtime" ? { jsx, jsxs: jsx } : {}, module, module.exports);
+  let reject, calls = 0, closes = 0;
+  const spec = { title: "test", confirmLabel: "confirm", onConfirm: () => {
+    calls++; return new Promise((_, rejectPromise) => { reject = rejectPromise; });
+  } };
+  const tree = module.exports.Modal({ spec, onClose: () => closes++ });
+  function findConfirm(node) {
+    if (!node || typeof node !== "object") return;
+    if (node.type === "button" && node.props.className === "pill pri") return node.props.onClick;
+    for (const child of [node.props?.children].flat(Infinity)) {
+      const result = findConfirm(child); if (result) return result;
+    }
+  }
+  const click = findConfirm(tree);
+  click(); click();
+  assert.equal(calls, 1);
+  reject(new Error("failed"));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(closes, 0);
+  click();
+  assert.equal(calls, 2);
+  reject(new Error("failed again"));
+  await new Promise(resolve => setImmediate(resolve));
+});
+
 function load(relative, dependencies) {
   const source = fs.readFileSync(path.join(__dirname, "..", relative), "utf8");
   const code = ts.transpileModule(source, {
@@ -43,6 +83,7 @@ test("archive validates the complete message snapshot, including old pages", asy
   const { saveRoom } = load("src/apps/xifang/play.ts", {
     "@kernel/identity": { identity: { getSkin: async () => undefined } },
     "@kernel/seed": { SEED_IDS: { humanSkin: "human" } },
+    "@kernel/memorySchedule": { scheduleRoomMemory: async () => {} },
     "@kernel/memoryJobs": { runRoomMemoryJob: async () => true },
     "@apps/settings/config": { loadLlmConfig: async () => ({}) },
     "@kernel/storage": { db: {
@@ -71,6 +112,7 @@ test("memory event uses the room snapshot when the live skin is gone", async () 
     "@apps/xifang/data": { xifangData: { getRoom: async () => room } },
     "@apps/xifang/play": { skinForRoom: async () => skin },
     "@apps/settings/config": { loadLlmConfig: async () => ({}) },
+    "@kernel/memorySchedule": { scheduleRoomMemory: async () => {} },
     "@kernel/memoryJobs": { runRoomMemoryJob: async (actualRoom, actualSkin) => { handled = [actualRoom, actualSkin]; } },
   });
   const handlers = {};

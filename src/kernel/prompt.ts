@@ -35,18 +35,24 @@ export function pipesForScope(scope: WorldbookScope): WorldbookPipe[] {
   return ["play", "trial", "kuolie-feed", "yuexi-feed"];
 }
 
+/** Skin and room bindings only exist in in-character play. */
+export function pipesForBook(scope: WorldbookScope, target?: { skinId?: string; roomId?: string }): WorldbookPipe[] {
+  const pipes = pipesForScope(scope);
+  return target?.skinId || target?.roomId ? pipes.filter(pipe => pipe === "play") : pipes;
+}
+
 export function entryPipes(entry: WorldbookEntry): WorldbookPipe[] {
-  const scope = entry.scope.kind === "skin" || entry.scope.kind === "room"
-    ? entry.scope : { kind: entry.bookScope ?? entry.scope.kind } as WorldbookScope;
-  if (!entry.pipes?.length) return pipesForScope(scope);
-  if (entry.bookScope && entry.scope.kind !== "skin" && entry.scope.kind !== "room"
-    && entry.bookScope !== entry.scope.kind) {
+  const legacyBound = entry.scope.kind === "skin" || entry.scope.kind === "room";
+  const scope = legacyBound ? entry.scope : { kind: entry.bookScope ?? entry.scope.kind } as WorldbookScope;
+  const allowed = pipesForBook(scope, entry.bookTarget);
+  let selected = entry.pipes?.length ? entry.pipes : pipesForScope(scope);
+  if (entry.bookScope && !legacyBound && entry.bookScope !== entry.scope.kind) {
     const oldDefaults = pipesForScope(entry.scope);
-    if (entry.pipes.length === oldDefaults.length && oldDefaults.every(pipe => entry.pipes!.includes(pipe))) {
-      return pipesForScope(scope);
+    if (selected.length === oldDefaults.length && oldDefaults.every(pipe => selected.includes(pipe))) {
+      selected = pipesForScope(scope);
     }
   }
-  return entry.pipes;
+  return selected.filter(pipe => allowed.includes(pipe));
 }
 
 export function parseWorldbookKeywords(value: string) {

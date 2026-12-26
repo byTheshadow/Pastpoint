@@ -14,8 +14,9 @@ import type {
   WorldbookScope,
   WorldbookTrigger,
 } from "@kernel/models";
-import { entryPipes, parseWorldbookKeywords, pipesForScope } from "@kernel/prompt";
+import { entryPipes, parseWorldbookKeywords, pipesForBook, pipesForScope } from "@kernel/prompt";
 import { FramePortal } from "../../ui/FramePortal";
+import { Modal, type ModalSpec } from "../../ui/Modal";
 import { worldbookData } from "./data";
 import "./worldbook-interactions.css";
 
@@ -27,12 +28,11 @@ const PIPE_LABEL: Record<WorldbookPipe, string> = {
 };
 
 const SCOPE_LABEL: Record<WorldbookBookScope, string> = {
-  global: "全局",
+  global: "全部场景",
   kuolie: "扩列",
   yuexi: "约戏",
 };
 
-const PIPES: WorldbookPipe[] = ["play", "trial", "kuolie-feed", "yuexi-feed"];
 const SCOPES: WorldbookBookScope[] = ["global", "kuolie", "yuexi"];
 const BOOK_COLORS = ["var(--blue)", "var(--gl1)", "var(--deep)", "var(--tape-cyan)"];
 
@@ -56,6 +56,14 @@ export function WorldbookPage() {
   const [openBookId, setOpenBookId] = useState<string | null>(null);
   const [destination, setDestination] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [confirmation, setConfirmation] = useState<ModalSpec | null>(null);
+
+  function confirmDelete(title: string, summary: string, action: () => Promise<void>) {
+    setConfirmation({
+      icon: "file", title, summary, confirmLabel: "确认删除",
+      onConfirm: action,
+    });
+  }
 
   const orderedBooks = useMemo(
     () => [...books.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -132,7 +140,7 @@ export function WorldbookPage() {
           <div className="wb-callouts">
             <p>
               <span>↘</span>
-              勾选即挂载
+              封面开关控制整本书
               <br />
               对戏、试聊、广场更新
             </p>
@@ -140,7 +148,7 @@ export function WorldbookPage() {
               <span>↘</span>
               范围与触发
               <br />
-              全局 / 扩列 / 约戏
+              全部场景 / 扩列 / 约戏
             </p>
           </div>
         </header>
@@ -163,7 +171,7 @@ export function WorldbookPage() {
 
         <div className="wb-section">
           <h2>规则</h2>
-          <span className="wb-section-note">点卡片编辑 · 拖动把手移至其他书</span>
+          <span className="wb-section-note">点标题编辑 · 拖动把手移动</span>
         </div>
 
         <div className="wb-entries">
@@ -197,19 +205,24 @@ export function WorldbookPage() {
                       type="button"
                       className={entry.enabled ? "wb-toggle on" : "wb-toggle"}
                       aria-pressed={entry.enabled}
-                      aria-label={entry.enabled ? "关掉这条" : "启用这条"}
+                      aria-label={entry.enabled ? "停用这条" : "启用这条"}
                       onClick={() => void toggleEntry(entry)}
                     >
-                      <i />
+                      <i /><span>{entry.enabled ? "启用" : "停用"}</span>
                     </button>
                     <button
                       type="button"
                       className="wb-rule-del"
                       aria-label={`删除 ${entry.title}`}
-                      onClick={() => { if (window.confirm("确定删除这条规则？")) void removeEntry(entry); }}
+                      onClick={() => confirmDelete("删除这条规则？", `将删除「${entry.title}」，此操作无法撤销。`, () => removeEntry(entry))}
                     >
                       删
                     </button>
+                  </div>
+                  <div className="wb-rule-meta">
+                    <span>{entry.trigger === "keyword" ? "关键词命中" : "始终注入"}</span>
+                    {entry.trigger === "keyword" ? <span>{entry.keywords.join("、") || "尚未填写关键词"}</span> : null}
+                    <span>{entryPipes({ ...entry, bookScope: currentBook.scope, bookTarget: currentBook.target }).map(pipe => PIPE_LABEL[pipe]).join(" · ")}</span>
                   </div>
                   <button type="button" className="wb-snippet" onClick={() => setEditing(entry)}>
                     {entry.content}
@@ -235,6 +248,13 @@ export function WorldbookPage() {
       {editing && (editing !== "new" || currentBook) ? (
         <EntryEditor
           initial={editing === "new" ? null : editing}
+          onRequestDelete={entry => confirmDelete("删除这条规则？",
+            `将删除「${entry.title}」，此操作无法撤销。`, async () => {
+              await worldbookData.delete(entry.id);
+              setEditing(null);
+              setDestination(null);
+              entries.reload();
+            })}
           bookId={(editing === "new" ? currentBook!.id : editing.bookId) as WorldbookBookId}
           books={orderedBooks}
           initialDestination={destination}
@@ -256,6 +276,13 @@ export function WorldbookPage() {
       {editingBook ? (
         <BookEditor
           initial={editingBook === "new" ? null : editingBook}
+          onRequestDelete={book => confirmDelete("删除这本世界书？",
+            `「${book.title}」及其中所有规则都会删除，此操作无法撤销。`, async () => {
+              await worldbookData.deleteBook(book.id);
+              setEditingBook(null);
+              books.reload();
+              entries.reload();
+            })}
           onClose={() => setEditingBook(null)}
           onSaved={(book) => {
             setEditingBook(null);
@@ -265,6 +292,7 @@ export function WorldbookPage() {
           }}
         />
       ) : null}
+      {confirmation ? <Modal spec={confirmation} onClose={() => setConfirmation(null)} /> : null}
     </AppPane>
   );
 }
@@ -420,7 +448,7 @@ function CoverRail({
               aria-label={book.enabled ? `关掉 ${book.title}` : `挂载 ${book.title}`}
               onClick={() => onToggle(book)}
             >
-              <i />
+              <i /><span>{book.enabled ? "已启用" : "已停用"}</span>
             </button>
             <button
               type="button"
@@ -441,10 +469,12 @@ function BookEditor({
   initial,
   onClose,
   onSaved,
+  onRequestDelete,
 }: {
   initial: WorldbookBook | null;
   onClose: () => void;
   onSaved: (book: WorldbookBook | null) => void;
+  onRequestDelete: (book: WorldbookBook) => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const skins = useStoreList<Skin>("kernel_skins");
@@ -464,7 +494,7 @@ function BookEditor({
       title: title.trim(),
       enabled,
       scope,
-      target: skinId || roomId ? { skinId: skinId as SkinId || undefined, roomId: roomId as RoomId || undefined } : undefined,
+      target: scope !== "kuolie" && (skinId || roomId) ? { skinId: skinId as SkinId || undefined, roomId: roomId as RoomId || undefined } : undefined,
       color,
       createdAt: initial?.createdAt ?? new Date().toISOString(),
     };
@@ -473,12 +503,8 @@ function BookEditor({
     onSaved(book);
   }
 
-  async function remove() {
-    if (!initial || !window.confirm("确定删除这本世界书及其中所有规则？")) return;
-    setBusy(true);
-    await worldbookData.deleteBook(initial.id);
-    setBusy(false);
-    onSaved(null);
+  function remove() {
+    if (initial) onRequestDelete(initial);
   }
 
   return (
@@ -498,32 +524,37 @@ function BookEditor({
               书名
               <input value={title} onChange={(event) => setTitle(event.target.value)} />
             </label>
-            <p className="wb-label">范围</p>
+            <p className="wb-label">生效场景</p>
+            <p className="wb-help">全部场景包含对戏、扩列和约戏；下方还可限定皮设或窗口。</p>
             <div className="wb-picks">
               {SCOPES.map((kind) => (
                 <button
                   key={kind}
                   type="button"
                   className={scope === kind ? "chip on" : "chip"}
-                  onClick={() => setScope(kind)}
+                  onClick={() => { setScope(kind); if (kind === "kuolie") { setSkinId(""); setRoomId(""); } }}
                 >
                   {SCOPE_LABEL[kind]}
                 </button>
               ))}
             </div>
-            <label className="wb-field">绑定皮设
+            {scope === "kuolie" ? <p className="wb-help">扩列是写作者皮下交流，不能绑定皮设或对戏窗口。</p> : null}
+            {scope !== "kuolie" ? <>
+            <p className="wb-help">绑定皮设或窗口后，仅在对戏戏文中生效。</p>
+            <label className="wb-field wb-select-field">绑定皮设
               <select value={skinId} onChange={e => { setSkinId(e.target.value); setRoomId(""); }}>
                 <option value="">不限</option>
                 {skins.rows.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
-            <label className="wb-field">绑定窗口
+            <label className="wb-field wb-select-field">绑定窗口
               <select value={roomId} onChange={e => setRoomId(e.target.value)}>
                 <option value="">不限</option>
                 {rooms.rows.filter(r => !skinId || r.leftSkinId === skinId || r.rightSkinId === skinId)
                   .map(r => <option key={r.id} value={r.id}>{r.relation || r.id}</option>)}
               </select>
             </label>
+            </> : null}
             <p className="wb-label">封面色</p>
             <div className="wb-picks">
               {BOOK_COLORS.map((swatch) => (
@@ -570,6 +601,7 @@ function EntryEditor({
   initialDestination,
   onClose,
   onSaved,
+  onRequestDelete,
 }: {
   initial: WorldbookEntry | null;
   bookId: WorldbookBookId;
@@ -578,6 +610,7 @@ function EntryEditor({
   initialDestination: string | null;
   onClose: () => void;
   onSaved: (bookId?: string) => void;
+  onRequestDelete: (entry: WorldbookEntry) => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [destinationId, setDestinationId] = useState(initialDestination ?? bookId);
@@ -590,17 +623,22 @@ function EntryEditor({
   const [pipes, setPipes] = useState<WorldbookPipe[]>(
     initialDestination && destinationBook && destinationBook.scope !== bookScope
       ? pipesForScope({ kind: destinationBook.scope })
-      : initial ? entryPipes({ ...initial, bookScope }) : pipesForScope({ kind: bookScope }),
+      : initial ? entryPipes({ ...initial, bookScope, bookTarget: destinationBook?.target }) : pipesForScope({ kind: bookScope }),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const effectiveScope = destinationBook?.scope ?? bookScope;
+  const legacyScope = !moving && (initial?.scope.kind === "skin" || initial?.scope.kind === "room") ? initial.scope : null;
+  const allowedPipes = legacyScope ? pipesForScope(legacyScope) : pipesForBook({ kind: effectiveScope }, destinationBook?.target);
+  const validPipes = pipes.filter(pipe => allowedPipes.includes(pipe));
 
   function togglePipe(pipe: WorldbookPipe) {
     setPipes((cur) => (cur.includes(pipe) ? cur.filter((item) => item !== pipe) : [...cur, pipe]));
   }
 
   async function save() {
-    if (!title.trim() || !content.trim() || pipes.length === 0 ||
+    if (!title.trim() || !content.trim() || validPipes.length === 0 ||
       (trigger === "keyword" && !parseWorldbookKeywords(keywords).length)) return;
     setBusy(true);
     const scope: WorldbookScope = !moving && (initial?.scope.kind === "skin" || initial?.scope.kind === "room")
@@ -614,7 +652,7 @@ function EntryEditor({
       scope,
       trigger,
       keywords: parseWorldbookKeywords(keywords),
-      pipes,
+      pipes: validPipes,
     };
     try {
       await worldbookData.put(entry);
@@ -626,10 +664,8 @@ function EntryEditor({
     }
   }
 
-  async function remove() {
-    if (!initial || !window.confirm("确定删除这条规则？")) return;
-    await worldbookData.delete(initial.id);
-    onSaved();
+  function remove() {
+    if (initial) onRequestDelete(initial);
   }
 
   return (
@@ -653,8 +689,8 @@ function EntryEditor({
                   const id = event.target.value;
                   const book = books.find(row => row.id === id);
                   if (!book) return;
-                  if (id === bookId && initial) setPipes(entryPipes({ ...initial, bookScope }));
-                  else if (book.scope !== destinationBook?.scope) setPipes(pipesForScope({ kind: book.scope }));
+                  if (id === bookId && initial) setPipes(entryPipes({ ...initial, bookScope, bookTarget: book.target }));
+                  else setPipes(pipesForBook({ kind: book.scope }, book.target));
                   setDestinationId(id as WorldbookBookId);
                 }}>
                   {books.map(book => <option key={book.id} value={book.id}>{book.title}</option>)}
@@ -670,7 +706,8 @@ function EntryEditor({
               世界观设定
               <textarea value={content} rows={6} onChange={(event) => setContent(event.target.value)} />
             </label>
-            <p className="wb-label">怎么用</p>
+            <p className="wb-label">触发方式</p>
+            <p className="wb-help">始终注入会在适用场景中携带规则；关键词命中仅在近期对话匹配时携带。</p>
             <div className="wb-picks">
               <button type="button" className={trigger === "always" ? "chip on" : "chip"} onClick={() => setTrigger("always")}>
                 总是带上
@@ -684,15 +721,15 @@ function EntryEditor({
               </button>
             </div>
             {trigger === "keyword" ? (
-              <label className="wb-field">
+              <label className="wb-field wb-keyword-field">
                 关键词（任一命中）
-                <small>匹配最近六条对应对话；对戏仅匹配皮上消息。</small>
+                <small>用顿号、逗号或换行分隔；匹配最近六条对应对话，对戏仅匹配皮上消息。</small>
                 <input value={keywords} placeholder="雾、灯、船" onChange={(event) => setKeywords(event.target.value)} />
               </label>
             ) : null}
             <p className="wb-label">进哪些生成</p>
             <div className="wb-picks">
-              {PIPES.map((pipe) => (
+              {allowedPipes.map((pipe) => (
                 <button
                   key={pipe}
                   type="button"
@@ -721,7 +758,7 @@ function EntryEditor({
             <button
               type="button"
               className="pill pri"
-              disabled={busy || !title.trim() || !content.trim() || pipes.length === 0 ||
+              disabled={busy || !title.trim() || !content.trim() || validPipes.length === 0 ||
                 (trigger === "keyword" && !parseWorldbookKeywords(keywords).length)}
               onClick={() => void save()}
             >

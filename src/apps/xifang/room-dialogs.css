@@ -1,0 +1,41 @@
+.app-frame .xf-new-room { border:1px solid var(--line); border-radius:14px; padding:10px 16px; background:var(--card); color:var(--deep); font-weight:650; }
+.app-frame .xf-room-scrim { padding:16px; }
+.app-frame .xf-room-dialog { width:min(100%,460px); max-height: min(86vh,720px); overflow:auto; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:22px; box-shadow:var(--tape-shadow); padding:22px; }
+.xf-room-dialog .xf-dialog-eyebrow { margin:0 0 5px; color:var(--mute); font-size:11px; letter-spacing:.14em; }
+.xf-room-dialog h3 { margin:0 0 8px; color:var(--ink); font-size:25px; }
+.xf-room-dialog .xf-dialog-intro { color:var(--mute); font-size:13px; line-height:1.6; }
+.xf-room-dialog .xf-dialog-fields { display:grid; gap:14px; margin:18px 0; }
+.xf-room-dialog .xf-dialog-fields label { display:grid; gap:6px; color:var(--ink); font-size:13px; font-weight:600; }
+.app-frame .xf-room-dialog :is(select,input,textarea) { font:inherit; width:100%; min-width:0; color:var(--ink); background:var(--paper-white,var(--card)); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+.app-frame .xf-room-dialog select { appearance:none; padding-right:32px; background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%); background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%; background-size:5px 5px; background-repeat:no-repeat; }
+.xf-room-dialog .xf-dialog-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+.app-frame .xf-room-dialog .xf-dialog-actions button { border-radius:11px; padding:9px 15px; background:var(--card); color:var(--deep); border:1px solid var(--line); }
+.app-frame .xf-room-dialog .xf-dialog-actions button.pri { background:var(--blue); color:white; border-color:var(--blue); }
+.app-frame .xf-row { position:relative; background:var(--card); border-color:var(--line); border-radius:16px; padding:16px; isolation:isolate; overflow:hidden; }
+.app-frame .xf-row::before { content:""; position:absolute; inset:0 0 auto; height:4px; background:repeating-linear-gradient(120deg,var(--blue) 0 12px,transparent 12px 20px,var(--blue-sky) 20px 32px,transparent 32px 40px); opacity:.65; z-index:-1; }
+.app-frame .xf-row::after { content:""; position:absolute; right:14px; top:10px; width:17px; height:12px; border:1px solid var(--line); border-radius:2px; pointer-events:none; }
+.app-frame .xf-row:focus-visible, .app-frame .xf-room-dialog :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+.xf-row-copy { min-width:0; overflow-wrap:anywhere; }
+.xf-row-copy p { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.app-frame .xf-room-delete { color:var(--mute); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+.xf-row-wrap { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:stretch; }
+@media(max-width:480px) { .app-frame .xf-row { grid-template-columns:auto minmax(0,1fr); gap:8px; } .xf-row .xf-stage { grid-column:2; justify-self:start; } .app-frame .xf-room-dialog { padding:16px; } }
+
+/* Letter stationery for the conversation, with colors inherited from the active theme. */
+.app-frame .xf-chat .m .bubble.xf-letter {
+  position:relative; border:1px solid var(--line); border-left:3px solid var(--blue-sky);
+  border-radius:5px 16px 16px 16px; background:var(--card); color:var(--ink);
+  box-shadow:0 8px 22px -16px color-mix(in srgb,var(--deep) 32%,transparent);
+  padding:13px 16px; overflow-wrap:anywhere; white-space:pre-wrap;
+}
+.app-frame .xf-chat .m.me .bubble.xf-letter {
+  border:1px solid var(--line); border-right:3px solid var(--blue);
+  border-radius:16px 5px 16px 16px; background:color-mix(in srgb,var(--gl1) 55%,var(--card));
+}
+.app-frame .xf-chat .xf-speaker { color:var(--mute); }
+.app-frame .dlg.xf-scene-dialog .dlg-fields :is(input,textarea) {
+  width:100%; font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line);
+  border-radius:12px; padding:10px 12px;
+}
+.app-frame .dlg.xf-scene-dialog .dlg-fields label { color:var(--mute); }
+.app-frame .xf-save-status { color:var(--mute); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:4px 0; font-size:13px; }

@@ -1,5 +1,5 @@
 import { SEED_IDS } from "@kernel/seed";
-import { WriterMark } from "./WriterMark";
+import { builtinAvatarFor } from "./builtinAvatars";
 
 /** 扩列本人头像：有 plaza 图就用图；本人无图用网名首字；NPC 仍走 WriterMark。 */
 export function Face({
@@ -36,5 +36,5 @@ export function Face({
       </span>
     );
   }
-  return <WriterMark writerId={writerId} size={size} delay={delay} />;
+  return <img className={className ?? "face-photo"} src={builtinAvatarFor(writerId)} alt="" width={size} height={size} style={{ animationDelay: `${delay}ms` }} />;
 }

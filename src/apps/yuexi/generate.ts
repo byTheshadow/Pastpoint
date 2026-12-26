@@ -1,4 +1,5 @@
 import { loadLlmConfig } from "@apps/settings/config";
+import { withResourceLock, type Lease } from "@kernel/resourceLock";
 import { createId } from "@kernel/ids";
 import type { PostId, SkinId, WriterId } from "@kernel/ids";
 import { LlmError, chatCompletions } from "@kernel/llm";
@@ -27,7 +28,11 @@ type Draft = {
   postStyle: string;
 };
 
-export async function generateYuexiBatch() {
+export function generateYuexiBatch() {
+  return withResourceLock("generate_yuexi_feed", lease => generateYuexiBatchLocked(lease));
+}
+
+async function generateYuexiBatchLocked(lease: Lease) {
   const [cfg, world, posts] = await Promise.all([
     loadLlmConfig(),
     loadWorldbook(),
@@ -40,9 +45,10 @@ export async function generateYuexiBatch() {
   const inspection = lastPromptInspection();
   const text = await chatCompletions(cfg, turns, "yuexi-feed");
   if (inspection) await recordPromptUsage(crypto.randomUUID(), inspection.scene, inspection.worldIds, inspection.memoryIds);
-  const drafts = parseDrafts(text);
+  const drafts = parseDrafts(text).slice(0, BATCH);
   if (drafts.length === 0) throw new LlmError("模型没有给出可用的招募。", "empty");
   const now = Date.now();
+  const writes: Parameters<typeof db.atomic>[1] = [];
   for (const [index, card] of drafts.entries()) {
     const writer: Writer = {
       id: createId<WriterId>("wtr"),
@@ -75,11 +81,14 @@ export async function generateYuexiBatch() {
       filled: false,
       createdAt: new Date(now + index + 1).toISOString(),
     };
-    await db.put("kernel", "kernel_writers", writer);
-    await db.put("kernel", "kernel_skins", skin);
-    await yuexiData.putPost(post);
+    writes.push(
+      { store: "kernel_writers", put: writer },
+      { store: "kernel_skins", put: skin },
+      { store: "yuexi_posts", put: post },
+    );
   }
-  await yuexiData.capFeed();
+  await db.atomic("kernel", writes, lease);
+  await yuexiData.capFeed().catch(error => console.warn("[feed] 约戏裁剪失败", error));
 }
 
 function parseDrafts(text: string): Draft[] {

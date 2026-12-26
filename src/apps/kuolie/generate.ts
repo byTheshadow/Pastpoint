@@ -1,5 +1,6 @@
-import { withResourceLock } from "@kernel/resourceLock";
-import { consolidateTrial, changeTrialHistory, trimTrialHistory } from "@kernel/memoryConsolidation";
+import { withResourceLock, type Lease } from "@kernel/resourceLock";
+import { changeTrialHistory, trimTrialHistory } from "@kernel/memoryConsolidation";
+import { runTrialMemoryJob } from "@kernel/memoryJobs";
 import { loadGuidance } from "@kernel/guidance";
 import { readWriterMemories } from "@kernel/memoryAccess";
 import { loadLlmConfig } from "@apps/settings/config";
@@ -21,7 +22,7 @@ export const HUMAN_INTRO_CAP = 16;
 export const TRIAL_LINE_CAP = 80;
 export const NOTICE_ID_CAP = 48;
 const BATCH = 4;
-const CORE_WRITERS = new Set<string>([SEED_IDS.humanWriter, SEED_IDS.lampWriter]);
+
 
 type DraftCard = {
   cn: string;
@@ -57,7 +58,7 @@ export async function capKuolieFeed() {
     await drop(oldestOther);
   }
 
-  await pruneOrphanWriters(posts);
+  // Keep writers: other modules can still reference them after a feed post is removed.
 }
 
 export async function pruneKuolieRecords() {
@@ -89,7 +90,11 @@ export async function pruneKuolieRecords() {
   }
 }
 
-export async function generateKuolieBatch() {
+export function generateKuolieBatch() {
+  return withResourceLock("generate_kuolie_feed", lease => generateKuolieBatchLocked(lease));
+}
+
+async function generateKuolieBatchLocked(lease: Lease) {
   const [cfg, world] = await Promise.all([loadLlmConfig(), loadWorldbook()]);
   const faces = FACE_IDS.join("、");
   const turns = buildFeedTurns("kuolie-feed", world, "",
@@ -98,11 +103,12 @@ export async function generateKuolieBatch() {
   const inspection = lastPromptInspection();
   const text = await chatCompletions(cfg, turns, "kuolie-feed");
   if (inspection) await recordPromptUsage(crypto.randomUUID(), inspection.scene, inspection.worldIds, inspection.memoryIds);
-  const cards = parseCards(text);
+  const cards = parseCards(text).slice(0, BATCH);
   if (cards.length === 0) {
     throw new LlmError("模型没有给出可用的自介。", "empty");
   }
   const now = Date.now();
+  const writes: Parameters<typeof db.atomic>[1] = [];
   for (const [index, card] of cards.entries()) {
     const writer: Writer = {
       id: createId<WriterId>("wtr"),
@@ -114,7 +120,7 @@ export async function generateKuolieBatch() {
       onlineHint: card.onlineHint,
       createdAt: new Date(now + index).toISOString(),
     };
-    await db.put("kernel", "kernel_writers", writer);
+    writes.push({ store: "kernel_writers", put: writer });
     const post: KuoliePost = {
       id: createId<PostId>("pst"),
       writerId: writer.id,
@@ -126,40 +132,10 @@ export async function generateKuolieBatch() {
       tags: card.tags.slice(0, 3),
       face: FACE_IDS.includes(card.face as (typeof FACE_IDS)[number]) ? card.face : "chip",
     };
-    await kuolieData.putPost(post);
+    writes.push({ store: "kuolie_posts", put: post });
   }
-  await capKuolieFeed();
-}
-
-async function pruneOrphanWriters(posts: KuoliePost[]) {
-  const used = new Set<string>(posts.map((row) => row.writerId));
-  const [apps, trials, friends, skins, writers] = await Promise.all([
-    kuolieData.listApplications(),
-    kuolieData.listTrials(),
-    kuolieData.listFriendships(),
-    db.getAll<{ id: string; writerId: string }>("kernel_skins"),
-    db.getAll<Writer>("kernel_writers"),
-  ]);
-  for (const row of apps) {
-    used.add(row.fromWriterId);
-    used.add(row.toWriterId);
-  }
-  for (const row of trials) {
-    used.add(row.writerA);
-    used.add(row.writerB);
-  }
-  for (const row of friends) {
-    used.add(row.writerA);
-    used.add(row.writerB);
-  }
-  for (const row of skins) used.add(row.writerId);
-
-  for (const writer of writers) {
-    if (CORE_WRITERS.has(writer.id)) continue;
-    if (used.has(writer.id)) continue;
-    if (writer.kind !== "simulated") continue;
-    await db.delete("kernel", "kernel_writers", writer.id);
-  }
+  await db.atomic("kernel", writes, lease);
+  await capKuolieFeed().catch(error => console.warn("[feed] 扩列裁剪失败", error));
 }
 
 async function generateTrialLine(trial: KuolieTrial, writers: Writer[]) {
@@ -188,7 +164,7 @@ export async function replyToTrial(trial: KuolieTrial, writers: Writer[]) {
       { store: "kuolie_trials", id: trial.id, value: current });
     return { other, next };
   });
-  void loadLlmConfig().then(cfg => consolidateTrial(result.next, result.other, cfg))
+  void loadLlmConfig().then(cfg => runTrialMemoryJob(result.next, result.other, cfg))
     .catch(error => console.warn("[memory] 皮下整理失败", error));
   return result.next;
 }
@@ -199,11 +175,14 @@ export async function rerollTrialReply(trial: KuolieTrial, writers: Writer[]) {
   return rerollTrialLine(trial, writers, last.id);
 }
 
-export async function rerollTrialLine(trial: KuolieTrial, writers: Writer[], lineId: string) {
+export function rerollTrialLine(trial: KuolieTrial, writers: Writer[], lineId: string) {
+  return withResourceLock("generate_trial_" + trial.id, async () => {
+  const current = await db.get<KuolieTrial>("kuolie_trials", trial.id);
+  if (!current || JSON.stringify(current) !== JSON.stringify(trial)) throw new Error("试聊已变化，请刷新后重试。");
   if (trial.status !== "active" || Date.parse(trial.endsAt) <= Date.now()) throw new Error("这条试聊已结束。");
   const lines = [...(trial.lines ?? [])];
   const idx = lines.findIndex(row => row.id === lineId);
-  if (idx < 0 || lines[idx].writerId === SEED_IDS.humanWriter) throw new Error("找不到可重来的回复。");
+  if (idx < 0 || idx !== lines.length - 1 || lines[idx].writerId === SEED_IDS.humanWriter) throw new Error("只能重写最后一条对方回复。");
   const before = lines.slice(0, idx);
   const { other, line } = await generateTrialLine({ ...trial, lines: before }, writers);
   if (Date.parse(trial.endsAt) <= Date.now()) throw new Error("这条试聊已结束。");
@@ -211,10 +190,12 @@ export async function rerollTrialLine(trial: KuolieTrial, writers: Writer[], lin
   const merged = { ...trial, lines };
   await changeTrialHistory(trial.id, other.id, merged, trial);
   return merged;
+  });
 }
 
 export async function ensureMirrorForFriend(writerId: string) {
   if (writerId === SEED_IDS.humanWriter) return;
+  return withResourceLock("mirror_" + writerId, async lease => {
   const skins = await db.getAll<Skin>("kernel_skins");
   const existing = skins.find((row) => row.writerId === writerId && row.mirror);
   if (existing) return;
@@ -241,13 +222,18 @@ export async function ensureMirrorForFriend(writerId: string) {
     extra,
     isMain: true,
   });
-  let skin = skins.find((row) => row.writerId === writerId && row.isMain);
+  const latestSkins = await db.getAll<Skin>("kernel_skins");
+  if (latestSkins.some(row => row.writerId === writerId && row.mirror)) return;
+  const original = latestSkins.find(row => row.writerId === writerId && row.isMain);
+  let skin = original;
   if (!skin) {
     skin = packed;
   } else {
-    skin = { ...skin, ...packed, id: skin.id };
+    skin = { ...skin, ...packed, id: skin.id, avatar: skin.avatar };
   }
-  await db.put("kernel", "kernel_skins", skin);
+  await db.atomic("kernel", [{ store: "kernel_skins", put: skin }], lease,
+    original ? { store: "kernel_skins", id: original.id, value: original } : undefined);
+  });
 }
 
 function parseObject(text: string): Record<string, unknown> | null {

@@ -1,4 +1,6 @@
 import { changeTrialHistory } from "@kernel/memoryConsolidation";
+import { runTrialMemoryJob } from "@kernel/memoryJobs";
+import { loadLlmConfig } from "@apps/settings/config";
 import { db } from "@kernel/storage";
 import {
   useEffect,
@@ -14,6 +16,7 @@ import { createId } from "@kernel/ids";
 import type { ApplicationId, PostId } from "@kernel/ids";
 import type {
   Friendship,
+  Skin,
   KuolieApplication,
   KuoliePost,
   KuolieTrial,
@@ -30,12 +33,14 @@ import { Modal, PaperToast, type ModalSpec } from "../../ui/Modal";
 import { Face } from "../../ui/Face";
 import { Sheet } from "../../ui/Sheet";
 import { NameCard } from "./NameCard";
+import "./kuolie-cards.css";
 import { emptyPhotos, meData, plazaAvatarOf, PROFILE_ID } from "@apps/me/data";
 import { kuolieData } from "./data";
 import { FACE_IDS, FACE_REGISTRY, resolveFace, type FaceLayout } from "./faces";
 import {
   capKuolieFeed,
   generateKuolieBatch,
+  ensureMirrorForFriend,
   NOTICE_ID_CAP,
   pruneKuolieRecords,
   replyToTrial,
@@ -66,6 +71,8 @@ export function KuoliePage() {
   const applications = useStoreList<KuolieApplication>("kuolie_applications");
   const trials = useStoreList<KuolieTrial>("kuolie_trials");
   const friends = useStoreList<Friendship>("kuolie_friendships");
+  const skins = useStoreList<Skin>("kernel_skins");
+  const [mirrorBusy, setMirrorBusy] = useState<string | null>(null);
   const writers = useStoreList<Writer>("kernel_writers");
   const profiles = useStoreList<MeProfile>("me_profile");
   const [params, setParams] = useSearchParams();
@@ -369,6 +376,10 @@ export function KuoliePage() {
       setDraft("");
       setQuote(null);
       trials.reload();
+      const otherId = withMine.writerA === SEED_IDS.humanWriter ? withMine.writerB : withMine.writerA;
+      const other = writers.rows.find(writer => writer.id === otherId);
+      if (other) void loadLlmConfig().then(config => runTrialMemoryJob(withMine, other, config))
+        .catch(error => console.warn("[memory] 试聊整理失败", error));
     } catch (err) {
       noteTrial(err instanceof Error ? err.message : String(err));
     } finally {
@@ -606,11 +617,22 @@ export function KuoliePage() {
         </div>
       )}
       {ties ? (
-        <p className="empty kl-pad">
+        <div className="kl-pad">
+        <p className="empty">
           {friends.rows.length > 0
             ? `好友 ${friends.rows.length} 对。好友不等于戏里的关系。`
             : "还没有成为好友。试聊三天，双方愿意才算。"}
         </p>
+        {friends.rows.map(friend => friend.writerA === SEED_IDS.humanWriter ? friend.writerB : friend.writerA)
+          .filter(id => !skins.rows.some(skin => skin.writerId === id && skin.mirror))
+          .map(id => <button key={id} type="button" className="pill" disabled={Boolean(mirrorBusy)}
+            onClick={() => {
+              setMirrorBusy(id);
+              void ensureMirrorForFriend(id).then(() => { skins.reload(); setToast("皮设已生成。"); })
+                .catch(error => setToast(error instanceof Error ? error.message : "皮设生成失败，请重试。"))
+                .finally(() => setMirrorBusy(null));
+            }}>{mirrorBusy === id ? "正在生成…" : "补生成 " + nameOf(id) + " 的皮设"}</button>)}
+        </div>
       ) : null}
       <Sheet open={Boolean(openTrial)} variant="trial">
         {openTrial ? (
@@ -694,7 +716,7 @@ export function KuoliePage() {
                           >
                             <Quote size={14} strokeWidth={1.8} />
                           </button>
-                          {!mine ? (
+                          {!mine && openTrial.lines?.at(-1)?.id === line.id ? (
                             <button
                               type="button"
                               className="trial-ico"
@@ -899,7 +921,8 @@ function IntroCard({
 
   return (
     <article
-      className={`card kl-card ${card.face.className}${!mine && selected ? " sel" : ""}${mine ? " mine" : ""}`}
+      className={`card kl-card${!mine && selected ? " sel" : ""}${mine ? " mine" : ""}`}
+      data-face={card.face.layout}
       data-motion={MOTIONS[index % MOTIONS.length]}
       style={style}
       tabIndex={mine ? -1 : 0}
@@ -947,13 +970,7 @@ function KlFace({
 }
 
 function FaceBody({
-  layout,
-  card,
-  writerId,
-  plazaSrc,
-  plazaNick,
-  index,
-  actions,
+  card, writerId, plazaSrc, plazaNick, index, actions,
 }: {
   layout: FaceLayout;
   card: { cn: string; blurb: string; tags: string[]; want: string };
@@ -963,218 +980,23 @@ function FaceBody({
   index: number;
   actions: ReactNode;
 }) {
-  if (layout === "planet") {
-    return (
-      <>
-        <div className="bw">
-          <KlFace writerId={writerId} size={72} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
-          {card.tags.slice(0, 3).map((tag, tagIndex) => (
-            <span key={tag} className={`oc o${tagIndex}`} style={{ transitionDelay: `${tagIndex * 70}ms` }}>
-              {tag}
-            </span>
-          ))}
-        </div>
-        <h3>{card.cn}</h3>
-        <p className="bio">{card.blurb}</p>
-        {actions}
-      </>
-    );
-  }
-
-  if (layout === "letter") {
-    return (
-      <>
-        <div className="lt">{card.blurb}</div>
-        <div className="gl env">
-          <span className="kl-face-mark sm">
-            <KlFace writerId={writerId} size={36} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
-          </span>
-          <h3>{card.cn}</h3>
-          <p className="bio">{card.tags.join(" · ")}</p>
-        </div>
-        {actions}
-      </>
-    );
-  }
-
-  if (layout === "bubble") {
-    return (
-      <>
-        <div className="bub">
-          <span className="line">{card.blurb}</span>
-          {actions}
-        </div>
-        <div className="who">
-          <span className="kl-face-mark">
-            <KlFace writerId={writerId} size={40} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
-          </span>
-          <div>
-            <h3>{card.cn}</h3>
-            <p className="bio">{card.tags.join(" · ")}</p>
-          </div>
-        </div>
-      </>
-    );
-  }
-
-  if (layout === "ticket") {
-    return (
-      <>
-        <div className="tp">
-          <span className="kl-face-mark sm">
-            <KlFace writerId={writerId} size={36} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
-          </span>
-          <h3>{card.cn}</h3>
-          <p className="bio">{card.blurb}</p>
-        </div>
-        <div className="sb">
-          {card.tags.map((tag) => (
-            <span key={tag}>{tag}</span>
-          ))}
-        </div>
-        {actions}
-      </>
-    );
-  }
-
-  if (layout === "quote") {
-    return (
-      <>
-        <span className="kl-face-mark sm">
-          <KlFace writerId={writerId} size={36} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
-        </span>
-        <p className="bio">
-          <QuoteText text={card.blurb} />
-        </p>
-        <h3>{card.cn}</h3>
-        {actions}
-      </>
-    );
-  }
-
-  if (layout === "os") {
-    return (
-      <>
-        <div className="os-bar">
-          <span className="os-lights" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="os-path">{card.tags[0] ?? "扩列"}</span>
-        </div>
-        <div className="os-body">
-          <span className="kl-face-mark">
-            <KlFace writerId={writerId} size={48} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
-          </span>
-          <div>
-            <h3>{card.cn}</h3>
-            <p className="bio">{card.blurb}</p>
-            {card.want ? <span className="kl-want">{card.want}</span> : null}
-          </div>
-        </div>
-        {actions}
-      </>
-    );
-  }
-
-  if (layout === "strip") {
-    return (
-      <>
-        <div className="kl-bracket" aria-hidden="true">
-          <span>t(</span>
-          <span className="kl-bracket-word">{card.cn.slice(0, 1) || "ae"}</span>
-          <span>)do</span>
-        </div>
-        <div className="strip-grid">
-          <div className="photo-strip" aria-hidden="true">
-            <span className="strip-cell kl-strip-mark">
-              <KlFace writerId={writerId} size={44} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
-            </span>
-            {card.tags.slice(0, 2).map((tag) => (
-              <span key={tag} className="strip-cell">
-                {tag.slice(0, 1)}
-              </span>
-            ))}
-          </div>
-          <div>
-            <h3>{card.cn}</h3>
-            {card.want ? <span className="kl-loc">{card.want}</span> : null}
-            <p className="bio">{card.blurb}</p>
-            <div className="tags">
-              {card.tags.map((tag) => (
-                <span key={tag}>{tag}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-        {actions}
-      </>
-    );
-  }
-
-  if (layout === "box") {
-    return (
-      <>
-        <div className="bound">
-          <i className="anchor tl" />
-          <i className="anchor tr" />
-          <i className="anchor bl" />
-          <i className="anchor br" />
-          <div className="glass-3d-row">
-            <span className="kl-face-mark">
-              <KlFace writerId={writerId} size={48} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
-            </span>
-            <div>
-              {card.tags[0] ? <span className="kl-kicker">{card.tags[0]}</span> : null}
-              <h3>{card.cn}</h3>
-              <p className="bio">{card.blurb}</p>
-            </div>
-          </div>
-          <div className="barcode" aria-hidden="true" />
-        </div>
-        {actions}
-      </>
-    );
-  }
-
-  if (layout === "editorial") {
-    const lines = [card.blurb, ...card.tags].slice(0, 3);
-    return (
-      <>
-        <div className="kl-edit-head">
-          <span className="kl-face-mark sm">
-            <KlFace writerId={writerId} size={32} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
-          </span>
-          <h3 className="edit-name">{card.cn}</h3>
-          <span className="kl-edit-no">{String(index + 1).padStart(2, "0")}</span>
-        </div>
-        <div className="deck">
-          {lines.map((line, i) => (
-            <p key={`${line}-${i}`} className={i === 1 || (i === 0 && lines.length === 1) ? "deck-line on" : "deck-line"}>
-              {line}
-            </p>
-          ))}
-        </div>
-        {actions}
-      </>
-    );
-  }
-
-  return (
-    <>
-      <span className="kl-face-mark">
-        <KlFace writerId={writerId} size={48} delay={index * 180} plazaSrc={plazaSrc} plazaNick={plazaNick} />
+  return <>
+    <div className="kl-card-heading">
+      <span className="kl-card-avatar">
+        <KlFace writerId={writerId} size={56} delay={index * 70} plazaSrc={plazaSrc} plazaNick={plazaNick} />
       </span>
-      <div className="copy">
+      <div className="kl-card-identity">
+        <span className="kl-card-index">{String(index + 1).padStart(2, "0")} · 写作者</span>
         <h3>{card.cn}</h3>
-        <p className="bio">{card.blurb}</p>
       </div>
-      {actions}
-    </>
-  );
+      <span className="kl-card-rule" aria-hidden="true" />
+    </div>
+    <p className="kl-card-bio">{card.blurb}</p>
+    {card.tags.length ? <div className="kl-card-tags">{card.tags.map(tag => <span key={tag}>{tag}</span>)}</div> : null}
+    {card.want ? <p className="kl-card-want"><span>想扩</span>{card.want}</p> : null}
+    {actions}
+  </>;
 }
-
 function ComposeIntro({
   writer,
   onClose,
@@ -1295,19 +1117,6 @@ function ComposeIntro({
       </div>
     </div>
     </FramePortal>
-  );
-}
-
-function QuoteText({ text }: { text: string }) {
-  const key = "他们下一句会怎么说";
-  const at = text.indexOf(key);
-  if (at < 0) return text;
-  return (
-    <>
-      {text.slice(0, at)}
-      <mark>{key}</mark>
-      {text.slice(at + key.length)}
-    </>
   );
 }
 

@@ -5,7 +5,7 @@ const path = require("node:path");
 const ts = require("typescript");
 
 const at = "2026-01-01T00:00:00.000Z";
-const names = ["kernel_writers", "kernel_skins", "worldbook_books", "worldbook_entries", "xifang_rooms", "xifang_messages"];
+const names = ["kernel_writers", "kernel_skins", "worldbook_books", "worldbook_entries", "xifang_rooms", "xifang_messages", "settings_kv", "kernel_meta"];
 
 function loadBackup(existing = {}) {
   const source = fs.readFileSync(path.join(__dirname, "../src/kernel/backup.ts"), "utf8");
@@ -13,7 +13,15 @@ function loadBackup(existing = {}) {
     target: ts.ScriptTarget.ES2022 } }).outputText;
   const writes = [];
   const db = {
+    open: async () => ({
+      transaction: () => ({ objectStore: store => ({ getAll: () => {
+        const req = { result: Object.values(existing[store] ?? {}) };
+        queueMicrotask(() => req.onsuccess?.());
+        return req;
+      } }) }),
+    }),
     get: async (store, id) => existing[store]?.[id],
+    getAll: async store => Object.values(existing[store] ?? {}),
     atomic: async (...args) => { writes.push(args); },
   };
   const module = { exports: {} };
@@ -26,6 +34,7 @@ function loadBackup(existing = {}) {
 
 function completeDump() {
   return { app: "pastpoint", version: 1, exportedAt: at, stores: {
+    settings_kv: [], kernel_meta: [],
     kernel_writers: [{ id: "w", kind: "simulated", cn: "写作者", bio: "简介",
       style: "简短", boundaries: [], createdAt: at }],
     kernel_skins: [{ id: "s", writerId: "w", name: "皮设" }],
@@ -70,4 +79,35 @@ test("merge can resolve references already in the local database", async () => {
       body: "一句戏文", createdAt: at, layer: "in-character" }],
   } }, "merge");
   assert.equal(writes.length, 1);
+});
+
+test("exports exclude credentials and internal versions unless explicitly requested", async () => {
+  const { exportPastpoint } = loadBackup({
+    settings_kv: {
+      api_key: { id: "api_key", value: "secret" },
+      fb_api_key: { id: "fb_api_key", value: "secret" },
+      gh_gist_token: { id: "gh_gist_token", value: "secret" },
+      push_subscription: { id: "push_subscription", value: "secret" },
+      api_model: { id: "api_model", value: "model" },
+    },
+    kernel_meta: { version: { id: "memory_data_version", value: 8 }, lease: { id: "lease_test" } },
+  });
+  const safe = await exportPastpoint();
+  assert.deepEqual(safe.stores.settings_kv.map(row => row.id), ["api_model"]);
+  assert.deepEqual(safe.stores.kernel_meta, []);
+  assert.equal(safe.includesSecrets, false);
+  const full = await exportPastpoint({ includeSecrets: true });
+  assert.equal(full.stores.settings_kv.length, 5);
+  assert.equal(full.includesSecrets, true);
+});
+
+test("restore ignores foreign memory versions and advances the local version", async () => {
+  const { importPastpoint, writes } = loadBackup({ settings_kv: { api_key: { id: "api_key", value: "local" } } });
+  const dump = completeDump();
+  dump.stores.kernel_meta = [{ id: "memory_data_version", value: 999 }];
+  await importPastpoint(dump, "replace");
+  const [, operations, , , checks] = writes[0];
+  assert.equal(operations.some(op => op.put?.id === "memory_data_version"), false);
+  assert.equal(operations.some(op => op.put?.id === "api_key" && op.put.value === "local"), true);
+  assert.equal(checks.bumpMemoryVersion, true);
 });

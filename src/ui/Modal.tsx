@@ -24,6 +24,9 @@ export function Modal({
 }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const pending = busy || submitting;
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const okRef = useRef<HTMLButtonElement>(null);
 
@@ -37,23 +40,29 @@ export function Modal({
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onClose();
+      if (event.key === "Escape" && !busy && !submittingRef.current) onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [busy, onClose]);
 
   async function confirm() {
+    if (busy || submittingRef.current) return;
     if (spec.placeholder && !value.trim()) {
       areaRef.current?.focus();
       return;
     }
     setError(null);
+    submittingRef.current = true;
+    setSubmitting(true);
     try {
       await spec.onConfirm(value.trim());
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   }
 
@@ -64,7 +73,7 @@ export function Modal({
     <div
       className="scrim"
       onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
+        if (event.target === event.currentTarget && !busy && !submittingRef.current) onClose();
       }}
     >
       <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="paper-dlg-title">
@@ -90,11 +99,15 @@ export function Modal({
             <button
               type="button"
               className="pill"
-              disabled={busy}
+              disabled={pending}
               onClick={() => {
+                if (busy || submittingRef.current) return;
+                submittingRef.current = true;
+                setSubmitting(true);
                 void (async () => {
-                  await spec.onCancel?.();
-                  onClose();
+                  try { await spec.onCancel?.(); onClose(); }
+                  catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+                  finally { submittingRef.current = false; setSubmitting(false); }
                 })();
               }}
             >
@@ -105,10 +118,10 @@ export function Modal({
             ref={okRef}
             type="button"
             className="pill pri"
-            disabled={busy || (Boolean(spec.placeholder) && !value.trim())}
+            disabled={pending || (Boolean(spec.placeholder) && !value.trim())}
             onClick={() => void confirm()}
           >
-            {busy ? "请稍等…" : spec.confirmLabel}
+            {pending ? "请稍等…" : spec.confirmLabel}
           </button>
         </div>
       </div>

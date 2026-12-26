@@ -1,17 +1,136 @@
-.wb-drag-handle {
-  flex: 0 0 auto;
-  align-self: center;
-  color: var(--mute);
-  cursor: grab;
-  font-size: 20px;
-  padding: 4px 6px;
-  user-select: none;
+/* Worldbook controls share the surrounding frame's theme tokens. */
+.app-frame .wb-dlg {
+  color: var(--ink);
+  background: var(--card);
 }
-.wb-drag-handle:active { cursor: grabbing; }
-.wb-fan-card.is-drop-target .wb-cover-face {
-  outline: 2px dashed var(--blue);
-  outline-offset: 3px;
+.app-frame .wb-dlg .wb-field {
+  color: var(--ink);
+  font-weight: 650;
+  gap: 8px;
+}
+.app-frame .wb-dlg .wb-field input,
+.app-frame .wb-dlg .wb-field textarea,
+.app-frame .wb-dlg .wb-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  background-color: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+}
+.app-frame .wb-dlg .wb-field select {
+  appearance: none;
+  min-height: 44px;
+  padding-right: 38px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mute) 50%),
+    linear-gradient(135deg, var(--mute) 50%, transparent 50%);
+  background-size: 6px 6px;
+  background-position: calc(100% - 18px) center, calc(100% - 12px) center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+.app-frame .wb-dlg .wb-field select option {
+  background: var(--card);
+  color: var(--ink);
+}
+.app-frame .wb-dlg .wb-field :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.app-frame .wb-dlg .wb-label {
+  margin: 20px 0 5px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.app-frame .wb-dlg .wb-help,
+.app-frame .wb-dlg .wb-field small {
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 400;
+  margin: 0 0 7px;
+}
+.app-frame .wb-dlg .wb-keyword-field {
+  border-left: 3px solid var(--blue);
+  padding-left: 12px;
+}
+.app-frame .wb-entry .wb-main { min-width: 0; flex: 1; }
+.app-frame .wb-entry .wb-entry-top { justify-content: flex-start; }
+.app-frame .wb-entry .wb-entry-open { flex: 1; }
+.app-frame .wb-entry .wb-entry-name {
+  color: var(--ink);
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.app-frame .wb-rule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 8px;
+}
+.app-frame .wb-rule-meta span {
+  color: var(--mute);
+  background: var(--gl1);
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 3px 7px;
+  overflow-wrap: anywhere;
+}
+.app-frame button.wb-toggle,
+.app-frame button.wb-toggle.on {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: auto;
+  padding: 4px 6px;
+  background: var(--gl1);
+  color: var(--ink);
+  border: 0;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.app-frame button.wb-toggle i,
+.app-frame button.wb-toggle.on i {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 18px;
+  background: var(--mute);
+  border-radius: 20px;
+  transform: none;
+}
+.app-frame button.wb-toggle i::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: white;
+  transition: transform .18s ease;
+}
+.app-frame button.wb-toggle.on i { background: var(--blue); }
+.app-frame button.wb-toggle.on i::after { transform: translateX(12px); }
+.app-frame .wb-fan-card > button.wb-toggle {
+  position: absolute;
+  bottom: 7px;
+  left: 7px;
+  z-index: 3;
+  background: var(--card);
+}
+.app-frame .wb-fan-card .wb-cover-face { padding-bottom: 42px; }
+@media (max-width: 420px) {
+  .app-frame .wb-entry .wb-entry-top { flex-wrap: wrap; gap: 5px; }
+  .app-frame .wb-entry .wb-entry-open { flex-basis: calc(100% - 36px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wb-fan-card.is-drop-target .wb-cover-face { transition: none; }
+  .app-frame button.wb-toggle i::after { transition: none; }
 }

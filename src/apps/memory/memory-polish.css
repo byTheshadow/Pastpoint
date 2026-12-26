@@ -1,0 +1,29 @@
+.mem-jobs {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--mem-line, var(--line));
+  border-radius: 20px;
+  background: var(--mem-card, var(--card));
+  color: var(--mem-ink, var(--ink));
+}
+.mem-jobs summary { cursor: pointer; font-weight: 700; }
+.mem-jobs p { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.app-frame .mem-jobs button, .app-frame .mem-self-card .mem-chip {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 7px 12px;
+}
+.mem-self-group { width: 100%; display: grid; gap: 10px; }
+.mem-self-group h4 { margin: 8px 0 0; color: var(--mem-sec, var(--ink)); font-size: 14px; }
+.app-frame .mem-self-track { display: block; overflow: visible; }
+.app-frame .mem-self-card { width: 100%; margin: 0 0 10px; }
+.app-frame button.mem-float-add, .app-frame button.mem-submit,
+.app-frame button.mem-cta-pill, .app-frame button.mem-cta-circle {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+  text-shadow: none;
+}
+@media (max-width: 420px) { .mem-jobs { padding: 12px; } }

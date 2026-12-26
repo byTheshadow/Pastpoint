@@ -125,9 +125,7 @@ export async function convertToFriend(trial: KuolieTrial) {
   });
   trial = (await db.get<KuolieTrial>("kuolie_trials", trial.id)) ?? trial;
   const other = trial.writerA === SEED_IDS.humanWriter ? trial.writerB : trial.writerA;
-  try {
-    await ensureMirrorForFriend(other);
-  } catch {
-    // 没配接口时好友关系仍成立，镜中我下次再生成。
-  }
+  void ensureMirrorForFriend(other).catch(() => {
+    // 好友关系已保存，可在好友列表手动补生成皮设。
+  });
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { MemoryNote, Writer } from "@kernel/models";
 import { currentRelationship } from "@kernel/memoryAccess";
 import { memoryData } from "./data";
+import { Modal } from "../../ui/Modal";
 
 const KIND_LABEL: Record<NonNullable<MemoryNote["kind"]>, string> = {
   event: "事件",
@@ -45,6 +46,7 @@ export function MemoryDetails({
   const [body, setBody] = useState(note.content);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const relation = currentRelationship(note);
   const internals: { label: string; value: string }[] = [];
   if (note.source?.trialId) internals.push({ label: "试聊编号", value: note.source.trialId });
@@ -131,17 +133,16 @@ export function MemoryDetails({
               type="button"
               className="mem-chip mem-chip-danger"
               onClick={() => {
-                if (window.confirm("删除这条记忆？")) {
-                  void memoryData
-                    .delete(note.id)
-                    .then(onChange)
-                    .catch(() => setError("删除失败"));
-                }
+                setConfirmDelete(true);
               }}
             >
               删除
             </button>
           ) : null}
+          {confirmDelete ? <Modal onClose={() => setConfirmDelete(false)} spec={{
+            icon: "lock", title: "删除这条记忆", summary: "删除后无法恢复，依赖这条记忆的整理结果会失效。",
+            confirmLabel: "确认删除", onConfirm: async () => { await memoryData.delete(note.id); onChange(); },
+          }} /> : null}
           {error ? (
             <span className="mem-manage-err" role="status">
               {error}
@@ -219,7 +220,12 @@ export function WriterMemories({
           </div>
           {rows.length ? (
             <div className="mem-self-track">
-              {rows.map((note) => (
+              {(["memory", "relationship"] as const).map(group => {
+                const items = rows.filter(note => (note.kind === "relationship") === (group === "relationship"));
+                if (!items.length) return null;
+                return <div key={group} className="mem-self-group">
+                  <h4>{group === "relationship" ? "关系印象" : "本我记忆"} · {items.length} 条</h4>
+                  {items.map((note) => (
                 <article key={note.id} className="mem-self-card">
                   <div className="mem-self-card-meta">
                     <span className="mem-self-tag">{note.tag}</span>
@@ -228,7 +234,9 @@ export function WriterMemories({
                   <p className="mem-self-text">{note.content}</p>
                   <MemoryDetails note={note} onChange={onChange} allowDelete />
                 </article>
-              ))}
+                  ))}
+                </div>;
+              })}
             </div>
           ) : (
             <p className="mem-self-empty">

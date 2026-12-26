@@ -24,6 +24,8 @@ import {
   skinHistory,
 } from "@kernel/skin";
 import { FramePortal } from "../../ui/FramePortal";
+import { BUILTIN_AVATARS } from "../../ui/builtinAvatars";
+import "./builtin-avatars.css";
 import { emptyPhotos, meData, photoToDataUrl, PROFILE_ID } from "./data";
 
 type WorkflowCard = {
@@ -431,6 +433,21 @@ export function MePage() {
                 >
                   另传
                 </button>
+              </div>
+            </div>
+            <div className="builtin-avatar-picker" onClick={event => event.stopPropagation()}>
+              <span>内置头像</span>
+              <div className="builtin-avatar-grid">
+                {BUILTIN_AVATARS.map(avatar => <button key={avatar.id} type="button"
+                  className={plazaAvatar === avatar.src ? "is-selected" : ""}
+                  aria-pressed={plazaAvatar === avatar.src}
+                  onClick={() => {
+                    setPhotoError(null);
+                    void persistCard(nick, signature, photos, avatar.src).then(() => setPlazaAvatar(avatar.src))
+                      .catch(error => setPhotoError(error instanceof Error ? error.message : "保存失败"));
+                  }}>
+                  <img src={avatar.src} alt="" /><span>{avatar.name}</span>
+                </button>)}
               </div>
             </div>
           </div>

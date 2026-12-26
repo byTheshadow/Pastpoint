@@ -34,10 +34,20 @@ export class StorageGuardError extends Error {
   }
 }
 
+export class StorageBlockedError extends Error {
+  constructor() {
+    super("数据库升级被其他页面阻止。请关闭其他过点星页面后刷新重试。");
+    this.name = "StorageBlockedError";
+  }
+}
+
 function openRaw(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open("pastpoint", 5);
+    let blocked = false;
+    req.onblocked = () => { blocked = true; reject(new StorageBlockedError()); };
     req.onupgradeneeded = () => {
+      if (blocked) { req.transaction?.abort(); return; }
       const db = req.result;
       for (const name of ALL_STORES) {
         if (!db.objectStoreNames.contains(name)) {
@@ -52,7 +62,11 @@ function openRaw(): Promise<IDBDatabase> {
       if (!notes.indexNames.contains("writer_scope")) notes.createIndex("writer_scope", ["ownerWriterId", "scope"]);
       if (!notes.indexNames.contains("skin")) notes.createIndex("skin", "skinId");
     };
-    req.onsuccess = () => { req.result.onversionchange = () => req.result.close(); resolve(req.result); };
+    req.onsuccess = () => {
+      if (blocked) { req.result.close(); return; }
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
   });
 }
@@ -209,6 +223,7 @@ export class SandboxDB {
     const tx = db.transaction(stores, "readwrite");
     return new Promise<void>((resolve, reject) => {
       let failure: Error | undefined;
+      let nextMemoryVersion: number | undefined;
       const apply = () => {
         try {
           for (const op of operations) {
@@ -217,6 +232,8 @@ export class SandboxDB {
             else if ("delete" in op) store.delete(op.delete);
             else store.clear();
           }
+          if (nextMemoryVersion !== undefined)
+            tx.objectStore("kernel_meta").put({ id: "memory_data_version", value: nextMemoryVersion });
         } catch (error) {
           failure = error instanceof Error ? error : new Error(String(error));
           tx.abort();
@@ -231,7 +248,8 @@ export class SandboxDB {
           if (checks?.memoryVersion !== undefined && value !== checks.memoryVersion) {
             failure = new Error("记忆已在其他页面变化，请重新整理。"); tx.abort(); return;
           }
-          if (checks?.bumpMemoryVersion) store.put({ id: "memory_data_version", value: value + 1 });
+          // Write after clears so replace-restore cannot reset the local version.
+          if (checks?.bumpMemoryVersion) nextMemoryVersion = value + 1;
           apply();
         };
       };
