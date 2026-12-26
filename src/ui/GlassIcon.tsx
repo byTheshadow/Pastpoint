@@ -26,37 +26,37 @@ const GLOW: Record<GlassIconName, [number, number]> = {
 function backboard(name: GlassIconName): ReactNode {
   if (name === "mail") {
     return (
-      <rect x="32" y="14" width="56" height="64" rx="10" fill="#2f6bff" transform="rotate(-6 60 46)" />
+      <rect x="32" y="14" width="56" height="64" rx="10" fill="var(--blue)" transform="rotate(-6 60 46)" />
     );
   }
   if (name === "play") {
     return (
-      <rect x="26" y="14" width="68" height="48" rx="12" fill="#2f6bff" transform="rotate(7 60 38)" />
+      <rect x="26" y="14" width="68" height="48" rx="12" fill="var(--blue)" transform="rotate(7 60 38)" />
     );
   }
   if (name === "chat") {
     return (
-      <rect x="44" y="14" width="62" height="46" rx="16" fill="#2f6bff" transform="rotate(8 75 37)" />
+      <rect x="44" y="14" width="62" height="46" rx="16" fill="var(--blue)" transform="rotate(8 75 37)" />
     );
   }
   if (name === "heart") {
     return (
       <path
         d="M60 106C18 78 12 52 27 38C40 26 56 32 60 44C64 32 80 26 93 38C108 52 102 78 60 106Z"
-        fill="#5b8bff"
+        fill="var(--gl2)"
         transform="translate(16 -8) rotate(12 60 60) translate(60 60) scale(.78) translate(-60 -60)"
       />
     );
   }
   if (name === "user") {
-    return <path d="M16 114C16 86 36 76 60 76C84 76 104 86 104 114Z" fill="#2f6bff" />;
+    return <path d="M16 114C16 86 36 76 60 76C84 76 104 86 104 114Z" fill="var(--blue)" />;
   }
   if (name === "lock") {
     return (
       <path
         d="M38 56V44A22 22 0 0 1 82 44V56"
         fill="none"
-        stroke="#2f6bff"
+        stroke="var(--blue)"
         strokeWidth="12"
         strokeLinecap="round"
       />
@@ -65,16 +65,16 @@ function backboard(name: GlassIconName): ReactNode {
   if (name === "bell") {
     return (
       <>
-        <circle cx="60" cy="98" r="11" fill="#2f6bff" />
-        <circle cx="88" cy="30" r="16" fill="#2f6bff" />
+        <circle cx="60" cy="98" r="11" fill="var(--blue)" />
+        <circle cx="88" cy="30" r="16" fill="var(--blue)" />
       </>
     );
   }
   if (name === "half") {
-    return <circle cx="86" cy="36" r="26" fill="#2f6bff" />;
+    return <circle cx="86" cy="36" r="26" fill="var(--blue)" />;
   }
   return (
-    <rect x="30" y="16" width="52" height="68" rx="10" fill="#2f6bff" transform="rotate(-8 56 50)" />
+    <rect x="30" y="16" width="52" height="68" rx="10" fill="var(--blue)" transform="rotate(-8 56 50)" />
   );
 }
 
@@ -93,7 +93,7 @@ export function GlassIcon({
       <g clipPath={`url(#pp-c-${name})`}>
         <rect width="120" height="120" fill="url(#pp-gl)" />
         {glow ? (
-          <circle className="gb" cx={cx} cy={cy} r="26" fill="#2f6bff" filter="url(#pp-ib)" />
+          <circle className="gb" cx={cx} cy={cy} r="26" fill="var(--blue)" filter="url(#pp-ib)" />
         ) : null}
       </g>
       <use href={`#pp-s-${name}`} fill="none" stroke="#fff" strokeOpacity={0.8} />

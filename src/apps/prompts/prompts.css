@@ -1,7 +1,7 @@
 /* Prompt workshop. Scoped to its page and portal drawer. */
 .app-pane[data-app="prompts"] {
   --prompt-ink: var(--tone-183355); --prompt-muted: var(--tone-607898); --prompt-blue: var(--tone-2866e7);
-  background: radial-gradient(ellipse at 95% 0%, var(--shade-d4e7ff) 0, transparent 43%), linear-gradient(170deg,#f8fbff,var(--shade-eaf3ff));
+  background: radial-gradient(ellipse at 95% 0%, var(--shade-d4e7ff) 0, transparent 43%), linear-gradient(170deg,var(--shade-f4f8ff),var(--shade-eaf3ff));
 }
 .prompt-workshop { position: relative; padding: 20px 0 38px; color: var(--prompt-ink); }
 .prompt-workshop::before { content: ""; position: absolute; inset: 0; pointer-events:none; opacity:.38; background-image: linear-gradient(color-mix(in srgb, var(--shade-aac8ef) 20%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, var(--shade-aac8ef) 20%, transparent) 1px,transparent 1px); background-size:28px 28px; mask-image:linear-gradient(#000,transparent 75%); }
@@ -25,7 +25,7 @@
 .prompt-context { min-height:58px; display:flex; align-items:flex-start; gap:8px; background:var(--shade-eff5ff); border:1px solid var(--shade-e1ebfb); border-radius:13px; padding:10px; margin:0 0 12px; color:var(--tone-607898); font-size:11px; line-height:1.65; }
 .prompt-context span { flex-shrink:0; border-radius:5px; background:#fff; padding:1px 5px; color:var(--tone-356bc3); font-size:10px; }
 .prompt-editor-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-.app-frame textarea.prompt-textarea { box-sizing:border-box; display:block; width:100%; min-height:205px; max-height:55vh; resize:vertical; padding:15px; border:1px solid var(--shade-dce7f7); border-radius:17px; background:#f8fbff; color:var(--tone-183355); font-family:inherit; font-size:14px; line-height:1.85; outline:none; }
+.app-frame textarea.prompt-textarea { box-sizing:border-box; display:block; width:100%; min-height:205px; max-height:55vh; resize:vertical; padding:15px; border:1px solid var(--shade-dce7f7); border-radius:17px; background:var(--shade-f4f8ff); color:var(--tone-183355); font-family:inherit; font-size:14px; line-height:1.85; outline:none; }
 .app-frame textarea.prompt-textarea:focus { border-color:var(--tone-6093ed); box-shadow:0 0 0 3px color-mix(in srgb, var(--shade-2866e7) 7.0588%, transparent); background:#fff; }
 .prompt-textarea::placeholder { color:var(--tone-8398b3); }
 .prompt-editor-footer { display:flex; justify-content:space-between; gap:8px; align-items:center; margin-top:16px; }

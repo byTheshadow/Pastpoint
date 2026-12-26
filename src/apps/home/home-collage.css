@@ -395,7 +395,7 @@ html.home-paper {
 }
 
 .home-collage-mailn.empty {
-  background: #cbd5e1;
+  background: var(--hc-wash);
   color: var(--tone-475569);
 }
 

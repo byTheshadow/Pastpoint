@@ -932,7 +932,7 @@
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--mem-line);
-  background: #f8fafc;
+  background: var(--shade-f4f8ff);
   font-size: 12px;
   font-weight: 600;
   color: var(--mem-sec);
@@ -956,7 +956,7 @@
   padding: 10px 13px;
   border-radius: 14px;
   border: 1px solid var(--mem-line);
-  background: #f8fafc;
+  background: var(--shade-f4f8ff);
   font-family: inherit;
   font-size: 14px;
   outline: none;
@@ -1237,7 +1237,7 @@
 
 .mem-src-block {
   border-radius: 14px;
-  background: #f8fafc;
+  background: var(--shade-f4f8ff);
   border: 1px solid var(--mem-line);
   padding: 4px 12px;
 }

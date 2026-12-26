@@ -78,32 +78,36 @@ export function PaperDefs() {
           <feColorMatrix
             in="n"
             type="matrix"
-            values="0 0 0 0 .08  0 0 0 0 .22  0 0 0 0 .62  1 0 0 0 0"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0"
             result="c"
           />
           <feComponentTransfer in="c" result="r">
             <feFuncA type="table" tableValues="0 0 0 0 .7 1 .7 0 0 0 0" />
           </feComponentTransfer>
-          <feComposite in="r" in2="SourceAlpha" operator="in" />
+          <feFlood floodColor="var(--blue)" result="tint" />
+          <feComposite in="tint" in2="r" operator="in" result="colored" />
+          <feComposite in="colored" in2="SourceAlpha" operator="in" />
         </filter>
         <filter id="pp-vein2" x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency=".2" numOctaves="2" seed="21" result="n" />
           <feColorMatrix
             in="n"
             type="matrix"
-            values="0 0 0 0 .1  0 0 0 0 .3  0 0 0 0 .75  1 0 0 0 0"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0"
             result="c"
           />
           <feComponentTransfer in="c" result="r">
             <feFuncA type="table" tableValues="0 0 0 0 0 .9 0 0 0 0 0" />
           </feComponentTransfer>
-          <feComposite in="r" in2="SourceAlpha" operator="in" />
+          <feFlood floodColor="var(--blue)" result="tint" />
+          <feComposite in="tint" in2="r" operator="in" result="colored" />
+          <feComposite in="colored" in2="SourceAlpha" operator="in" />
         </filter>
         <radialGradient id="pp-xBody" cx=".5" cy=".5" r=".5">
           <stop offset="0" stopColor="#fff" />
-          <stop offset=".3" stopColor="#e3edff" />
-          <stop offset=".7" stopColor="#9dbcff" />
-          <stop offset="1" stopColor="#5b87f2" />
+          <stop offset=".3" stopColor="var(--gl1)" />
+          <stop offset=".7" stopColor="var(--gl2)" />
+          <stop offset="1" stopColor="var(--blue-sky)" />
         </radialGradient>
         <radialGradient id="pp-xVeil" cx=".3" cy=".22" r=".8">
           <stop offset="0" stopColor="#fff" stopOpacity=".6" />
@@ -112,34 +116,34 @@ export function PaperDefs() {
         </radialGradient>
         <radialGradient id="pp-xCav" cx=".5" cy=".5" r=".5">
           <stop offset="0" stopColor="#fff" />
-          <stop offset=".6" stopColor="#eaf2ff" />
-          <stop offset="1" stopColor="#b9d0ff" />
+          <stop offset=".6" stopColor="var(--gl1)" />
+          <stop offset="1" stopColor="var(--gl2)" />
         </radialGradient>
         <path
           id="pp-star5"
           d="M0,-13 L3.8,-5.3 L12.4,-4 L6.2,2 L7.6,10.5 L0,6.5 L-7.6,10.5 L-6.2,2 L-12.4,-4 L-3.8,-5.3 Z"
         />
         <g id="pp-xberry">
-          <circle r="60" fill="#3f78ff" opacity=".38" filter="url(#pp-fb14)" />
+          <circle r="60" fill="var(--blue)" opacity=".38" filter="url(#pp-fb14)" />
           <circle r="50" fill="url(#pp-xBody)" />
-          <use href="#pp-star5" transform="rotate(14) scale(2.35)" fill="#0b2c9c" opacity=".9" filter="url(#pp-fb8)" />
-          <use href="#pp-star5" transform="rotate(14) scale(1.7)" fill="#10389f" opacity=".85" filter="url(#pp-fb4)" />
-          <circle r="50" fill="#1c48c8" filter="url(#pp-vein)" opacity=".8" />
-          <circle r="50" fill="#1c48c8" filter="url(#pp-vein2)" opacity=".45" />
-          <circle r="30" fill="none" stroke="#2a5ad0" strokeWidth="40" strokeDasharray=".7 2.7" opacity=".38" />
+          <use href="#pp-star5" transform="rotate(14) scale(2.35)" fill="var(--deep)" opacity=".9" filter="url(#pp-fb8)" />
+          <use href="#pp-star5" transform="rotate(14) scale(1.7)" fill="var(--blue)" opacity=".85" filter="url(#pp-fb4)" />
+          <circle r="50" fill="var(--blue)" filter="url(#pp-vein)" opacity=".8" />
+          <circle r="50" fill="var(--blue)" filter="url(#pp-vein2)" opacity=".45" />
+          <circle r="30" fill="none" stroke="var(--blue-sky)" strokeWidth="40" strokeDasharray=".7 2.7" opacity=".38" />
           <use href="#pp-star5" transform="rotate(14) scale(1.05)" fill="url(#pp-xCav)" />
           <use
             href="#pp-star5"
             transform="rotate(14) scale(1.05)"
             fill="none"
-            stroke="#14349a"
+            stroke="var(--deep)"
             strokeWidth=".9"
             opacity=".7"
           />
           <circle r="5.5" fill="#fff" filter="url(#pp-fb2)" />
           <circle r="3.2" fill="#fff" />
-          <circle r="49.2" fill="none" stroke="#0b2a8f" strokeWidth="2.4" filter="url(#pp-fb06)" />
-          <circle r="45.5" fill="none" stroke="#2a55d8" strokeWidth="1" opacity=".55" filter="url(#pp-fb06)" />
+          <circle r="49.2" fill="none" stroke="var(--deep)" strokeWidth="2.4" filter="url(#pp-fb06)" />
+          <circle r="45.5" fill="none" stroke="var(--blue)" strokeWidth="1" opacity=".55" filter="url(#pp-fb06)" />
           <circle r="50" fill="url(#pp-xVeil)" />
           <ellipse
             cx="-21"

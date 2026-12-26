@@ -1157,7 +1157,7 @@ button.quiet-back {
   background:
     radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--tone-38bdf8) 28.000000000000004%, transparent), transparent 42%),
     radial-gradient(circle at 92% 88%, color-mix(in srgb, var(--blue) 22%, transparent), transparent 46%),
-    #f8fbff;
+    var(--paper-white);
 }
 
 .trial-head {
@@ -1498,7 +1498,7 @@ button.quiet-back {
 .kl-status-active { color: #0f766e; background: rgba(204, 251, 241, 0.45); border-color: rgba(15, 118, 110, 0.2); }
 .kl-status-converted { color: var(--tone-1d4ed8); }
 .kl-status-declined { color: var(--tone-64748b); background: color-mix(in srgb, var(--shade-f1f5f9) 70%, transparent); border-color: color-mix(in srgb, var(--tone-64748b) 20%, transparent); }
-.kl-status-expired { color: var(--shade-94a3b8); background: rgba(248, 250, 252, 0.7); border-color: color-mix(in srgb, var(--shade-94a3b8) 25%, transparent); }
+.kl-status-expired { color: var(--shade-94a3b8); background: color-mix(in srgb, var(--gl1) 16%, transparent); border-color: color-mix(in srgb, var(--shade-94a3b8) 25%, transparent); }
 
 .empty,
 .app-frame .muted,
@@ -1984,8 +1984,8 @@ button.quiet-back {
 
 .app-pane[data-app="yuexi"]::after {
   background:
-    radial-gradient(circle at 86% 8%, rgba(200, 241, 53, 0.28), transparent 40%),
-    radial-gradient(circle at 10% 52%, rgba(34, 211, 238, 0.3), transparent 44%),
+    radial-gradient(circle at 86% 8%, color-mix(in srgb, var(--gl2) 28%, transparent), transparent 40%),
+    radial-gradient(circle at 10% 52%, color-mix(in srgb, var(--tape-cyan) 30%, transparent), transparent 44%),
     radial-gradient(circle at 78% 90%, color-mix(in srgb, var(--tone-38bdf8) 26%, transparent), transparent 38%);
 }
 
@@ -2243,7 +2243,7 @@ button.quiet-back {
   padding: 8px 12px;
   border-radius: 10px;
   font-size: 13.5px;
-  background: #f8fafc;
+  background: color-mix(in srgb, var(--gl1) 18%, white);
   box-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(0, 0, 0, 0.03);
 }
 
@@ -2548,7 +2548,7 @@ button.quiet-back {
 .yx-tint-lime .yx-shell {
   background: linear-gradient(
     145deg,
-    rgba(190, 242, 100, 0.55) 0%,
+    color-mix(in srgb, var(--gl2) 55%, transparent) 0%,
     color-mix(in srgb, var(--shade-0891b2) 50%, transparent) 55%,
     color-mix(in srgb, var(--tone-38bdf8) 55.00000000000001%, transparent) 100%
   );
@@ -2643,7 +2643,7 @@ button.quiet-back {
   top: 10%;
   bottom: 22%;
   border-radius: 8px;
-  background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--gl1) 18%, white) 100%);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--tone-0f172a) 16%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--shade-94a3b8) 25%, transparent);
   z-index: 6;
   overflow: hidden;
@@ -4247,7 +4247,7 @@ button.quiet-back {
   max-width: none;
   max-height: min(86dvh, 720px);
   border-radius: 22px 22px 0 0;
-  background: rgba(248, 250, 253, 0.92);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
   border: 0;
   border-top: 1px solid color-mix(in srgb, var(--tone-0e1116) 10%, transparent);
   animation: kl-sheet-up 0.35s var(--wb-ease, var(--sp)) both;
@@ -5315,7 +5315,7 @@ button.quiet-back {
 
 .me-tile.is-add {
   border: 1.5px dashed color-mix(in srgb, var(--tone-2563eb) 28.000000000000004%, transparent);
-  background: rgba(248, 250, 252, 0.65);
+  background: color-mix(in srgb, var(--gl1) 16%, transparent);
 }
 
 .me-scrim {
@@ -7893,7 +7893,7 @@ button.quiet-back {
 }
 
 .app-frame button.me-tile.is-add {
-  background: rgba(248, 250, 252, 0.65);
+  background: color-mix(in srgb, var(--gl1) 16%, transparent);
   border: 1.5px dashed color-mix(in srgb, var(--tone-2563eb) 28.000000000000004%, transparent);
 }
 
@@ -8741,3 +8741,5 @@ button.quiet-back {
     transform: none;
   }
 }
+
+html:is([data-home-skin="rose"], [data-home-skin="sage"], [data-home-skin="mist"]) .app-frame { --lime: var(--gl2); }
