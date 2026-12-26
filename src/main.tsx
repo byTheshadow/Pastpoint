@@ -16,6 +16,8 @@ import { router } from "./router";
 import "./styles.css";
 import "./ui/paper.css";
 import "./ui/skins.css";
+import "./theme-rose.css";
+import "./theme-sage.css";
 
 registerServiceWorker();
 startInstallCapture();

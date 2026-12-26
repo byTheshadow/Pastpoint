@@ -1,0 +1,17 @@
+.wb-drag-handle {
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--mute);
+  cursor: grab;
+  font-size: 20px;
+  padding: 4px 6px;
+  user-select: none;
+}
+.wb-drag-handle:active { cursor: grabbing; }
+.wb-fan-card.is-drop-target .wb-cover-face {
+  outline: 2px dashed var(--blue);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-fan-card.is-drop-target .wb-cover-face { transition: none; }
+}

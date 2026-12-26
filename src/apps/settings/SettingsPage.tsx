@@ -323,7 +323,7 @@ export function SettingsPage() {
           <h2>外观</h2>
         </div>
         <div className="paper-box">
-          <p className="muted">白蓝是默认。白墨是白底黑字，背景用灰色光斑铺开。</p>
+          <p className="muted">白蓝为默认主题。主题会同步应用到首页和各个子应用。</p>
           <div className="paper-row">
             {(Object.values(HOME_SKINS) as { id: HomeSkinId; label: string }[]).map((skin) => (
               <button

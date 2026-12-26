@@ -11,9 +11,10 @@ export const worldbookData = {
   putBook: (book: WorldbookBook) => db.put(APP, "worldbook_books", book),
   async deleteBook(id: string) {
     const entries = await db.getAll<WorldbookEntry>("worldbook_entries");
-    for (const entry of entries) {
-      if (entry.bookId === id) await db.delete(APP, "worldbook_entries", entry.id);
-    }
-    await db.delete(APP, "worldbook_books", id);
+    const operations: Parameters<typeof db.atomic>[1] = entries
+      .filter(entry => entry.bookId === id)
+      .map(entry => ({ store: "worldbook_entries", delete: entry.id }));
+    operations.push({ store: "worldbook_books", delete: id });
+    await db.atomic(APP, operations);
   },
 };

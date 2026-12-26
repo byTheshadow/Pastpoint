@@ -5,7 +5,7 @@ export type ChatTurn = { role: "system" | "user" | "assistant"; content: string 
 export type RequestOptions = { signal?: AbortSignal; timeoutMs?: number };
 
 export class LlmError extends Error {
-  constructor(message: string, readonly kind: "config" | "cors" | "http" | "empty" | "timeout" | "cancelled",
+  constructor(message: string, readonly kind: "config" | "cors" | "http" | "empty" | "timeout" | "cancelled" | "context",
     readonly status?: number) { super(message); this.name = "LlmError"; }
 }
 
@@ -61,6 +61,11 @@ export async function listModels(config: Pick<LlmConfig, "baseUrl" | "apiKey">) 
   });
 }
 
+/** Recognize provider context-limit errors without exposing response bodies. */
+export function isContextLimitError(status: number, body: string) {
+  if (![400, 413, 422].includes(status)) return false;
+  return /context_length_exceeded|context_window_exceeded|maximum context length|context window (?:is |was )?exceeded|exceeds? (?:the )?(?:maximum |model.s )?context (?:length|window)|too many (?:input |prompt )?tokens|prompt (?:is )?too long|上下文.{0,12}(?:超限|超过|过长)/i.test(body);
+}
 async function chatOnce(endpoint: LlmEndpoint, messages: ChatTurn[], area: string, options: RequestOptions) {
   const base = normalizeBaseUrl(endpoint.baseUrl);
   if (!base || !endpoint.apiKey || !endpoint.model) throw new LlmError("先在设置里选好地址、密钥和模型。", "config");
@@ -77,7 +82,15 @@ async function chatOnce(endpoint: LlmEndpoint, messages: ChatTurn[], area: strin
         if (signal.aborted) throw error;
         throw new LlmError("请求失败，请检查网络与跨域设置。", "cors");
       }
-      if (!res.ok) throw new LlmError("生成失败：" + res.status, "http", res.status);
+      if (!res.ok) {
+        if ([400, 413, 422].includes(res.status)) {
+          const body = await res.text().catch(() => "");
+          if (isContextLimitError(res.status, body)) {
+            throw new LlmError("模型上下文容量不足。身份与指导词已完整保留，请精简内容或选择支持更长上下文的模型后重试。", "context", res.status);
+          }
+        }
+        throw new LlmError("生成失败：" + res.status, "http", res.status);
+      }
       return await res.json() as {
         choices?: { message?: { content?: string | null } }[];
         usage?: { prompt_tokens?: number; completion_tokens?: number };

@@ -5,6 +5,8 @@ export const HOME_SKINS = {
     id: "azure",
     label: "白蓝",
   },
+  rose: { id: "rose", label: "玫瑰灰" },
+  sage: { id: "sage", label: "白绿" },
   mist: {
     id: "mist",
     label: "白墨",
@@ -16,6 +18,8 @@ export type HomeSkinId = keyof typeof HOME_SKINS;
 export const HOME_SKIN_THEME_COLOR: Record<HomeSkinId, string> = {
   azure: "#f4f7fd",
   mist: "#f3f3f1",
+  rose: "#fbf3f5",
+  sage: "#f1f6ee",
 };
 export const DEFAULT_HOME_SKIN: HomeSkinId = "azure";
 
@@ -23,7 +27,7 @@ const LS_KEY = "pastpoint.homeSkin";
 const KV_ID = "home_skin";
 
 export function isHomeSkinId(value: string): value is HomeSkinId {
-  return value in HOME_SKINS;
+  return Object.prototype.hasOwnProperty.call(HOME_SKINS, value);
 }
 
 export function readHomeSkin(): HomeSkinId {

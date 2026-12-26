@@ -17,6 +17,7 @@ import type {
 import { entryPipes, parseWorldbookKeywords, pipesForScope } from "@kernel/prompt";
 import { FramePortal } from "../../ui/FramePortal";
 import { worldbookData } from "./data";
+import "./worldbook-interactions.css";
 
 const PIPE_LABEL: Record<WorldbookPipe, string> = {
   play: "对戏戏文",
@@ -53,6 +54,8 @@ export function WorldbookPage() {
   const [editing, setEditing] = useState<WorldbookEntry | "new" | null>(null);
   const [editingBook, setEditingBook] = useState<WorldbookBook | "new" | null>(null);
   const [openBookId, setOpenBookId] = useState<string | null>(null);
+  const [destination, setDestination] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   const orderedBooks = useMemo(
     () => [...books.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -148,11 +151,19 @@ export function WorldbookPage() {
           onSelect={setOpenBookId}
           onToggle={(book) => void toggleBook(book)}
           onEdit={(book) => setEditingBook(book)}
+          dragging={dragging}
+          onDropEntry={(entryId, bookId) => {
+            setDragging(false);
+            const entry = entries.rows.find(row => row.id === entryId);
+            if (!entry || entry.bookId === bookId) return;
+            setDestination(bookId);
+            setEditing(entry);
+          }}
         />
 
         <div className="wb-section">
           <h2>规则</h2>
-          <span className="wb-section-note">点卡片改词条</span>
+          <span className="wb-section-note">点卡片编辑 · 拖动把手移至其他书</span>
         </div>
 
         <div className="wb-entries">
@@ -166,6 +177,18 @@ export function WorldbookPage() {
                 <i className="wb-swatch" style={{ background: currentBook.color }} aria-hidden="true" />
                 <div className="wb-main">
                   <div className="wb-entry-top">
+                    <span
+                      className="wb-drag-handle"
+                      draggable
+                      title="拖到上方世界书封面，确认后移动"
+                      onDragStart={event => {
+                        event.dataTransfer.setData("application/x-pastpoint-worldbook-entry", entry.id);
+                        event.dataTransfer.effectAllowed = "move";
+                        setDragging(true);
+                      }}
+                      onDragEnd={() => setDragging(false)}
+                      aria-hidden="true"
+                    >⠿</span>
                     <button type="button" className="wb-entry-open" onClick={() => setEditing(entry)}>
                       <span className="wb-order">{padIndex(i + 1)}</span>
                       <span className="wb-entry-name">{entry.title}</span>
@@ -183,7 +206,7 @@ export function WorldbookPage() {
                       type="button"
                       className="wb-rule-del"
                       aria-label={`删除 ${entry.title}`}
-                      onClick={() => void removeEntry(entry)}
+                      onClick={() => { if (window.confirm("确定删除这条规则？")) void removeEntry(entry); }}
                     >
                       删
                     </button>
@@ -213,14 +236,18 @@ export function WorldbookPage() {
         <EntryEditor
           initial={editing === "new" ? null : editing}
           bookId={(editing === "new" ? currentBook!.id : editing.bookId) as WorldbookBookId}
+          books={orderedBooks}
+          initialDestination={destination}
           bookScope={asBookScope(
             (editing === "new"
               ? currentBook!.scope
               : books.rows.find((row) => row.id === editing.bookId)?.scope) ?? "global",
           )}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
+          onClose={() => { setEditing(null); setDestination(null); }}
+          onSaved={(savedBookId) => {
             setEditing(null);
+            setDestination(null);
+            if (savedBookId) setOpenBookId(savedBookId);
             entries.reload();
           }}
         />
@@ -248,12 +275,16 @@ function CoverRail({
   onSelect,
   onToggle,
   onEdit,
+  dragging,
+  onDropEntry,
 }: {
   books: WorldbookBook[];
   currentId: string | null;
   onSelect: (id: string) => void;
   onToggle: (book: WorldbookBook) => void;
   onEdit: (book: WorldbookBook) => void;
+  dragging: boolean;
+  onDropEntry: (entryId: string, bookId: string) => void;
 }) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const hold = useRef<{ id: number; timer: number } | null>(null);
@@ -343,7 +374,19 @@ function CoverRail({
           <article
             key={book.id}
             data-book-id={book.id}
-            className={on ? "wb-fan-card on" : "wb-fan-card"}
+            onDragOver={event => {
+              if (dragging && book.id !== currentId) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+              }
+            }}
+            onDrop={event => {
+              const id = event.dataTransfer.getData("application/x-pastpoint-worldbook-entry");
+              if (!id || !dragging) return;
+              event.preventDefault();
+              onDropEntry(id, book.id);
+            }}
+            className={`wb-fan-card${on ? " on" : ""}${dragging && !on ? " is-drop-target" : ""}`}
             style={{
               ["--wb-swatch" as string]: book.color,
               color: inkFor(book.color),
@@ -431,7 +474,7 @@ function BookEditor({
   }
 
   async function remove() {
-    if (!initial) return;
+    if (!initial || !window.confirm("确定删除这本世界书及其中所有规则？")) return;
     setBusy(true);
     await worldbookData.deleteBook(initial.id);
     setBusy(false);
@@ -523,37 +566,48 @@ function EntryEditor({
   initial,
   bookId,
   bookScope,
+  books,
+  initialDestination,
   onClose,
   onSaved,
 }: {
   initial: WorldbookEntry | null;
   bookId: WorldbookBookId;
   bookScope: WorldbookBookScope;
+  books: WorldbookBook[];
+  initialDestination: string | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (bookId?: string) => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
+  const [destinationId, setDestinationId] = useState(initialDestination ?? bookId);
+  const destinationBook = books.find(book => book.id === destinationId);
+  const moving = destinationId !== bookId;
   const [content, setContent] = useState(initial?.content ?? "");
   const [enabled, setEnabled] = useState(initial?.enabled ?? true);
   const [trigger, setTrigger] = useState<WorldbookTrigger>(initial?.trigger ?? "always");
   const [keywords, setKeywords] = useState((initial?.keywords ?? []).join("、"));
   const [pipes, setPipes] = useState<WorldbookPipe[]>(
-    initial ? entryPipes({ ...initial, bookScope }) : pipesForScope({ kind: bookScope }),
+    initialDestination && destinationBook && destinationBook.scope !== bookScope
+      ? pipesForScope({ kind: destinationBook.scope })
+      : initial ? entryPipes({ ...initial, bookScope }) : pipesForScope({ kind: bookScope }),
   );
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   function togglePipe(pipe: WorldbookPipe) {
     setPipes((cur) => (cur.includes(pipe) ? cur.filter((item) => item !== pipe) : [...cur, pipe]));
   }
 
   async function save() {
-    if (!title.trim() || !content.trim() || pipes.length === 0) return;
+    if (!title.trim() || !content.trim() || pipes.length === 0 ||
+      (trigger === "keyword" && !parseWorldbookKeywords(keywords).length)) return;
     setBusy(true);
-    const scope: WorldbookScope = initial?.scope.kind === "skin" || initial?.scope.kind === "room"
-      ? initial.scope : { kind: bookScope };
+    const scope: WorldbookScope = !moving && (initial?.scope.kind === "skin" || initial?.scope.kind === "room")
+      ? initial!.scope : { kind: destinationBook?.scope ?? bookScope };
     const entry: WorldbookEntry = {
       id: initial?.id ?? createId<WorldbookEntryId>("wbe"),
-      bookId,
+      bookId: destinationId as WorldbookBookId,
       title: title.trim(),
       content: content.trim(),
       enabled,
@@ -562,13 +616,18 @@ function EntryEditor({
       keywords: parseWorldbookKeywords(keywords),
       pipes,
     };
-    await worldbookData.put(entry);
-    setBusy(false);
-    onSaved();
+    try {
+      await worldbookData.put(entry);
+      onSaved(destinationId);
+    } catch {
+      setError("保存失败，请检查本地存储后重试。");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function remove() {
-    if (!initial) return;
+    if (!initial || !window.confirm("确定删除这条规则？")) return;
     await worldbookData.delete(initial.id);
     onSaved();
   }
@@ -586,6 +645,23 @@ function EntryEditor({
             <div className="wb-sheet-head">
               <h3 id="wb-edit-title">{initial ? "编辑规则" : "新规则"}</h3>
             </div>
+            {error ? <p role="alert">{error}</p> : null}
+            {initial ? (
+              <label className="wb-field">
+                所属世界书
+                <select value={destinationId} onChange={event => {
+                  const id = event.target.value;
+                  const book = books.find(row => row.id === id);
+                  if (!book) return;
+                  if (id === bookId && initial) setPipes(entryPipes({ ...initial, bookScope }));
+                  else if (book.scope !== destinationBook?.scope) setPipes(pipesForScope({ kind: book.scope }));
+                  setDestinationId(id as WorldbookBookId);
+                }}>
+                  {books.map(book => <option key={book.id} value={book.id}>{book.title}</option>)}
+                </select>
+                {moving ? <small>保存后移入目标书，生效范围随目标书调整。请确认下方生成场景。</small> : null}
+              </label>
+            ) : null}
             <label className="wb-field">
               词条标题
               <input value={title} onChange={(event) => setTitle(event.target.value)} />
@@ -645,7 +721,8 @@ function EntryEditor({
             <button
               type="button"
               className="pill pri"
-              disabled={busy || !title.trim() || !content.trim() || pipes.length === 0}
+              disabled={busy || !title.trim() || !content.trim() || pipes.length === 0 ||
+                (trigger === "keyword" && !parseWorldbookKeywords(keywords).length)}
               onClick={() => void save()}
             >
               保存

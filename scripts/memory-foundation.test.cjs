@@ -343,3 +343,24 @@ test("an explicit boundary is never silently dropped", () => {
     [{ id: "boundary", kind: "boundary", skinId: "s", roomId: "r", content: "不可越过".repeat(2000) }],
     { global: "G".repeat(30000), chat: "", play: "", style: "" }), PromptBudgetError);
 });
+
+test("LLM context errors explain capacity without retrying or exposing provider text", async () => {
+  const { isContextLimitError, chatCompletions } = loadModule("src/kernel/llm.ts");
+  assert.equal(isContextLimitError(400, '{"code":"context_length_exceeded"}'), true);
+  assert.equal(isContextLimitError(422, "prompt is too long"), true);
+  assert.equal(isContextLimitError(413, "request body too large"), false);
+  assert.equal(isContextLimitError(401, "maximum context length"), false);
+  const original = global.fetch;
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    return new Response('{"error":"context_length_exceeded secret"}', { status: 400 });
+  };
+  try {
+    await assert.rejects(chatCompletions({
+      baseUrl: "https://example.test", apiKey: "test", model: "test",
+      fallback: { baseUrl: "https://backup.test", apiKey: "test", model: "test" }
+    }, []), error => error.kind === "context" && !error.message.includes("secret"));
+    assert.equal(calls, 1);
+  } finally { global.fetch = original; }
+});
