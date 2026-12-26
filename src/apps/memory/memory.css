@@ -1317,3 +1317,19 @@
     animation: none;
   }
 }
+
+/* The sheet is portaled to the frame, outside the memory pane. */
+.app-frame .mem-sheet {
+  --mem-ink: var(--ink);
+  --mem-sec: var(--ink);
+  --mem-muted: var(--mute);
+  --mem-core: var(--blue);
+  --mem-deep: var(--deep);
+  --mem-line: var(--line);
+  --mem-card: var(--card);
+}
+.app-frame .mem-sheet button.mem-chip.is-on {
+  background: var(--mem-deep);
+  border-color: var(--mem-deep);
+  color: #fff;
+}

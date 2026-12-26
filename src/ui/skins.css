@@ -416,3 +416,17 @@ html[data-home-skin="mist"] {
   --shade-8a96a8: rgb(149, 149, 149);
   --shade-b0bac9: rgb(185, 185, 185);
 }
+
+/* Selected controls in the ink theme need a solid, high-contrast surface. */
+html[data-home-skin="mist"] .app-frame button.pill.on,
+html[data-home-skin="mist"] .app-frame button.chip.on,
+html[data-home-skin="mist"] .app-frame button.mem-chip.is-on,
+html[data-home-skin="mist"] .app-frame button.mem-token.is-on,
+html[data-home-skin="mist"] .app-frame button.mem-win.is-on,
+html[data-home-skin="mist"] .app-frame button.mem-self-pill.is-on,
+html[data-home-skin="mist"] .app-frame button.xf-ooc.on,
+html[data-home-skin="mist"] .app-frame .prompt-tabs button.is-active {
+  background: #242424;
+  color: #fff;
+  border-color: #242424;
+}

@@ -300,7 +300,6 @@ export function MemoryPage() {
         }}
       >
         <div className="mem-shell">
-          <MemoryJobs />
           <header className="mem-header">
             <div className="mem-brand">
               <div className="mem-eyebrow">
@@ -333,6 +332,7 @@ export function MemoryPage() {
                 <Plus size={15} />
               </button>
             </div>
+            <MemoryJobs />
           </header>
 
           <div className={`mem-search${searchOpen ? " is-open" : ""}`}>

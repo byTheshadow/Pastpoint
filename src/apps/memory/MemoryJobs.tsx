@@ -59,7 +59,7 @@ export function MemoryJobs() {
   return <section className="mem-jobs">
     <details>
       <summary>整理状态 · {jobs.length + trials.length} 项待处理</summary>
-      <button type="button" onClick={() => void refresh()}>刷新状态</button>
+      <div className="mem-jobs-tools"><span>查看待处理的整理任务</span><button type="button" disabled={Boolean(busy)} onClick={() => void refresh()}>刷新状态</button></div>
       {jobs.map(job => <p key={job.id}>
         {job.roomId} · {reasons[job.reason]} · 失败 {job.failures} 次
         {job.failures >= 3 ? " · 自动整理已暂停" : ""}

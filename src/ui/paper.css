@@ -8658,9 +8658,9 @@ button.quiet-back {
 }
 
 .app-frame button.xf-ooc.on {
-  background: var(--shade-eef4ff);
-  border-color: var(--tone-9ab3ff);
-  color: var(--tone-6b8cff);
+  background: var(--deep);
+  border-color: var(--deep);
+  color: #fff;
 }
 
 .app-frame .xf-capsule button.trial-ico.pri {
