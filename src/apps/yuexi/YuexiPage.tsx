@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
+import "./yuexi-color.css";
 import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useStore";
 import { kernel } from "@kernel/context";
 import { createId } from "@kernel/ids";

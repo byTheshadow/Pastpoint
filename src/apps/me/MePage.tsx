@@ -24,7 +24,7 @@ import {
   skinHistory,
 } from "@kernel/skin";
 import { FramePortal } from "../../ui/FramePortal";
-import { BUILTIN_AVATARS } from "../../ui/builtinAvatars";
+import { BUILTIN_AVATARS, resolveBuiltinAvatar } from "../../ui/builtinAvatars";
 import "./builtin-avatars.css";
 import { emptyPhotos, meData, photoToDataUrl, PROFILE_ID } from "./data";
 
@@ -77,7 +77,7 @@ export function MePage() {
     setNick(stored?.nick ?? me?.cn ?? "");
     setSignature(stored?.signature ?? me?.bio ?? "");
     setPhotos(stored?.photos ?? emptyPhotos());
-    setPlazaAvatar(stored?.plazaAvatar ?? null);
+    setPlazaAvatar(resolveBuiltinAvatar(stored?.plazaAvatar) ?? null);
   }, [stored, me?.cn, me?.bio]);
 
   const friendCount = friendships.rows.filter(

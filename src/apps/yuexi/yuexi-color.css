@@ -1,0 +1,50 @@
+/* Cassette plastic and signal accents keep their own colors in every paper theme. */
+.app-pane[data-app="yuexi"] {
+  --cassette-blue: #2f6bff;
+  --cassette-cyan: #22d3ee;
+  --cassette-lime: #c8f135;
+  --cassette-teal: #0e7490;
+  --cassette-sky: #38bdf8;
+  --cassette-light: #3b82f6;
+  --cassette-mid: #2563eb;
+}
+.app-pane[data-app="yuexi"] .yx-cass {
+  --blue: var(--cassette-blue);
+  --tape-cyan: var(--cassette-cyan);
+  --lime: var(--cassette-lime);
+  --tone-3b82f6: var(--cassette-light);
+  --tone-2563eb: var(--cassette-mid);
+  --tone-60a5fa: #60a5fa;
+  --tone-38bdf8: var(--cassette-sky);
+  --shade-0891b2: #0891b2;
+  --shade-0e7490: var(--cassette-teal);
+  --gl2: #b0c6ff;
+}
+.app-pane[data-app="yuexi"] .yx-last-av.yx-tint-cyan,
+.app-pane[data-app="yuexi"] .yx-thread-av.yx-tint-cyan,
+.app-pane[data-app="yuexi"] .yx-spine.yx-tint-cyan {
+  background: linear-gradient(135deg, var(--cassette-blue), var(--cassette-cyan));
+}
+.app-pane[data-app="yuexi"] .yx-last-av.yx-tint-lime,
+.app-pane[data-app="yuexi"] .yx-thread-av.yx-tint-lime,
+.app-pane[data-app="yuexi"] .yx-spine.yx-tint-lime {
+  background: linear-gradient(135deg, var(--cassette-teal), var(--cassette-lime));
+}
+.app-pane[data-app="yuexi"] .yx-btn-enter {
+  background: var(--cassette-lime);
+  color: #263315;
+}
+.app-pane[data-app="yuexi"] .yx-dot.on {
+  background: var(--cassette-blue);
+}
+
+/* The second cassette has a green shell with a teal label band. */
+.app-pane[data-app="yuexi"] .yx-tint-lime .yx-shell {
+  background: linear-gradient(145deg, rgba(190, 242, 100, .55) 0%, rgba(8, 145, 178, .5) 55%, rgba(56, 189, 248, .55) 100%);
+}
+.app-pane[data-app="yuexi"] .yx-tint-lime .yx-label-mid {
+  background: var(--cassette-teal);
+}
+.app-pane[data-app="yuexi"] .yx-tint-lime .yx-spine {
+  background: linear-gradient(135deg, var(--cassette-teal), var(--cassette-lime));
+}

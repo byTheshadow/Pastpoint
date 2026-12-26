@@ -1,5 +1,5 @@
 import { SEED_IDS } from "@kernel/seed";
-import { builtinAvatarFor } from "./builtinAvatars";
+import { builtinAvatarFor, resolveBuiltinAvatar } from "./builtinAvatars";
 
 /** 扩列本人头像：有 plaza 图就用图；本人无图用网名首字；NPC 仍走 WriterMark。 */
 export function Face({
@@ -21,7 +21,7 @@ export function Face({
     return (
       <img
         className={className ?? "face-photo"}
-        src={src}
+        src={resolveBuiltinAvatar(src) ?? src}
         alt=""
         width={size}
         height={size}
