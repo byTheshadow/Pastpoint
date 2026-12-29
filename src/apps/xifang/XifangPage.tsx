@@ -1,3 +1,4 @@
+import { RoomMenu } from "./RoomMenu";
 import "./chat-settings.css";
 import { journalOperation } from "@kernel/eventJournal";
 import { db } from "@kernel/storage";
@@ -16,7 +17,6 @@ import { kernel } from "@kernel/context";
 import { xifangData } from "./data";
 import {
   appendScene,
-  deleteRoom,
   userSkinForRoom,
   saveRoom,
   removeRoomMessage,
@@ -27,7 +27,7 @@ import {
   type PlayQuote,
 } from "./play";
 import { SEED_IDS } from "@kernel/seed";
-import { ChevronDown, ChevronLeft, Plus, Quote, RotateCcw, Send, Settings, Sparkles, Trash2, X } from "../../ui/icons";
+import { ChevronDown, ChevronLeft, Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
 import { Face } from "../../ui/Face";
 import { FramePortal } from "../../ui/FramePortal";
 import { Modal, type ModalSpec } from "../../ui/Modal";
@@ -93,10 +93,10 @@ function RoomList() {
                 <Link key={room.id} className="xf-row" to={`/xifang/${room.id}`}>
                   <div className="xf-pair" aria-hidden="true">
                     <span className="xf-list-av is-lg">
-                      <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={40} delay={40} />
+                      <PlayFace room={room} skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={40} delay={40} />
                     </span>
                     <span className="xf-list-av is-sm">
-                      <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={32} delay={120} />
+                      <PlayFace room={room} skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={32} delay={120} />
                     </span>
                   </div>
                   <div className="xf-row-copy">
@@ -317,16 +317,6 @@ function RoomScreen({ roomId }: { roomId: string }) {
     });
   }
 
-  function requestDeleteRoom() {
-    if (!room || busy || saveBusy || generating) return;
-    setDialog({
-      icon: "lock", title: "删除这一场窗口？",
-      summary: "窗口和其中的消息将永久删除。已存档的戏文、戏录和已整理的记忆仍会保留。",
-      confirmLabel: "删除窗口",
-      onConfirm: async () => { await deleteRoom(room); navigate("/xifang"); },
-    });
-  }
-
   async function promote() {
     if (!room || room.stage !== "try" || room.status !== "open" || promoting) return;
     setPromoting(true);
@@ -426,29 +416,11 @@ function RoomScreen({ roomId }: { roomId: string }) {
           <Link className="xf-back" to="/xifang" aria-label="回到对戏">
             <ChevronLeft size={18} strokeWidth={2} />
           </Link>
-          <div className="xf-head-right">
-            {room.status === "archived" ? <button type="button" className="xf-action" disabled={saveBusy} title="整理存档" aria-label="整理存档" onClick={() => requestSave(false)}><ArchiveAction /></button> : null}
-            {room.status === "open" ? <>
-              <button type="button" className="xf-action" disabled={saveBusy} title="存档" aria-label="存档" onClick={() => requestSave(false)}><ArchiveAction /></button>
-              <button type="button" className="xf-action" disabled={saveBusy} title="结戏" aria-label="结戏" onClick={() => requestSave(true)}><EndAction /></button>
-            </> : null}
-            <button type="button" className="xf-action" title="删除窗口" aria-label="删除窗口" disabled={busy || saveBusy || generating} onClick={requestDeleteRoom}><Trash2 size={17} /></button>
-            <button type="button" className="xf-action" title="聊天设置" aria-label="聊天设置" onClick={() => navigate("/xifang/" + encodeURIComponent(room.id) + "/settings")}><Settings size={17} /></button>            {room.status === "open" && room.stage === "try" ? (
-              <button type="button" className="xf-formal" disabled={promoting || saveBusy} onClick={() => void promote()}>
-                {promoting ? "正在开场…" : "开正式场"}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="xf-icon-btn"
-              aria-label="开启新的一幕"
-              title="开启新的一幕"
-              disabled={room.status !== "open" || saveBusy}
-              onClick={() => setSceneOpen(true)}
-            >
-              <Plus size={17} strokeWidth={2} />
-            </button>
-          </div>
+          <RoomMenu open={room.status === "open"} busy={busy || saveBusy || generating}
+            canPromote={room.status === "open" && room.stage === "try"} promoting={promoting}
+            onSave={requestSave}
+            onSettings={() => navigate("/xifang/" + encodeURIComponent(room.id) + "/settings")}
+            onScene={() => setSceneOpen(true)} onPromote={() => void promote()} />
         </header>
         <div className="xf-story" aria-live="polite">
           {hasOlder && messages[0] ? <button type="button" disabled={olderBusy} onClick={() => {
@@ -493,11 +465,11 @@ function RoomScreen({ roomId }: { roomId: string }) {
                         <div className="xf-scene-foot">
                           <div className="xf-scene-cast">
                             <span className="xf-cast">
-                              <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
+                              <PlayFace room={room} skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
                               {otherName}
                             </span>
                             <span className="xf-cast">
-                              <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
+                              <PlayFace room={room} skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={18} />
                               {mineName}
                             </span>
                           </div>
@@ -533,7 +505,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
               >
                 {oocLine || !chatPrefs.avatars ? null : (
                   <span className="xf-msg-avatar" aria-hidden="true">
-                    <PlayFace skin={speakerSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={0} />
+                    <PlayFace room={room} skin={speakerSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={0} />
                   </span>
                 )}
                 <div className="xf-msg-stack">
@@ -622,7 +594,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           {generating ? (
             <div className="m xf-writing">
               <span className="xf-msg-avatar" aria-hidden="true">
-                <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} />
+                <PlayFace room={room} skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} />
               </span>
               <div className="xf-msg-stack">
                 <div className="xf-speaker">{otherName}</div>
@@ -662,8 +634,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
           </p>
         ) : null}
         <div className="xf-capsule">
-          <input
-            type="text"
+          <div className="xf-compose-caption" aria-hidden="true"><i />{ooc ? "写作者交流" : "戏文"}</div>
+          <textarea
+            rows={2}
             className="xf-input"
             value={draft}
             placeholder={ooc ? "写给对方写作者，不进戏" : `以${mineName}说话`}
@@ -758,24 +731,15 @@ function RoomScreen({ roomId }: { roomId: string }) {
   );
 }
 
-function ArchiveAction() {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M9 13h6" />
-  </svg>;
-}
-function EndAction() {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5 21V4m0 1c5-4 9 4 15 0v11c-6 4-10-4-15 0" />
-  </svg>;
-}
-
 function PlayFace({
+  room,
   skin,
   plazaSrc,
   plazaNick,
   size,
   delay = 0,
 }: {
+  room?: PlayRoom;
   skin?: Skin;
   plazaSrc?: string;
   plazaNick?: string;
@@ -783,7 +747,8 @@ function PlayFace({
   delay?: number;
 }) {
   const human = !skin || skin.id === SEED_IDS.humanSkin || skin.writerId === SEED_IDS.humanWriter;
-  const src = human ? plazaSrc || skin?.avatar : skin?.avatar;
+  const override = room?.displayAvatars?.[skin?.id === (room ? userSkinForRoom(room) : undefined) ? "user" : "char"];
+  const src = override || (human ? plazaSrc || skin?.avatar : skin?.avatar);
   return (
     <Face
       writerId={skin?.writerId ?? SEED_IDS.humanWriter}

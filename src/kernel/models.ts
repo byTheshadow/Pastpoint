@@ -219,6 +219,8 @@ export type PlayRoom = {
   createdAt: string;
   /** 这一场里的幕。不升 IDB 版本，挂在房间上。 */
   scenes?: PlayScene[];
+  /** Display-only avatars for this room. Shared skins remain unchanged. */
+  displayAvatars?: { user?: string; char?: string };
   /** Opening-time skin definitions, preserved independently of later edits. */
   skinSnapshots?: { left: Skin; right: Skin };
 };

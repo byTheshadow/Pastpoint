@@ -1,3 +1,4 @@
+import "./compose-polish.css";
 import { typingArt } from "./typingArt";
 import "./typing-art.css";
 import { useState } from "react";
@@ -47,16 +48,23 @@ export function TypingStyleSettings() {
     reader.readAsDataURL(file);
   }
   return <section className="xf-type-settings"><h2>打字指示器</h2>
-    <div className="xf-type-options">{[...typingStyles, ...value.custom].map(s =>
-      <div key={s.id}><button type="button" aria-pressed={value.selected === s.id} onClick={() => update({ ...value, selected: s.id })}>
-        <TypingIndicator style={s} /> {s.name}
-      </button>{s.image ? <button type="button" onClick={() => update({ selected: value.selected === s.id ? "dots" : value.selected, custom: value.custom.filter(c => c.id !== s.id) })}>删除</button> : null}</div>
-    )}</div>
-    <label>自定义名称<input value={name} onChange={e => setName(e.target.value)} /></label>
-    <label>动画<select value={motion} onChange={e => setMotion(e.target.value as TypingStyle["motion"])}>
-      <option value="pulse">呼吸</option><option value="wave">起伏</option><option value="still">静止</option>
-    </select></label>
-    <label>上传替换图片<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => { upload(e.target.files?.[0]); e.target.value = ""; }} /></label>
+    <div className="xf-type-picker">
+      <div className="xf-type-preview"><TypingIndicator style={[...typingStyles, ...value.custom].find(s => s.id === value.selected) ?? typingStyles[0]} /></div>
+      <label>当前样式
+        <select value={value.selected} onChange={e => update({ ...value, selected: e.target.value })}>
+          {[...typingStyles, ...value.custom].map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </label>
+    </div>
+    <details className="xf-type-custom">
+      <summary>自定义指示器</summary>
+      <label>自定义名称<input value={name} onChange={e => setName(e.target.value)} /></label>
+      <label>动画<select value={motion} onChange={e => setMotion(e.target.value as TypingStyle["motion"])}>
+        <option value="pulse">呼吸</option><option value="wave">起伏</option><option value="still">静止</option>
+      </select></label>
+      <label>上传替换图片<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => { upload(e.target.files?.[0]); e.target.value = ""; }} /></label>
+      {value.custom.map(s => <button key={s.id} type="button" onClick={() => update({ selected: value.selected === s.id ? "dots" : value.selected, custom: value.custom.filter(c => c.id !== s.id) })}>删除 {s.name}</button>)}
+    </details>
     {error ? <p role="alert">{error}</p> : null}
   </section>;
 }

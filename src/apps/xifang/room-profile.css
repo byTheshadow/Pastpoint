@@ -1,0 +1,39 @@
+.xf-profile-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0 20px; }
+.app-frame .xf-profile-card, .xf-profile-card {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px;
+  min-width: 0; padding: 14px 10px; border: 1px solid var(--line); border-radius: 18px;
+  color: var(--ink); text-align: left;
+  background: radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--deep) 15%, transparent), transparent 75%), var(--card);
+}
+.app-frame .xf-profile-card.is-user, .xf-profile-card.is-user {
+  background: radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--deep) 9%, transparent), transparent 75%), var(--glass);
+}
+.xf-profile-portrait { flex: 0 0 auto; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; padding: 3px; background: var(--glass); }
+.xf-profile-portrait .face-photo { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
+.xf-profile-card-copy { display: grid; gap: 3px; min-width: 0; }
+.xf-profile-card-copy strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xf-profile-card-copy small { color: var(--mute); font-size: 11px; letter-spacing: .05em; }
+.xf-profile-arrow { margin-left: auto; color: var(--deep); }
+.xf-profile-detail-head { margin: 14px 0; }
+.xf-profile-detail-head .xf-profile-card { padding: 18px; }
+.xf-room-avatar-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 12px 0 18px; }
+.xf-room-avatar-edit small, .xf-room-avatar-edit p { flex: 0 0 100%; margin: 0; }
+.xf-room-upload { position: relative; display: inline-flex; overflow: hidden; align-items: center; cursor: pointer; border: 1px solid var(--line); background: var(--glass); border-radius: 12px; padding: 9px 12px; color: var(--deep); font-size: 13px; }
+.xf-room-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.xf-room-upload:focus-within { outline: 2px solid var(--deep); }
+@media (max-width: 380px) { .xf-profile-cards { grid-template-columns: 1fr; } }
+
+/* Full-width character portraits give each role room for its background. */
+.xf-profile-cards { grid-template-columns: 1fr; gap: 12px; }
+.app-frame .xf-profile-card, .xf-profile-card {
+  padding: 18px 16px; min-height: 112px; gap: 14px;
+  background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--deep) 21%, transparent), transparent 80%), var(--card);
+}
+.xf-profile-portrait { padding: 4px; box-shadow: 0 5px 16px color-mix(in srgb, var(--deep) 12%, transparent); }
+.xf-profile-portrait .face-photo { width: 58px; height: 58px; }
+.xf-profile-card-copy strong { font-size: 19px; }
+.xf-profile-preview { font-size: 12px; line-height: 1.45; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.xf-profile-detail-head .xf-profile-card { min-height: 132px; }
+.xf-profile-field { margin-top: 9px; padding: 14px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); }
+.xf-profile-field strong { color: var(--deep); font-size: 13px; }
+.xf-profile-field p { line-height: 1.7; }
