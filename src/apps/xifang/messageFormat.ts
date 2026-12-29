@@ -22,6 +22,9 @@ export function playParts(body: string): PlayPart[] {
   if (end < body.length) parts.push({ type: "text", text: body.slice(end) });
   return parts;
 }
+export function serializePlayParts(parts: PlayPart[]): string {
+  return parts.map(p => p.type === "sms" ? "[短信]" + p.text + "[/短信]" : p.text).join("");
+}
 export function insertSms(draft: string, start: number, end: number) {
   const selected = draft.slice(start, end);
   return { text: draft.slice(0, start) + "[短信]" + selected + "[/短信]" + draft.slice(end),

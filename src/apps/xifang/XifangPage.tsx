@@ -1,3 +1,4 @@
+import { PlayComposerEditor, type PlayComposerHandle } from "./PlayComposerEditor";
 import { PhonePanel } from "./PhonePanel";
 import { RoomMenu } from "./RoomMenu";
 import "./chat-settings.css";
@@ -35,7 +36,7 @@ import { Face } from "../../ui/Face";
 import { FramePortal } from "../../ui/FramePortal";
 import { Modal, type ModalSpec } from "../../ui/Modal";
 
-import { formatPlayMessage, insertSms, playParts } from "./messageFormat";
+import { formatPlayMessage, playParts } from "./messageFormat";
 import { readChatPreferences } from "./chatPreferences";
 import { readTypingStyles, typingStyles, TypingIndicator } from "./typingStyles";
 
@@ -135,7 +136,8 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const skipScroll = useRef(false);
   const [draft, setDraft] = useState("");
   const [ooc, setOoc] = useState(false);
-  const draftRef = useRef<HTMLTextAreaElement>(null);
+  const draftRef = useRef<PlayComposerHandle>(null);
+  const [editorVersion, setEditorVersion] = useState(0);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [phoneShare, setPhoneShare] = useState<RoomMessage["phoneShare"]>();
   const [busy, setBusy] = useState(false);
@@ -257,11 +259,13 @@ function RoomScreen({ roomId }: { roomId: string }) {
     if (!room || busy || saveBusy || room.status !== "open") return;
     const text = draft.trim();
     if (!text) return;
+    if (!ooc && playParts(text).some(p => p.type === "sms" && !p.text.trim())) { setError("请填写短信内容，或移除空卡片。"); return; }
     setBusy(true);
     setError(null);
     try {
       await persistUserLine(room, ooc ? formatPlayMessage(text, "out-of-character") : text, quote ?? undefined);
       setDraft("");
+      setEditorVersion(n => n + 1);
       setQuote(null);
       await reloadMessages();
     } catch (err) {
@@ -538,7 +542,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
                         {msg.phoneShare ? <button type="button" className="phone-message-card" onClick={e => {
                           e.stopPropagation(); setPhoneShare(msg.phoneShare); setPhoneOpen(true);
                         }}>{msg.phoneShare.pageId ? "查看展示页面" : "打开递出的手机"}</button> :
-                          playParts(msg.body).map((part, index) => part.type === "sms" ?
+                          (msg.parts ?? playParts(msg.body)).map((part, index) => part.type === "sms" ?
                             <span key={index} className="phone-sms"><small>短信 · {speakerName} 发给 {mine ? otherName : mineName}</small><span>{part.text}</span></span> :
                             <span key={index}>{part.text}</span> )}
                       </div>
@@ -650,32 +654,20 @@ function RoomScreen({ roomId }: { roomId: string }) {
         ) : null}
         <div className="xf-capsule">
           <div className="xf-compose-caption" aria-hidden="true"><i />{ooc ? "写作者交流" : "戏文"}</div>
-          <textarea
-            rows={2}
-            ref={draftRef}
-            className="xf-input"
-            value={draft}
-            placeholder={ooc ? "写给对方写作者，不进戏" : `以${mineName}说话`}
-            aria-label={ooc ? "皮下商量" : "戏文"}
-            autoComplete="off"
-            onChange={(event) => setDraft(event.target.value)}
-          />
+          <PlayComposerEditor key={editorVersion} editorRef={draftRef} mine={mineName} other={otherName}
+            ooc={ooc} onChange={setDraft} />
           <button
             type="button"
             className={ooc ? "xf-ooc on" : "xf-ooc"}
             aria-pressed={ooc}
+            disabled={playParts(draft).some(p => p.type === "sms")}
             onClick={() => setOoc(value => !value)}
           >
             皮下
           </button>
           <button type="button" className="xf-ooc" disabled={ooc} title="在光标处插入短信片段"
-            onClick={() => {
-              const field = draftRef.current;
-              if (!field) return;
-              const next = insertSms(draft, field.selectionStart, field.selectionEnd);
-              setDraft(next.text);
-              requestAnimationFrame(() => { field.focus(); field.setSelectionRange(next.cursor, next.cursor); });
-            }}>插入短信</button>
+            onMouseDown={event => event.preventDefault()}
+            onClick={() => draftRef.current?.insertSms()}>插入短信</button>
           <button
             type="submit"
             className="trial-ico pri xf-send"

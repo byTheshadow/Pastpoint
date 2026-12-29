@@ -227,6 +227,10 @@ export type PlayRoom = {
 
 export type RoomMessageLayer = "in-character" | "out-of-character";
 
+export type PlayMessagePart =
+  | { type: "text"; text: string }
+  | { type: "sms"; text: string; senderSkinId: SkinId; recipientSkinId: SkinId };
+
 export type RoomMessage = {
   id: MessageId;
   roomId: RoomId;
@@ -235,6 +239,7 @@ export type RoomMessage = {
   layer: RoomMessageLayer;
   important?: boolean;
   phoneShare?: { ownerSkinId: string; pageId?: string };
+  parts?: PlayMessagePart[];
   body: string;
   createdAt: string;
   quote?: { body: string; writerId: WriterId; name?: string };

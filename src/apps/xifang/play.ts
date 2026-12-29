@@ -3,7 +3,7 @@ import { journalOperation } from "@kernel/eventJournal";
 import { scheduleRoomMemory } from "@kernel/memorySchedule";
 import { withResourceLock } from "@kernel/resourceLock";
 import { scopedNotes, readWriterMemories } from "@kernel/memoryAccess";
-import { formatPlayMessage, parsePlayFormat } from "./messageFormat";
+import { formatPlayMessage, parsePlayFormat, playParts } from "./messageFormat";
 import { recordPromptUsage } from "@kernel/promptUsage";
 import { lastPromptInspection } from "@kernel/promptAssembly";
 import { loadMemorySettings } from "@kernel/memorySettings";
@@ -83,6 +83,13 @@ export async function sendOutOfCharacter(room: PlayRoom, body: string, quote?: P
   await putOpenRoomMessage(room, note);
 }
 
+function messageParts(body: string, room: PlayRoom, sender: PlayRoom["leftSkinId"]) {
+  const parts = playParts(body);
+  if (!parts.some(p => p.type === "sms")) return undefined;
+  const recipient = room.leftSkinId === sender ? room.rightSkinId : room.leftSkinId;
+  return parts.map(p => p.type === "sms" ? { ...p, type: "sms" as const, senderSkinId: sender, recipientSkinId: recipient } : { ...p, type: "text" as const });
+}
+
 export async function persistUserLine(room: PlayRoom, body: string, quote?: PlayQuote) {
   const formatted = parsePlayFormat(body);
   if (formatted.isOoc) return sendOutOfCharacter(room, formatted.body, quote);
@@ -95,6 +102,7 @@ export async function persistUserLine(room: PlayRoom, body: string, quote?: Play
     writerId: SEED_IDS.humanWriter,
     layer: "in-character",
     body: text,
+    parts: messageParts(text, room, userSkinForRoom(room)),
     createdAt: new Date().toISOString(),
     quote,
   };
@@ -162,7 +170,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   const replyId = replaced?.id ?? createId<MessageId>("msg");
   const message: RoomMessage = {
     id: replyId, roomId: room.id, skinId: layer === "out-of-character" ? null : other.id, writerId: other.writerId,
-    layer, body, quote: replaced?.quote,
+    layer, body, parts: layer === "in-character" ? messageParts(body, room, other.id) : undefined, quote: replaced?.quote,
     createdAt: replaced?.createdAt ?? new Date().toISOString(),
   };
   await kernel.bus.publishCommitted("xifang", {
