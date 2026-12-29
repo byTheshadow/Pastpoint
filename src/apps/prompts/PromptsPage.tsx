@@ -8,7 +8,7 @@ import "./prompts.css";
 export function PromptsPage() {
   return <AppPane appId="prompts">
     <div className="prompt-workshop">
-      <Link className="prompt-back" to="/"><ChevronLeft size={15} />回河面</Link>
+      <Link className="prompt-back" to="/"><ChevronLeft size={15} />返回主页</Link>
       <header className="prompt-hero">
         <span className="prompt-eyebrow">PERSONAL STUDIO</span>
         <h1>提示词</h1>

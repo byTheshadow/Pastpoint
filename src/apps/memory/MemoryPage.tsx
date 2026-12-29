@@ -281,8 +281,8 @@ export function MemoryPage() {
 
   return (
     <AppPane appId="memory">
-      <Link className="kl-home" to="/" aria-label="回河面">
-        回河面
+      <Link className="kl-home" to="/" aria-label="返回主页">
+        返回主页
       </Link>
       <div className="mem-ambient" aria-hidden="true">
         <i className="mem-orb mem-orb-1" />

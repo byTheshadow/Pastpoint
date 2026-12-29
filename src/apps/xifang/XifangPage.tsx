@@ -27,10 +27,12 @@ import {
   type PlayQuote,
 } from "./play";
 import { SEED_IDS } from "@kernel/seed";
-import { ChevronDown, ChevronLeft, Plus, Quote, RotateCcw, Send, Sparkles, Trash2, X } from "../../ui/icons";
+import { ChevronDown, ChevronLeft, Plus, Quote, RotateCcw, Send, Settings, Sparkles, Trash2, X } from "../../ui/icons";
 import { Face } from "../../ui/Face";
 import { FramePortal } from "../../ui/FramePortal";
 import { Modal, type ModalSpec } from "../../ui/Modal";
+
+import { readChatPreferences } from "./chatPreferences";
 
 export function XifangPage() {
   const { roomId } = useParams();
@@ -51,7 +53,7 @@ function RoomList() {
   return (
     <AppPane appId="xifang">
       <Link className="kl-home" to="/">
-        回河面
+        返回主页
       </Link>
       <header className="xf-list-head">
         <h1>对戏</h1>
@@ -133,6 +135,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const [promoting, setPromoting] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
   const [dialog, setDialog] = useState<ModalSpec | null>(null);
+  const [chatPrefs] = useState(readChatPreferences);
   const [generating, setGenerating] = useState(false);
   const generation = useRef<AbortController | null>(null);
   useEffect(() => () => { generation.current?.abort(); }, [roomId]);
@@ -406,39 +409,29 @@ function RoomScreen({ roomId }: { roomId: string }) {
     ?? [room.skinSnapshots?.left, room.skinSnapshots?.right].find(skin => skin?.id === otherId);
   const mineName = mineSkin?.name ?? names.get(mineId) ?? "末班乘客";
   const otherName = otherSkin?.name ?? names.get(otherId) ?? "皮";
+
   const scenes = room.scenes ?? [];
   const stream = mergeStream(scenes, messages);
 
   return (
     <AppPane appId="xifang" tone="chat">
-      <Link className="kl-home" to="/">
-        回河面
-      </Link>
       <div className="xf-mist" aria-hidden="true">
         <i className="xf-mist-orb xf-mist-tr" />
         <i className="xf-mist-orb xf-mist-bl" />
       </div>
-      <div className="chat xf-chat">
+      <div className={"chat xf-chat" + (chatPrefs.compact ? " is-compact" : "")}>
         <header className="xf-head">
           <Link className="xf-back" to="/xifang" aria-label="回到对戏">
             <ChevronLeft size={18} strokeWidth={2} />
           </Link>
           <div className="xf-head-right">
-            <div className="xf-head-pair">
-              <span className="xf-top-av" title={otherName}>
-                <PlayFace skin={otherSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={0} />
-              </span>
-              <span className="xf-top-av" title={mineName}>
-                <PlayFace skin={mineSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={80} />
-              </span>
-            </div>
-            {room.status === "archived" ? <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => requestSave(false)}>整理存档</button> : null}
+            {room.status === "archived" ? <button type="button" className="xf-action" disabled={saveBusy} title="整理存档" aria-label="整理存档" onClick={() => requestSave(false)}><ArchiveAction /></button> : null}
             {room.status === "open" ? <>
-              <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => requestSave(false)}>存档</button>
-              <button type="button" className="xf-formal" disabled={saveBusy} onClick={() => requestSave(true)}>结戏</button>
+              <button type="button" className="xf-action" disabled={saveBusy} title="存档" aria-label="存档" onClick={() => requestSave(false)}><ArchiveAction /></button>
+              <button type="button" className="xf-action" disabled={saveBusy} title="结戏" aria-label="结戏" onClick={() => requestSave(true)}><EndAction /></button>
             </> : null}
-            <button type="button" className="xf-formal" disabled={busy || saveBusy || generating} onClick={requestDeleteRoom}>删除窗口</button>
-            {room.status === "open" && room.stage === "try" ? (
+            <button type="button" className="xf-action" title="删除窗口" aria-label="删除窗口" disabled={busy || saveBusy || generating} onClick={requestDeleteRoom}><Trash2 size={17} /></button>
+            <button type="button" className="xf-action" title="聊天设置" aria-label="聊天设置" onClick={() => navigate("/xifang/" + encodeURIComponent(room.id) + "/settings")}><Settings size={17} /></button>            {room.status === "open" && room.stage === "try" ? (
               <button type="button" className="xf-formal" disabled={promoting || saveBusy} onClick={() => void promote()}>
                 {promoting ? "正在开场…" : "开正式场"}
               </button>
@@ -536,7 +529,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
                 key={msg.id}
                 className={`m ${oocLine ? "ooc" : ""} ${mine ? "me" : ""}${openActsId === msg.id ? " is-open" : ""}`.trim()}
               >
-                {oocLine ? null : (
+                {oocLine || !chatPrefs.avatars ? null : (
                   <span className="xf-msg-avatar" aria-hidden="true">
                     <PlayFace skin={speakerSkin} plazaSrc={plazaSrc} plazaNick={plazaNick} size={34} delay={0} />
                   </span>
@@ -552,7 +545,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
                     </div>
                   ) : (
                     <>
-                      <div className="xf-speaker">{speakerName}</div>
+                      {chatPrefs.speakers ? <div className="xf-speaker">{speakerName}</div> : null}
                       <div
                         className="bubble xf-letter"
                         onClick={() => setOpenActsId((cur) => (cur === msg.id ? null : msg.id))}
@@ -766,6 +759,17 @@ function RoomScreen({ roomId }: { roomId: string }) {
       ) : null}
     </AppPane>
   );
+}
+
+function ArchiveAction() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M9 13h6" />
+  </svg>;
+}
+function EndAction() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 21V4m0 1c5-4 9 4 15 0v11c-6 4-10-4-15 0" />
+  </svg>;
 }
 
 function PlayFace({

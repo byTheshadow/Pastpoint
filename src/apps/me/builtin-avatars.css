@@ -4,3 +4,51 @@
 .app-frame .builtin-avatar-grid button { display: grid; place-items: center; gap: 4px; padding: 7px 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 12px; }
 .builtin-avatar-grid img { width: min(52px, 100%); aspect-ratio: 1; border-radius: 12px; }
 .app-frame .builtin-avatar-grid button.is-selected { border-color: var(--blue); box-shadow: 0 0 0 2px var(--gl2); }
+/* Keep the avatar picker on its own row in the profile card. */
+.app-pane[data-app="me"] .me-plaza {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin: 14px 0;
+}
+.app-pane[data-app="me"] .me-plaza-copy { min-width: 0; }
+.app-pane[data-app="me"] .me-plaza .builtin-avatar-picker {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 2px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.app-pane[data-app="me"] .me-plaza-acts { gap: 6px; }
+.app-pane[data-app="me"] .builtin-avatar-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 340px) {
+  .app-pane[data-app="me"] .builtin-avatar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.app-pane[data-app="me"] .me-hero.is-edit .me-nick-field .visually-hidden,
+.app-pane[data-app="me"] .me-hero.is-edit .me-sign-field .visually-hidden {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0 0 5px;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 650;
+}
+.app-pane[data-app="me"] .me-hero.is-edit .me-nick,
+.app-pane[data-app="me"] .me-hero.is-edit .me-sign {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 9px 12px;
+}
+.app-pane[data-app="me"] .me-hero.is-edit .me-sign { margin: 0; }
+.app-pane[data-app="me"] .me-hero.is-edit .me-sign-field { margin-top: 10px; }

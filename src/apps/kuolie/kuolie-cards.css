@@ -39,3 +39,13 @@
 .app-frame .kl-feed .kl-card[data-face="strip"] .kl-card-avatar { border-radius: 5px; }
 .app-frame .kl-feed .kl-card[data-face="box"] .kl-card-tags span { border-radius: 5px; }
 .app-frame .kl-feed .kl-card[data-face="editorial"] .kl-card-identity h3 { font-family: serif; }
+
+/* Profile images fill the avatar circle without a second colored backing. */
+.app-frame .kl-card-avatar,
+.app-frame .kl-face-mark {
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+.app-frame .kl-card-avatar .face-photo,
+.app-frame .kl-face-mark .face-photo { border-radius: 50%; }

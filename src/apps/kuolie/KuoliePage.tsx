@@ -509,8 +509,8 @@ export function KuoliePage() {
 
   return (
     <AppPane appId="kuolie">
-      <Link className="kl-home" to="/" aria-label="回河面">
-        回河面
+      <Link className="kl-home" to="/" aria-label="返回主页">
+        返回主页
       </Link>
       <div className="kl-tools">
         {ties ? null : (

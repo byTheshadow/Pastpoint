@@ -649,7 +649,7 @@ const SKIN_PANES: { id: SkinPane; label: string }[] = [
   { id: "extra", label: "补充" },
 ];
 
-function SkinDialog({
+export function SkinDialog({
   skin,
   onClose,
   onSaved,

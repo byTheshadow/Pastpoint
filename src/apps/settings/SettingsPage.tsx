@@ -1,3 +1,4 @@
+import { SelectControl } from "../../ui/SelectControl";
 import { MemoryFields } from "./MemoryFields";
 import { useEffect, useRef, useState } from "react";
 import { AppPane } from "@apps/_shared/AppPane";
@@ -430,7 +431,7 @@ export function SettingsPage() {
             <span>
               <b>模型</b>
             </span>
-            <select
+            <SelectControl
               value={model}
               onChange={(event) => setModel(event.target.value)}
               disabled={models.length === 0 && !model}
@@ -442,7 +443,7 @@ export function SettingsPage() {
                   {id}
                 </option>
               ))}
-            </select>
+            </SelectControl>
           </label>
         </div>
       </section>
@@ -494,7 +495,7 @@ export function SettingsPage() {
             <span>
               <b>备用模型</b>
             </span>
-            <select
+            <SelectControl
               value={fbModel}
               onChange={(event) => setFbModel(event.target.value)}
               aria-label="备用模型"
@@ -505,7 +506,7 @@ export function SettingsPage() {
                   {id}
                 </option>
               ))}
-            </select>
+            </SelectControl>
           </label>
           <div className="paper-row">
             <span>

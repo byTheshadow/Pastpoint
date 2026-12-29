@@ -1,3 +1,4 @@
+import { SelectControl } from "../../ui/SelectControl";
 import { useState } from "react";
 import type { Skin, PlayRoom } from "@kernel/models";
 import { createId, type RoomId } from "@kernel/ids";
@@ -46,14 +47,14 @@ export function NewRoom({ skins }: { skins: Skin[] }) {
       <h3 id="xf-new-title">新建对戏窗口</h3>
       <p className="xf-dialog-intro">选择双方皮设。开场时会保留皮设快照，之后修改皮设不会改变这一场。</p>
       <div className="xf-dialog-fields">
-        <label>我的皮设<select value={myId || mine[0]?.id || ""} onChange={e => setMyId(e.target.value)}>
+        <label>我的皮设<SelectControl value={myId || mine[0]?.id || ""} onChange={e => setMyId(e.target.value)}>
           {!mine.length && <option value="">暂无我的皮设</option>}
           {mine.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select></label>
-        <label>对方皮设<select value={otherId || others[0]?.id || ""} onChange={e => setOtherId(e.target.value)}>
+        </SelectControl></label>
+        <label>对方皮设<SelectControl value={otherId || others[0]?.id || ""} onChange={e => setOtherId(e.target.value)}>
           {!others.length && <option value="">暂无对方皮设</option>}
           {others.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select></label>
+        </SelectControl></label>
         <label>本场关系或设定<input value={relation} onChange={e => setRelation(e.target.value)} placeholder="可选，写下这场的关系或设定" /></label>
       </div>
       {error && <p role="alert">{error}</p>}

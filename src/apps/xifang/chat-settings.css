@@ -1,0 +1,57 @@
+.app-frame .xf-settings-scrim { padding: 16px; align-items: flex-end; }
+.app-frame .xf-settings-panel {
+  width: min(100%, 440px); max-height: min(84dvh, 720px); overflow: auto;
+  padding: 22px; border: 1px solid var(--line); border-radius: 24px;
+  background: var(--card); color: var(--ink); box-shadow: var(--tape-shadow);
+}
+.xf-settings-panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.xf-settings-panel header small, .xf-settings-panel small, .xf-settings-note { color: var(--mute); font-size: 12px; }
+.xf-settings-panel h2 { margin: 2px 0; color: var(--ink); font-size: 24px; }
+.xf-settings-panel h3 { margin: 20px 0 9px; font-size: 15px; color: var(--deep); }
+.app-frame .xf-settings-close, .app-frame .xf-settings-return, .app-frame .xf-settings-links button,
+.app-frame .xf-settings-edit button {
+  border: 1px solid var(--line); color: var(--ink); background: var(--glass);
+  border-radius: 12px; padding: 9px 12px;
+}
+.xf-settings-links { display: grid; gap: 7px; }
+.app-frame .xf-settings-links button { display: flex; justify-content: space-between; text-align: left; }
+.xf-settings-switches > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.xf-settings-switches strong, .xf-settings-switches small { display: block; }
+.app-frame button.xf-setting-switch { width: 42px; height: 24px; flex: 0 0 42px; border-radius: 99px; background: var(--off); border: 1px solid var(--line); padding: 3px; }
+.xf-setting-switch i { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--mute); }
+.app-frame button.xf-setting-switch.is-on { background: var(--deep); border-color: var(--deep); }
+.xf-setting-switch.is-on i { transform: translateX(17px); background: #fff; }
+.xf-settings-help, .xf-settings-edit, .xf-settings-note { margin-top: 16px; font-size: 13px; color: var(--mute); line-height: 1.6; }
+.xf-settings-help summary { cursor: pointer; color: var(--deep); font-weight: 650; }
+.xf-profile-field { padding: 9px 0; border-top: 1px solid var(--line); }
+.xf-profile-field p { margin: 3px 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mute); }
+.app-frame .xf-settings-return { margin-top: 14px; }
+.app-frame .xf-settings-edit button { color: white; background: var(--deep); }
+.app-frame .xf-chat .xf-head { gap: 6px; }
+.app-frame .xf-chat .xf-head-right { gap: 5px; }
+.app-frame .xf-chat button.xf-action {
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--deep);
+}
+.app-frame .xf-chat button.xf-action:disabled { opacity: .5; }
+.xf-chat.is-compact .xf-story .m { margin-block: 0; }
+.xf-chat.is-compact .xf-story { gap: 6px; }
+
+/* Standalone chat settings page. */
+.xf-settings-page { width: min(100%, 560px); margin: 0 auto; padding: 16px 4px 40px; color: var(--ink); }
+.app-frame .xf-settings-back {
+  display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: 99px;
+  background: var(--glass); color: var(--deep); font-size: 13px;
+}
+.xf-settings-page > header { padding: 25px 0 16px; }
+.xf-settings-page > header small { color: var(--mute); letter-spacing: .12em; }
+.xf-settings-page > header h1 { margin: 3px 0; font-size: clamp(30px, 7vw, 44px); color: var(--ink); }
+.xf-settings-page > header p { margin: 0; color: var(--mute); }
+.xf-settings-page .xf-settings-panel {
+  width: 100%; max-height: none; overflow: visible; padding: 20px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+}
+.xf-settings-page .xf-settings-panel h2 { font-size: 17px; margin: 18px 0 10px; color: var(--deep); }
+.xf-settings-page .xf-settings-panel h2:first-child { margin-top: 0; }
+.xf-settings-page .xf-settings-switches { margin-bottom: 16px; }

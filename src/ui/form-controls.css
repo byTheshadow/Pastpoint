@@ -1,0 +1,86 @@
+.select-control {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.app-frame .select-control-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.select-control-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-control-trigger i {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin: -4px 3px 0 0;
+  border: solid var(--mute);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+}
+.select-control-trigger[aria-expanded="true"] i { margin-top: 4px; transform: rotate(225deg); }
+.app-frame .select-control-trigger:focus-visible,
+.app-frame input[type="checkbox"]:not(.paper-switch input):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.app-frame .select-control-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.select-control-menu {
+  z-index: 1000;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--deep) 23%, transparent);
+}
+.select-control-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.select-control-option.is-active { background: var(--gl1); color: var(--ink); }
+.select-control-option.is-selected { color: var(--deep); font-weight: 700; }
+.select-control-option[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.app-frame input[type="checkbox"]:not(.paper-switch input) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  margin: 0;
+  border: 1px solid var(--mute);
+  border-radius: 5px;
+  background: var(--card);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.app-frame input[type="checkbox"]:not(.paper-switch input):checked {
+  border-color: var(--deep);
+  background-color: var(--deep);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10 4 4 8-9' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+.app-frame input[type="checkbox"]:not(.paper-switch input):disabled { opacity: .55; cursor: not-allowed; }

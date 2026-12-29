@@ -9,6 +9,7 @@ import { StoreGate } from "@apps/_shared/StoreGate";
 const KuoliePage = lazy(() => import("@apps/kuolie/KuoliePage"));
 const YuexiPage = lazy(() => import("@apps/yuexi/YuexiPage"));
 const XifangPage = lazy(() => import("@apps/xifang/XifangPage"));
+const ChatSettingsPage = lazy(() => import("@apps/xifang/ChatSettings"));
 const XiluPage = lazy(() => import("@apps/xilu/XiluPage"));
 const MessagesPage = lazy(() => import("@apps/messages/MessagesPage"));
 const MePage = lazy(() => import("@apps/me/MePage"));
@@ -44,6 +45,7 @@ export const router = createHashRouter([
       { path: "yuexi", element: sandbox("yuexi", YuexiPage) },
       { path: "xifang", element: sandbox("xifang", XifangPage) },
       { path: "xifang/:roomId", element: sandbox("xifang", XifangPage) },
+      { path: "xifang/:roomId/settings", element: sandbox("xifang", ChatSettingsPage) },
       { path: "xilu", element: sandbox("xilu", XiluPage) },
       { path: "messages", element: sandbox("messages", MessagesPage) },
       { path: "me", element: sandbox("me", MePage) },

@@ -59,7 +59,7 @@ export function AppShell() {
   return (
     <div className="app-frame" data-theme="paper" data-frame="phone">
       <PaperDefs />
-      <Link className="quiet-back" to="/" aria-label="回河面">
+      {!/^\/xifang\/[^/]+/.test(location.pathname) ? <Link className="quiet-back" to="/" aria-label="返回主页">
         {icon ? (
           <span className="icw quiet">
             <GlassIcon name={icon} size={22} />
@@ -67,8 +67,8 @@ export function AppShell() {
         ) : (
           <span aria-hidden="true">‹</span>
         )}
-        <span>回河面</span>
-      </Link>
+        <span>返回主页</span>
+      </Link> : null}
       <main className="app-body">
         <Outlet />
       </main>

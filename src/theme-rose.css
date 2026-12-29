@@ -77,9 +77,24 @@ html[data-home-skin="rose"] .app-frame button.prompt-primary {
 html[data-home-skin="rose"] .app-frame textarea.prompt-textarea {
   background: #fff9fb; color: #38212c; border-color: #e6c4d3;
 }
+/* Original rose-quartz icons are used only in the rose theme. */
+html[data-home-skin="rose"] .mark-hero img { content: url("/icons/rose/duixi.png"); }
+html[data-home-skin="rose"] .mark-folder img { content: url("/icons/rose/kuolie.png"); }
+html[data-home-skin="rose"] .mark-cal img { content: url("/icons/rose/yuexi.png"); }
+html[data-home-skin="rose"] .mark-xilu img { content: url("/icons/rose/xilu.png"); }
+html[data-home-skin="rose"] .home-collage-tag.tag-a img { content: url("/icons/rose/worldbook.png"); }
+html[data-home-skin="rose"] .home-collage-tag.tag-b img { content: url("/icons/rose/memory.png"); }
+html[data-home-skin="rose"] .home-collage-tag.tag-c img { content: url("/icons/rose/me.png"); }
 html[data-home-skin="rose"] .home-collage-mark img,
 html[data-home-skin="rose"] .home-collage-tag img {
-  filter: grayscale(1) sepia(.35) saturate(1.8) hue-rotate(292deg) contrast(1.08);
+  filter: drop-shadow(0 4px 8px rgba(124, 63, 87, .24));
+}
+html[data-home-skin="rose"] .home-collage-gear svg { display: none; }
+html[data-home-skin="rose"] .home-collage-gear::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  background: center / contain no-repeat url("/icons/rose/settings.png");
 }
 html[data-home-skin="rose"] {
   --tone-0b2140: rgb(68, 24, 41);

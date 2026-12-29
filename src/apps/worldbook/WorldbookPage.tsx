@@ -1,3 +1,4 @@
+import { SelectControl } from "../../ui/SelectControl";
 import type { Skin, PlayRoom } from "@kernel/models";
 import type { SkinId, RoomId } from "@kernel/ids";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -110,8 +111,8 @@ export function WorldbookPage() {
 
   return (
     <AppPane appId="worldbook">
-      <Link className="kl-home" to="/" aria-label="回河面">
-        回河面
+      <Link className="kl-home" to="/" aria-label="返回主页">
+        返回主页
       </Link>
       <div className="wb-grain" aria-hidden="true" />
 
@@ -542,17 +543,17 @@ function BookEditor({
             {scope !== "kuolie" ? <>
             <p className="wb-help">绑定皮设或窗口后，仅在对戏戏文中生效。</p>
             <label className="wb-field wb-select-field">绑定皮设
-              <select value={skinId} onChange={e => { setSkinId(e.target.value); setRoomId(""); }}>
+              <SelectControl value={skinId} onChange={e => { setSkinId(e.target.value); setRoomId(""); }}>
                 <option value="">不限</option>
                 {skins.rows.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              </SelectControl>
             </label>
             <label className="wb-field wb-select-field">绑定窗口
-              <select value={roomId} onChange={e => setRoomId(e.target.value)}>
+              <SelectControl value={roomId} onChange={e => setRoomId(e.target.value)}>
                 <option value="">不限</option>
                 {rooms.rows.filter(r => !skinId || r.leftSkinId === skinId || r.rightSkinId === skinId)
                   .map(r => <option key={r.id} value={r.id}>{r.relation || r.id}</option>)}
-              </select>
+              </SelectControl>
             </label>
             </> : null}
             <p className="wb-label">封面色</p>
@@ -685,7 +686,7 @@ function EntryEditor({
             {initial ? (
               <label className="wb-field">
                 所属世界书
-                <select value={destinationId} onChange={event => {
+                <SelectControl value={destinationId} onChange={event => {
                   const id = event.target.value;
                   const book = books.find(row => row.id === id);
                   if (!book) return;
@@ -694,7 +695,7 @@ function EntryEditor({
                   setDestinationId(id as WorldbookBookId);
                 }}>
                   {books.map(book => <option key={book.id} value={book.id}>{book.title}</option>)}
-                </select>
+                </SelectControl>
                 {moving ? <small>保存后移入目标书，生效范围随目标书调整。请确认下方生成场景。</small> : null}
               </label>
             ) : null}
