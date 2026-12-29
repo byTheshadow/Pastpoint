@@ -45,28 +45,28 @@ export default function ChatSettingsPage() {
       <Link className="xf-settings-back" to={room ? "/xifang/" + encodeURIComponent(room.id) : "/xifang"}>
         <ChevronLeft size={16} /> {room ? "返回本场" : "返回对戏列表"}
       </Link>
-      <header><small>对戏 · 聊天界面</small><h1>聊天设置</h1><p>{room?.relation || "本场的角色与显示偏好"}</p></header>
+      <header><small>对戏 / 本场</small><h1>聊天设置</h1><p>{room?.relation || "本场的角色与显示偏好"}</p></header>
       <StoreGate status={status} onRetry={() => { rooms.reload(); skins.reload(); }}>
         {!room ? <p role="status">找不到这一场。</p> : <section className="xf-settings-panel">
           {panel === "settings" ? <>
-            <h2>角色设定</h2>
+            <section className="xf-settings-group"><h2>角色设定</h2>
             <div className="xf-profile-cards">
               <RoomProfileCard skin={other} side="char" avatar={room.displayAvatars?.char ?? other?.avatar} onClick={() => setPanel("other")} />
               <RoomProfileCard skin={mine} side="user" avatar={room.displayAvatars?.user ?? mine?.avatar} onClick={() => setPanel("mine")} />
             </div>
-            <h2>显示偏好</h2>
+            </section><section className="xf-settings-group"><h2>显示偏好</h2>
             <div className="xf-settings-switches">{switches.map(([key, title, desc]) =>
               <div key={key}><span><strong>{title}</strong><small>{desc}</small></span>
                 <button type="button" role="switch" aria-label={title} aria-checked={prefs[key]}
                   className={"xf-setting-switch" + (prefs[key] ? " is-on" : "")}
                   onClick={() => { const next = { ...prefs, [key]: !prefs[key] }; setPrefs(next); saveChatPreferences(next); }}><i /></button>
               </div>)}</div>
-            <TypingStyleSettings />
+            </section><section className="xf-settings-group"><TypingStyleSettings /></section>
             <details className="xf-settings-help">
               <summary>存档、结戏与删除的区别</summary>
               <p>存档会收藏当前戏文并尝试整理记忆，窗口仍可继续。结戏会保存并关闭这一场，之后可以查看和整理，不能继续发送。删除窗口会移除窗口和消息，已存档的戏文及整理好的记忆仍保留。</p>
             </details>
-            <DeleteRoomControl room={room} />
+            <details className="xf-settings-help xf-settings-danger"><summary>删除窗口</summary><DeleteRoomControl room={room} /></details>
           </> : <>
             <button type="button" className="xf-settings-return" onClick={() => setPanel("settings")}>← 返回聊天设置</button>
             <div className="xf-profile-detail-head">

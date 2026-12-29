@@ -141,7 +141,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   const reply = await chatCompletions(await loadLlmConfig(), [
     { role: "system", content: "格式规则：[皮下] 开头表示写作者本人发给另一位写作者的戏外消息。没有此标记的正文表示角色戏文。看到 [皮下] 时，以写作者身份理解和回应，可商量戏路、节奏与边界。你也可以主动输出 [皮下] 加正文进行必要的沟通，避免频繁打断。皮下内容和本我记忆仅供写作者理解与协作，角色不能因此知道戏外信息。只输出消息正文。皮下消息以 [皮下] 开头。普通戏文不加标记。" },
     ...turns,
-    { role: "user", content: "短信属于戏内消息，可用 [短信] 开头输出短信正文，发送者为当前角色，接收者为对方角色。普通戏文不加标记。" },
+    { role: "user", content: "短信属于戏内消息，可在戏文中用 [短信]短信正文[/短信] 标记短信片段，普通戏文可写在片段前后。也可单独输出短信，发送者为当前角色，接收者为对方角色。普通戏文不加标记。" },
     { role: "user", content: "近期写作者交流及本我记忆（仅供写作者参考）：\n" + JSON.stringify({ writerTalk, writerContext }) + (lastIsOoc ? "\n最后一条是皮下消息，请以 [皮下] 开头回应。" : "\n请继续当前场景，必要时可主动皮下沟通。") },
   ], "play", { signal });
   const formatted = parsePlayFormat(reply);

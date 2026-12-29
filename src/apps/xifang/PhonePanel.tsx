@@ -4,6 +4,7 @@ import { canViewPhone, loadPhone, newPhone, savePhone, viewPhonePage, type Phone
 import { chatCompletions } from "@kernel/llm";
 import { loadLlmConfig } from "@apps/settings/config";
 import { createId } from "@kernel/ids";
+import { SelectControl } from "../../ui/SelectControl";
 import { FramePortal } from "../../ui/FramePortal";
 import "./phone.css";
 
@@ -114,9 +115,9 @@ export function PhonePanel({ room, mine, other, onClose, onShare, initialShare }
   return <FramePortal><div className="phone-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
     <section className="phone-panel" role="dialog" aria-modal="true" aria-label="虚拟手机">
       <header className="phone-toolbar">
-        <select aria-label="选择手机持有者" value={owner.id} disabled={busy} onChange={e => setOwner(e.target.value === mine.id ? mine : other)}>
+        <SelectControl aria-label="选择手机持有者" value={owner.id} disabled={busy} onChange={e => setOwner(e.target.value === mine.id ? mine : other)}>
           <option value={mine.id}>{mine.name}的手机</option><option value={other.id}>{other.name}的手机</option>
-        </select>
+        </SelectControl>
         <button onClick={onClose} disabled={busy}>关闭</button>
       </header>
       <div className="phone-device"><div className="phone-screen">

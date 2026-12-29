@@ -15,11 +15,12 @@ type Props = {
   promoting: boolean;
   onSave: (close: boolean) => void;
   onSettings: () => void;
+  onPhone: () => void;
   onScene: () => void;
   onPromote: () => void;
 };
 
-export function RoomMenu({ open, busy, canPromote, promoting, onSave, onSettings, onScene, onPromote }: Props) {
+export function RoomMenu({ open, busy, canPromote, promoting, onSave, onSettings, onPhone, onScene, onPromote }: Props) {
   const [expanded, setExpanded] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -47,6 +48,7 @@ export function RoomMenu({ open, busy, canPromote, promoting, onSave, onSettings
     <div className="xf-menu-reveal" aria-hidden={!expanded}>
       <div className="xf-menu-clip"><div className="xf-menu-panel">
         <button type="button" tabIndex={expanded ? 0 : -1} onClick={run(onSettings)}><Settings size={17} />聊天设置</button>
+        <button type="button" tabIndex={expanded ? 0 : -1} onClick={run(onPhone)}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10 5h4m-3 14h2" /></svg>虚拟手机</button>
         {open ? <button type="button" tabIndex={expanded ? 0 : -1} disabled={busy} onClick={run(onScene)}><Plus size={17} />开启新的一幕</button> : null}
         {canPromote ? <button type="button" tabIndex={expanded ? 0 : -1} disabled={busy || promoting} onClick={run(onPromote)}><Flag size={17} />{promoting ? "正在开场…" : "开正式场"}</button> : null}
         <button type="button" tabIndex={expanded ? 0 : -1} disabled={busy} onClick={run(() => onSave(false))}><Archive size={17} />{open ? "存档" : "整理存档"}</button>

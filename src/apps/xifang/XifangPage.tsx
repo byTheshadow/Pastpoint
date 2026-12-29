@@ -35,7 +35,7 @@ import { Face } from "../../ui/Face";
 import { FramePortal } from "../../ui/FramePortal";
 import { Modal, type ModalSpec } from "../../ui/Modal";
 
-import { formatPlayMessage } from "./messageFormat";
+import { formatPlayMessage, insertSms, playParts } from "./messageFormat";
 import { readChatPreferences } from "./chatPreferences";
 import { readTypingStyles, typingStyles, TypingIndicator } from "./typingStyles";
 
@@ -135,7 +135,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const skipScroll = useRef(false);
   const [draft, setDraft] = useState("");
   const [ooc, setOoc] = useState(false);
-  const [sms, setSms] = useState(false);
+  const draftRef = useRef<HTMLTextAreaElement>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [phoneShare, setPhoneShare] = useState<RoomMessage["phoneShare"]>();
   const [busy, setBusy] = useState(false);
@@ -260,9 +260,8 @@ function RoomScreen({ roomId }: { roomId: string }) {
     setBusy(true);
     setError(null);
     try {
-      await persistUserLine(room, ooc ? formatPlayMessage(text, "out-of-character") : sms ? "[短信] " + text : text, quote ?? undefined);
+      await persistUserLine(room, ooc ? formatPlayMessage(text, "out-of-character") : text, quote ?? undefined);
       setDraft("");
-      setSms(false);
       setQuote(null);
       await reloadMessages();
     } catch (err) {
@@ -423,10 +422,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
           <Link className="xf-back" to="/xifang" aria-label="回到对戏">
             <ChevronLeft size={18} strokeWidth={2} />
           </Link>
-          <button type="button" className="pill" onClick={() => { setPhoneShare(undefined); setPhoneOpen(true); }}>虚拟手机</button>
           <RoomMenu open={room.status === "open"} busy={busy || saveBusy || generating}
             canPromote={room.status === "open" && room.stage === "try"} promoting={promoting}
-            onSave={requestSave}
+            onSave={requestSave} onPhone={() => { setPhoneShare(undefined); setPhoneOpen(true); }}
             onSettings={() => navigate("/xifang/" + encodeURIComponent(room.id) + "/settings")}
             onScene={() => setSceneOpen(true)} onPromote={() => void promote()} />
         </header>
@@ -540,7 +538,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
                         {msg.phoneShare ? <button type="button" className="phone-message-card" onClick={e => {
                           e.stopPropagation(); setPhoneShare(msg.phoneShare); setPhoneOpen(true);
                         }}>{msg.phoneShare.pageId ? "查看展示页面" : "打开递出的手机"}</button> :
-                          /^\[短信\]\s*/.test(msg.body) ? <span className="phone-sms"><small>短信 · {speakerName} 发给 {mine ? otherName : mineName}</small><span>{msg.body.replace(/^\[短信\]\s*/, "")}</span></span> : msg.body}
+                          playParts(msg.body).map((part, index) => part.type === "sms" ?
+                            <span key={index} className="phone-sms"><small>短信 · {speakerName} 发给 {mine ? otherName : mineName}</small><span>{part.text}</span></span> :
+                            <span key={index}>{part.text}</span> )}
                       </div>
                     </>
                   )}
@@ -652,6 +652,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           <div className="xf-compose-caption" aria-hidden="true"><i />{ooc ? "写作者交流" : "戏文"}</div>
           <textarea
             rows={2}
+            ref={draftRef}
             className="xf-input"
             value={draft}
             placeholder={ooc ? "写给对方写作者，不进戏" : `以${mineName}说话`}
@@ -663,12 +664,18 @@ function RoomScreen({ roomId }: { roomId: string }) {
             type="button"
             className={ooc ? "xf-ooc on" : "xf-ooc"}
             aria-pressed={ooc}
-            onClick={() => { setOoc(value => !value); setSms(false); }}
+            onClick={() => setOoc(value => !value)}
           >
             皮下
           </button>
-          <button type="button" className={sms ? "xf-ooc on" : "xf-ooc"} aria-pressed={sms}
-            onClick={() => { setSms(v => !v); setOoc(false); }}>短信</button>
+          <button type="button" className="xf-ooc" disabled={ooc} title="在光标处插入短信片段"
+            onClick={() => {
+              const field = draftRef.current;
+              if (!field) return;
+              const next = insertSms(draft, field.selectionStart, field.selectionEnd);
+              setDraft(next.text);
+              requestAnimationFrame(() => { field.focus(); field.setSelectionRange(next.cursor, next.cursor); });
+            }}>插入短信</button>
           <button
             type="submit"
             className="trial-ico pri xf-send"

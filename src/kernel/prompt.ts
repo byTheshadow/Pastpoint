@@ -26,7 +26,7 @@ export const IRON_LAWS = [
 const SPECIAL_MESSAGE_RULES = [
   "引用内容是被引用的原话，结合当前发言理解。",
   "皮下备注属于写作者交流，不写进戏文。",
-  "以 [短信] 开头表示角色发给对方的戏内短信。",
+  "用 [短信]正文[/短信] 标记角色发给对方的戏内短信，可与戏文混排。",
 ].join("\n");
 
 export function pipesForScope(scope: WorldbookScope): WorldbookPipe[] {

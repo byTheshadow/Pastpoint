@@ -62,3 +62,14 @@
 .is-expanded .xf-menu-panel button:nth-child(5) { animation-delay: .1s; }
 @keyframes xf-menu-item-in { from { opacity: 0; translate: 6px 0; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .is-expanded .xf-menu-panel button { animation: none; } }
+
+/* The menu keeps its items at a readable width and scrolls within the frame. */
+.xf-menu-reveal { width: min(410px, calc(100vw - 94px)); }
+.xf-menu-clip { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.xf-menu-panel { width: max-content; min-width: 100%; box-sizing: border-box; }
+.app-frame .xf-menu-panel button { flex: 1 0 62px; padding: 7px 7px; font-size: 11px; }
+.xf-menu-clip:focus-within { scroll-behavior: smooth; }
+
+.xf-menu-clip { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--deep) 28%, transparent) transparent; }
+.xf-menu-clip::-webkit-scrollbar { height: 3px; }
+.xf-menu-clip::-webkit-scrollbar-thumb { border-radius: 6px; background: color-mix(in srgb, var(--deep) 28%, transparent); }

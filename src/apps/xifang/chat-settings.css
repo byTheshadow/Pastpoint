@@ -75,3 +75,36 @@
 .xf-type-options { display: grid; gap: 8px; }
 .xf-type-options > div { display: flex; gap: 6px; }
 .app-frame .xf-type-options button[aria-pressed="true"] { border: 1px solid var(--accent, #688cff); color: var(--accent, #688cff); }
+
+/* Compact settings typography and grouped controls. */
+.xf-settings-page { width: min(100%, 500px); padding: 12px 4px 32px; font-size: 13px; }
+.xf-settings-page > header { padding: 18px 0 14px; }
+.xf-settings-page > header small { font-size: 10px; letter-spacing: .09em; }
+.xf-settings-page > header h1 { font-size: 22px; font-weight: 650; margin: 4px 0; }
+.xf-settings-page > header p { font-size: 12px; line-height: 1.5; }
+.app-frame .xf-settings-back { font-size: 12px; padding: 6px 10px; }
+.xf-settings-page .xf-settings-panel { padding: 0; border: 0; background: transparent; border-radius: 0; }
+.xf-settings-group { padding: 12px 13px; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.xf-settings-page .xf-settings-panel h2, .xf-settings-page .xf-settings-panel h2:first-child { margin: 0 0 9px; font-size: 13px; font-weight: 650; color: var(--deep); }
+.xf-settings-page .xf-profile-cards { margin: 0; gap: 6px; }
+.app-frame .xf-settings-page .xf-profile-card { min-height: 0; padding: 8px 9px; gap: 9px; border-radius: 11px; background: var(--glass); box-shadow: none; }
+.xf-settings-page .xf-profile-portrait { padding: 0; border: 0; box-shadow: none; width: 34px; height: 34px; overflow: hidden; }
+.xf-settings-page .xf-profile-portrait > * { transform: scale(.65); transform-origin: center; flex: none; }
+.xf-settings-page .xf-profile-card-copy { gap: 1px; }
+.xf-settings-page .xf-profile-card-copy strong { font-size: 14px; font-weight: 600; }
+.xf-settings-page .xf-profile-card-copy small, .xf-settings-page .xf-profile-preview { font-size: 11px; }
+.xf-settings-page .xf-profile-preview { -webkit-line-clamp: 1; }
+.xf-settings-page .xf-settings-switches { margin: 0; }
+.xf-settings-page .xf-settings-switches > div { padding: 7px 0; }
+.xf-settings-page .xf-settings-switches strong { font-size: 13px; font-weight: 600; }
+.xf-settings-page .xf-settings-switches small { font-size: 11px; }
+.xf-settings-page .xf-settings-switches > div:last-child { border: 0; }
+.xf-settings-page .xf-type-picker { padding: 7px; gap: 9px; border: 0; background: transparent; }
+.xf-settings-page .xf-type-preview { width: 48px; height: 42px; }
+.xf-settings-page .xf-type-picker label { font-size: 11px; margin: 0; }
+.app-frame .xf-settings-page .select-control-trigger { min-height: 34px; padding: 6px 9px; font-size: 13px; border-radius: 9px; }
+.xf-settings-page .xf-settings-help { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 12px; }
+.xf-settings-page .xf-settings-help summary { font-size: 12px; }
+.xf-settings-page .xf-settings-danger summary { color: #b44255; }
+.xf-settings-page .xf-profile-detail-head .xf-profile-card { padding: 10px; min-height: 0; }
+.xf-settings-page .xf-profile-field { padding: 9px 10px; font-size: 13px; }

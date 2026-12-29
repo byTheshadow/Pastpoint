@@ -1,6 +1,7 @@
 import "./compose-polish.css";
 import { typingArt } from "./typingArt";
 import "./typing-art.css";
+import { SelectControl } from "../../ui/SelectControl";
 import { useState } from "react";
 export type TypingStyle = { id: string; name: string; image?: string; motion: "pulse" | "wave" | "still"; art?: string };
 export const typingStyles: TypingStyle[] = [
@@ -37,9 +38,9 @@ export function TypingStyleSettings() {
     <div className="xf-type-picker">
       <div className="xf-type-preview"><TypingIndicator style={[...typingStyles, ...value.custom].find(s => s.id === value.selected) ?? typingStyles[0]} /></div>
       <label>当前样式
-        <select value={value.selected} onChange={e => update({ ...value, selected: e.target.value })}>
+        <SelectControl value={value.selected} onChange={e => update({ ...value, selected: e.target.value })}>
           {[...typingStyles, ...value.custom].map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
+        </SelectControl>
       </label>
     </div>
     {error ? <p role="alert">{error}</p> : null}
