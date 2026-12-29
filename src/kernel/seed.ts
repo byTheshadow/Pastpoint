@@ -102,7 +102,11 @@ export async function seedIfNeeded() {
   if (!meta?.seeded) {
     await writeCoreSeed();
   }
-  await polishCoreSeed();
+  const polish = await db.get<{ id: string }>("kernel_meta", "core_polish_v1");
+  if (!polish) {
+    await polishCoreSeed();
+    await db.put("kernel", "kernel_meta", { id: "core_polish_v1" });
+  }
 }
 
 async function writeCoreSeed() {

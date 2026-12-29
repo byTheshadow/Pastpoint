@@ -1,0 +1,28 @@
+/* Page entrances and interactive feedback share a short, restrained motion. */
+.app-body > .app-pane, .app-body > .paper-wrap {
+  animation: page-arrive .3s cubic-bezier(.2,.75,.2,1) both;
+}
+@keyframes page-arrive {
+  from { opacity: 0; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.app-frame button, .app-frame a, .app-frame input, .app-frame select, .app-frame textarea {
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .2s ease, opacity .18s ease;
+}
+.app-frame button:not(:disabled):active { scale: .97; }
+.app-frame :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--deep, #6586dc); outline-offset: 2px;
+}
+.xf-profile-detail-head, .xf-profile-cards, .xf-type-picker, .xf-delete-control {
+  animation: section-arrive .25s ease both;
+}
+@keyframes section-arrive { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+.app-frame .scrim { animation: scrim-arrive .2s ease both; }
+.app-frame .scrim > .dlg { animation: dialog-arrive .24s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes scrim-arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-arrive { from { opacity: 0; translate: 0 8px; scale: .985; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-body > .app-pane, .app-body > .paper-wrap, .xf-profile-detail-head, .xf-profile-cards,
+  .xf-type-picker, .xf-delete-control, .app-frame .scrim, .app-frame .scrim > .dlg { animation: none; }
+  .app-frame button:not(:disabled):active { scale: none; }
+}

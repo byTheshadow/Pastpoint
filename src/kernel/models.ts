@@ -233,6 +233,8 @@ export type RoomMessage = {
   skinId: SkinId | null;
   writerId: WriterId;
   layer: RoomMessageLayer;
+  important?: boolean;
+  phoneShare?: { ownerSkinId: string; pageId?: string };
   body: string;
   createdAt: string;
   quote?: { body: string; writerId: WriterId; name?: string };

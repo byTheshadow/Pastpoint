@@ -19,6 +19,7 @@ import "./ui/paper.css";
 import "./ui/skins.css";
 import "./theme-rose.css";
 import "./theme-sage.css";
+import "./ui/interaction-motion.css";
 
 registerServiceWorker();
 startInstallCapture();

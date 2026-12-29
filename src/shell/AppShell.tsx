@@ -69,7 +69,7 @@ export function AppShell() {
         )}
         <span>返回主页</span>
       </Link> : null}
-      <main className="app-body">
+      <main className="app-body" key={location.pathname}>
         <Outlet />
       </main>
     </div>

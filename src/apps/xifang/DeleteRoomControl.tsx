@@ -8,7 +8,6 @@ export function DeleteRoomControl({ room }: { room: PlayRoom }) {
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<ModalSpec | null>(null);
   return <section className="xf-delete-control">
-    <h2>窗口管理</h2>
     <p>删除窗口及消息后，已存档的戏文和记忆仍会保留。</p>
     <button type="button" onClick={() => setDialog({
       icon: "lock", title: "删除这一场窗口？",

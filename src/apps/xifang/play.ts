@@ -1,3 +1,4 @@
+import { loadPhone, phoneId } from "@kernel/phone";
 import { journalOperation } from "@kernel/eventJournal";
 import { scheduleRoomMemory } from "@kernel/memorySchedule";
 import { withResourceLock } from "@kernel/resourceLock";
@@ -43,6 +44,27 @@ async function putOpenRoomMessage(room: PlayRoom, message: RoomMessage) {
 
 export async function messagesForRoom(roomId: string) {
   return (await roomMessagePage(roomId, 60)).reverse();
+}
+
+export async function sendPhoneShare(room: PlayRoom, owner: string, pageId?: string) {
+  const mine = userSkinForRoom(room);
+  const other = room.leftSkinId === mine ? room.rightSkinId : room.leftSkinId;
+  if (owner !== mine && owner !== other) throw new Error("手机不属于这一场。");
+  const phone = await loadPhone(room, owner);
+  if (!phone || (pageId && !phone.pages.some(p => p.id === pageId))) throw new Error("找不到手机页面。");
+  if (owner === other && (!pageId || !phone.grants.some(g => g.viewerSkinId === mine && g.pageIds.includes(pageId))))
+    throw new Error("对方尚未同意展示这一页。");
+  const ids = pageId ? [pageId] : phone.grants.find(g => g.viewerSkinId === other)?.pageIds ?? [];
+  const next = owner === mine ? { ...phone, grants: [...phone.grants.filter(g => g.viewerSkinId !== other), { viewerSkinId: other, pageIds: [...new Set([...(phone.grants.find(g => g.viewerSkinId === other)?.pageIds ?? []), ...ids])] }] } : phone;
+  const current = await xifangData.getRoom(room.id);
+  if (!current || current.status !== "open") throw new Error("这一场已结束。");
+  const speaker = owner === mine ? SEED_IDS.humanWriter : (await skinForRoom(room, other))?.writerId;
+  if (!speaker) throw new Error("找不到角色。");
+  const message: RoomMessage = { id: createId<MessageId>("msg"), roomId: room.id, skinId: owner as PlayRoom["leftSkinId"],
+    writerId: speaker, layer: "in-character", body: pageId ? "展示手机页面" : "递出手机",
+    phoneShare: { ownerSkinId: owner, pageId }, createdAt: new Date().toISOString() };
+  await db.atomic("xifang", [{ store: "xifang_phones", put: next }, { store: "xifang_messages", put: message }], undefined,
+    { store: "xifang_phones", id: phone.id, value: phone });
 }
 
 export async function sendOutOfCharacter(room: PlayRoom, body: string, quote?: PlayQuote) {
@@ -117,8 +139,9 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
     : [];
   const writerContext = writerNotes.map(n => ({ kind: n.kind ?? n.tag, text: n.content }));
   const reply = await chatCompletions(await loadLlmConfig(), [
-    { role: "system", content: "格式规则：[皮下] 开头表示写作者本人发给另一位写作者的戏外消息。没有此标记的正文表示角色戏文。看到 [皮下] 时，以写作者身份理解和回应，可商量戏路、节奏与边界。你也可以主动输出 [皮下] 加正文进行必要的沟通，避免频繁打断。皮下内容和本我记忆仅供写作者理解与协作，角色不能因此知道戏外信息。只输出消息正文，皮下消息须以 [皮下] 开头，戏文不加标记。" },
+    { role: "system", content: "格式规则：[皮下] 开头表示写作者本人发给另一位写作者的戏外消息。没有此标记的正文表示角色戏文。看到 [皮下] 时，以写作者身份理解和回应，可商量戏路、节奏与边界。你也可以主动输出 [皮下] 加正文进行必要的沟通，避免频繁打断。皮下内容和本我记忆仅供写作者理解与协作，角色不能因此知道戏外信息。只输出消息正文。皮下消息以 [皮下] 开头。普通戏文不加标记。" },
     ...turns,
+    { role: "user", content: "短信属于戏内消息，可用 [短信] 开头输出短信正文，发送者为当前角色，接收者为对方角色。普通戏文不加标记。" },
     { role: "user", content: "近期写作者交流及本我记忆（仅供写作者参考）：\n" + JSON.stringify({ writerTalk, writerContext }) + (lastIsOoc ? "\n最后一条是皮下消息，请以 [皮下] 开头回应。" : "\n请继续当前场景，必要时可主动皮下沟通。") },
   ], "play", { signal });
   const formatted = parsePlayFormat(reply);
@@ -273,11 +296,46 @@ export async function deleteRoom(room: PlayRoom) {
     }));
     operations.push(
       { store: "xifang_rooms", delete: room.id },
+      { store: "xifang_phones", delete: phoneId(room.id, room.leftSkinId) },
+      { store: "xifang_phones", delete: phoneId(room.id, room.rightSkinId) },
       { store: "kernel_meta", delete: "memory_cursor_" + room.id },
       { store: "kernel_meta", delete: "memory_due_room_" + room.id },
       { store: "kernel_meta", delete: "memory_job_" + room.id },
     );
     await db.atomic("kernel", operations, lease, { store: "xifang_rooms", id: room.id, value: current },
       { messageSnapshot: { roomId: room.id, messages: messages.reverse() } });
+  });
+}
+
+/** Summarize a selected turning point before committing it as a room memory. */
+export function markImportantMessage(room: PlayRoom, message: RoomMessage) {
+  return withResourceLock("mark_" + message.id, async lease => {
+    const current = await db.get<RoomMessage>("xifang_messages", message.id);
+    if (!current || current.roomId !== room.id || current.layer !== "in-character" || current.important) return;
+    const otherId = room.leftSkinId === userSkinForRoom(room) ? room.rightSkinId : room.leftSkinId;
+    const other = await skinForRoom(room, otherId);
+    if (!other) throw new Error("这场的皮找不到了。");
+    const page = await messagesForRoom(room.id);
+    const index = page.findIndex(m => m.id === current.id);
+    const nearby = (index < 0 ? [current] : page.slice(Math.max(0, index - 2), index + 3))
+      .filter(m => m.layer === "in-character");
+    const raw = await chatCompletions(await loadLlmConfig(), [
+      { role: "system", content: "将标记的剧情节点整理为简短记忆摘要。仅依据提供的戏文，说明发生了什么、转折及已明确的后果，必要时记录情绪或道具状态变化。区分事实与推测，不编造后续。只输出摘要正文。" },
+      { role: "user", content: "标记消息：\n" + current.body + "\n相邻戏文：\n" + nearby.map(m => m.body).join("\n") },
+    ], "memory");
+    const summary = raw.trim();
+    if (!summary) throw new Error("节点摘要为空，请重试。");
+    const note: import("@kernel/models").MemoryNote = {
+      id: ("marked_" + current.id) as import("@kernel/ids").MemoryNoteId,
+      skinId: other.id, ownerWriterId: other.writerId, roomId: room.id, scope: "room",
+      kind: "plot-point", tag: "重要节点", content: summary.slice(0, 1200), pinned: true,
+      createdAt: new Date().toISOString(),
+      source: { roomId: room.id, skinId: other.id, messageIds: nearby.map(m => m.id),
+        from: nearby[0]?.createdAt ?? current.createdAt, to: nearby.at(-1)?.createdAt ?? current.createdAt },
+    };
+    await db.atomic("kernel", [
+      { store: "xifang_messages", put: { ...current, important: true } },
+      { store: "memory_notes", put: note },
+    ], lease, { store: "xifang_messages", id: current.id, value: current }, { bumpMemoryVersion: true });
   });
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Plus, Settings } from "../../ui/icons";
+import { Plus, Settings } from "../../ui/icons";
 import "./room-menu.css";
 
 function Archive({ size }: { size: number }) {
@@ -46,7 +46,6 @@ export function RoomMenu({ open, busy, canPromote, promoting, onSave, onSettings
     </button>
     <div className="xf-menu-reveal" aria-hidden={!expanded}>
       <div className="xf-menu-clip"><div className="xf-menu-panel">
-        <p>场次操作 <ChevronDown size={13} /></p>
         <button type="button" tabIndex={expanded ? 0 : -1} onClick={run(onSettings)}><Settings size={17} />聊天设置</button>
         {open ? <button type="button" tabIndex={expanded ? 0 : -1} disabled={busy} onClick={run(onScene)}><Plus size={17} />开启新的一幕</button> : null}
         {canPromote ? <button type="button" tabIndex={expanded ? 0 : -1} disabled={busy || promoting} onClick={run(onPromote)}><Flag size={17} />{promoting ? "正在开场…" : "开正式场"}</button> : null}

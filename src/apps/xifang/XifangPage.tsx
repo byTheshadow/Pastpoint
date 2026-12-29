@@ -1,3 +1,4 @@
+import { PhonePanel } from "./PhonePanel";
 import { RoomMenu } from "./RoomMenu";
 import "./chat-settings.css";
 import { journalOperation } from "@kernel/eventJournal";
@@ -17,9 +18,11 @@ import { kernel } from "@kernel/context";
 import { xifangData } from "./data";
 import {
   appendScene,
+  sendPhoneShare,
   userSkinForRoom,
   saveRoom,
   removeRoomMessage,
+  markImportantMessage,
   messagesForRoom,
   persistUserLine,
   requestReply,
@@ -132,6 +135,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const skipScroll = useRef(false);
   const [draft, setDraft] = useState("");
   const [ooc, setOoc] = useState(false);
+  const [sms, setSms] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const [phoneShare, setPhoneShare] = useState<RoomMessage["phoneShare"]>();
   const [busy, setBusy] = useState(false);
   const [saveBusy, setSaveBusy] = useState(false);
   const [promoting, setPromoting] = useState(false);
@@ -254,8 +260,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
     setBusy(true);
     setError(null);
     try {
-      await persistUserLine(room, ooc ? formatPlayMessage(text, "out-of-character") : text, quote ?? undefined);
+      await persistUserLine(room, ooc ? formatPlayMessage(text, "out-of-character") : sms ? "[短信] " + text : text, quote ?? undefined);
       setDraft("");
+      setSms(false);
       setQuote(null);
       await reloadMessages();
     } catch (err) {
@@ -416,6 +423,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           <Link className="xf-back" to="/xifang" aria-label="回到对戏">
             <ChevronLeft size={18} strokeWidth={2} />
           </Link>
+          <button type="button" className="pill" onClick={() => { setPhoneShare(undefined); setPhoneOpen(true); }}>虚拟手机</button>
           <RoomMenu open={room.status === "open"} busy={busy || saveBusy || generating}
             canPromote={room.status === "open" && room.stage === "try"} promoting={promoting}
             onSave={requestSave}
@@ -529,10 +537,14 @@ function RoomScreen({ roomId }: { roomId: string }) {
                             {clip(msg.quote.body)}
                           </div>
                         ) : null}
-                        {msg.body}
+                        {msg.phoneShare ? <button type="button" className="phone-message-card" onClick={e => {
+                          e.stopPropagation(); setPhoneShare(msg.phoneShare); setPhoneOpen(true);
+                        }}>{msg.phoneShare.pageId ? "查看展示页面" : "打开递出的手机"}</button> :
+                          /^\[短信\]\s*/.test(msg.body) ? <span className="phone-sms"><small>短信 · {speakerName} 发给 {mine ? otherName : mineName}</small><span>{msg.body.replace(/^\[短信\]\s*/, "")}</span></span> : msg.body}
                       </div>
                     </>
                   )}
+                  {msg.important ? <span className="xf-important-label">重要节点</span> : null}
                   {room.status === "open" ? <div className="trial-msg-acts">
                     <button
                       type="button"
@@ -570,6 +582,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
                         <RotateCcw size={14} strokeWidth={1.8} />
                       </button>
                     ) : null}
+                    {!oocLine && !msg.important ? <button type="button" className="trial-ico" aria-label="标记重要节点" title="标记重要节点" disabled={busy || generating} onClick={() => {
+                      void markImportantMessage(room, msg).then(() => { setOpenActsId(null); return reloadMessages(); }).catch(fail);
+                    }}>★</button> : null}
                     <button
                       type="button"
                       className="trial-ico"
@@ -648,10 +663,12 @@ function RoomScreen({ roomId }: { roomId: string }) {
             type="button"
             className={ooc ? "xf-ooc on" : "xf-ooc"}
             aria-pressed={ooc}
-            onClick={() => setOoc((value) => !value)}
+            onClick={() => { setOoc(value => !value); setSms(false); }}
           >
             皮下
           </button>
+          <button type="button" className={sms ? "xf-ooc on" : "xf-ooc"} aria-pressed={sms}
+            onClick={() => { setSms(v => !v); setOoc(false); }}>短信</button>
           <button
             type="submit"
             className="trial-ico pri xf-send"
@@ -672,6 +689,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
           </button>
         </div>
       </form> : <p>这一场已结束</p>}
+      {phoneOpen && mineSkin && otherSkin ? <PhonePanel room={room} mine={mineSkin} other={otherSkin}
+        initialShare={phoneShare} onClose={() => setPhoneOpen(false)}
+        onShare={async (owner, pageId) => { await sendPhoneShare(room, owner, pageId); await reloadMessages(); }} /> : null}
       {dialog ? <Modal spec={dialog} onClose={() => setDialog(null)} /> : null}
       {sceneOpen ? (
         <FramePortal>

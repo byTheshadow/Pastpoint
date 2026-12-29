@@ -36,3 +36,29 @@
 @media (prefers-reduced-motion: reduce) {
   .xf-menu-reveal, .xf-menu-lines i { transition: none; }
 }
+
+/* Horizontal actions unfold toward the back button. */
+.xf-menu-reveal {
+  top: 0; right: calc(100% + 8px); width: min(340px, calc(100vw - 94px));
+  display: block; transform: translateX(12px) scaleX(.92); transform-origin: right center;
+  transition: opacity .2s ease, transform .32s cubic-bezier(.2,.8,.2,1), visibility .2s;
+}
+.xf-menu-clip { overflow: hidden; border-radius: 15px; }
+.xf-menu-panel {
+  display: flex; align-items: stretch; gap: 2px; padding: 4px;
+  border: 1px solid var(--line, #d5dff2); border-radius: 15px;
+  background: var(--card, #fafbff); box-shadow: 0 8px 24px #34518d18;
+}
+.app-frame .xf-menu-panel button {
+  flex: 1 1 0; min-width: 0; width: auto; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; gap: 3px; padding: 5px 2px;
+  border-radius: 10px; font-size: clamp(10px, 2.7vw, 12px); white-space: nowrap;
+}
+.xf-menu-panel button svg { flex: none; }
+.is-expanded .xf-menu-panel button { animation: xf-menu-item-in .28s both; }
+.is-expanded .xf-menu-panel button:nth-child(2) { animation-delay: .025s; }
+.is-expanded .xf-menu-panel button:nth-child(3) { animation-delay: .05s; }
+.is-expanded .xf-menu-panel button:nth-child(4) { animation-delay: .075s; }
+.is-expanded .xf-menu-panel button:nth-child(5) { animation-delay: .1s; }
+@keyframes xf-menu-item-in { from { opacity: 0; translate: 6px 0; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .is-expanded .xf-menu-panel button { animation: none; } }

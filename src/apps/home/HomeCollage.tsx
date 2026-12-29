@@ -53,7 +53,7 @@ export function HomeCollage() {
     .filter(r => r.stage === "formal" && r.status === "open")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [rooms.rows]);
   const hero = openFormal[0];
-  const messages = useRoomPreviews(hero ? [hero.id] : [], 60);
+  const messages = useRoomPreviews(hero ? [hero.id] : [], 60, true);
   const skins = useStoreList<Skin>("kernel_skins");
   const posts = useStoreList<YuexiPost>("yuexi_posts");
   const feed = useStoreList<KuoliePost>("kuolie_posts");

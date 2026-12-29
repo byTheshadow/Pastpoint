@@ -67,6 +67,15 @@ export function parseDump(raw: unknown): PastpointDump {
     if (rows.some(row => (required[name] ?? []).some(key => typeof row[key] !== "string")))
       throw new Error("备份缺少必要字段：" + name);
     for (const row of rows) {
+      if (name === "xifang_phones") {
+        const pages = row.pages as Array<Record<string, unknown>>;
+        if (typeof row.roomId !== "string" || typeof row.ownerSkinId !== "string" ||
+          !Array.isArray(pages) || pages.some(p => !p || typeof p.id !== "string" ||
+            !["messages", "notes", "photos"].includes(p.app as string) ||
+            typeof p.title !== "string" || typeof p.text !== "string" || typeof p.private !== "boolean") ||
+          !Array.isArray(row.grants) || !Array.isArray(row.discoveries))
+          throw new Error("备份手机数据无效：" + row.id);
+      }
       for (const key of ["createdAt", "startedAt", "endsAt", "formedAt", "occurredAt"] as const) {
         if (key in row && (typeof row[key] !== "string" || !Number.isFinite(Date.parse(row[key] as string))))
           throw new Error(`备份时间无效：${name}/${row.id}/${key}`);
@@ -141,6 +150,8 @@ async function validateImportReferences(dump: PastpointDump, mode: "replace" | "
       else await requireRef("kernel_skins", skinId, "xifang_rooms/" + room.id);
     }
   }
+  for (const phone of (dump.stores.xifang_phones ?? []) as Array<{ id: string; roomId: string; ownerSkinId: string }>)
+    await requireRef("xifang_rooms", phone.roomId, "xifang_phones/" + phone.id);
   for (const store of ["xifang_messages"] as const) {
     for (const row of (dump.stores[store] ?? []) as Array<{ id: string; roomId: string }>)
       await requireRef("xifang_rooms", row.roomId, store + "/" + row.id);
@@ -149,13 +160,13 @@ async function validateImportReferences(dump: PastpointDump, mode: "replace" | "
 
 export async function importPastpoint(input: PastpointDump, mode: "replace" | "merge") {
   const dump = parseDump(input);
-  if (mode === "replace" && STORES.some(name => !Array.isArray(dump.stores[name])))
+  if (mode === "replace" && STORES.some(name => name !== "xifang_phones" && !Array.isArray(dump.stores[name])))
     throw new Error("备份缺少数据仓，请使用合并恢复或完整备份。");
   await validateImportReferences(dump, mode);
   const ops: Parameters<typeof db.atomic>[1] = [];
   for (const name of STORES) {
     const rows = dump.stores[name];
-    if (!Array.isArray(rows)) continue;
+    if (!Array.isArray(rows)) { if (mode === "replace" && name === "xifang_phones") ops.push({ store: name, clear: true }); continue; }
     if (mode === "replace") ops.push({ store: name, clear: true });
     for (const row of rows) {
       const item = row as { id: string } & Record<string, unknown>;

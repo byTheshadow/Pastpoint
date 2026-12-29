@@ -11,6 +11,7 @@ export const STORE_OWNERS = {
   yuexi_posts: "yuexi",
   yuexi_applications: "yuexi",
   xifang_rooms: "xifang",
+  xifang_phones: "xifang",
   xifang_messages: "xifang",
   xifang_saves: "xifang",
   xilu_records: "xilu",
@@ -43,7 +44,7 @@ export class StorageBlockedError extends Error {
 
 function openRaw(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("pastpoint", 5);
+    const req = indexedDB.open("pastpoint", 6);
     let blocked = false;
     req.onblocked = () => { blocked = true; reject(new StorageBlockedError()); };
     req.onupgradeneeded = () => {

@@ -1,0 +1,24 @@
+.phone-overlay{position:fixed;inset:0;z-index:100;background:#17233888;display:grid;place-items:center;padding:12px;backdrop-filter:blur(4px)}
+.phone-panel{width:min(100%,380px);max-height:96dvh;overflow:auto;background:var(--panel,#f4f6fb);color:#22314a;border-radius:22px;padding:12px;box-shadow:0 18px 60px #13234466}
+.phone-toolbar,.phone-status{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.phone-toolbar{margin-bottom:10px}.phone-toolbar select{min-width:0;max-width:70%;padding:7px;border-radius:10px}
+.phone-panel button{cursor:pointer;border:1px solid #cbd6e7;border-radius:11px;background:#f9fbff;color:#294567;padding:8px 10px}
+.phone-device{padding:7px;border-radius:40px;background:linear-gradient(135deg,#aab5c4,#414b59 30%,#8996a8 65%,#404957);box-shadow:0 8px 22px #23355344}
+.phone-screen{border:4px solid #171b25;border-radius:34px;background:#f5f6fa;color:#22242b;min-height:340px;padding:0 12px 22px;position:relative;overflow:hidden}
+.phone-status{height:38px;padding:0 7px;font-size:12px;font-weight:700;position:relative}
+.phone-status i{position:absolute;left:50%;transform:translateX(-50%);width:75px;height:20px;background:#101116;border-radius:20px}
+.phone-home{background:radial-gradient(ellipse at 80% 20%,#e4c3d9,transparent 40%),linear-gradient(145deg,#e0eaff,#a8bcec);margin:0 -12px;padding:24px 14px;min-height:290px}
+.phone-home h2,.phone-screen h2{font-size:23px;letter-spacing:-.04em}.phone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:30px}
+.phone-grid button{border:0;background:transparent;display:grid;justify-items:center;gap:5px;font-size:12px}
+.phone-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;font-size:26px;font-style:normal;box-shadow:0 3px 7px #24395733}
+.phone-icon.messages{background:linear-gradient(#80ef9b,#20b653);color:white}.phone-icon.notes{background:linear-gradient(#ffdc59 25%,white 25%)}.phone-icon.photos{background:conic-gradient(#ef879b,#eec75e,#75cb9e,#76a5eb,#b78be4,#ef879b)}
+.phone-panel .phone-back{border:0;background:transparent;color:#176dd5;padding-left:0}
+.phone-panel .phone-row{display:block;width:100%;text-align:left;margin:5px 0;background:white}
+.phone-detail{background:white;border-radius:14px;padding:12px;margin:8px 0;overflow-wrap:anywhere;white-space:pre-wrap}.phone-detail h3{margin:5px 0}.phone-detail p{font-size:14px;line-height:1.6}
+.phone-messages{background:#e5efff}.phone-form,.phone-actions{display:grid;gap:7px;margin-top:10px}.phone-form input:not([type=checkbox]),.phone-form textarea{width:100%;padding:8px;border:1px solid #cbd6e7;border-radius:8px}
+.phone-homebar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:95px;height:4px;background:#20232a;border-radius:9px}
+.phone-consent{background:white;border:1px solid #cbd6e7;padding:10px;border-radius:12px;margin-top:9px}.phone-consent button{margin-right:6px}
+
+.phone-message-card{display:block;padding:9px 12px;border-radius:12px;border:1px solid #8ba6db;background:#e4edff;color:#294775;cursor:pointer}
+.phone-sms{display:grid;gap:5px;border:1px solid #b9ccec;border-radius:13px;padding:9px 12px;background:#e6efff;color:#253c65}
+.phone-sms small{font-size:11px;color:#50688b}
