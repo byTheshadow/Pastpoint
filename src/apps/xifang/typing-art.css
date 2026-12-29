@@ -1,5 +1,5 @@
-.xf-typing-art { --ink: var(--xf-type-ink, #252525); --white: #fbfaf7; position: relative; display: grid; place-items: center; width: 72px; height: 54px; overflow: hidden; }
-.xf-typing-art > .xf-art-inner { position: absolute; width: 140px; height: 96px; display: grid; place-items: center; transform: scale(.55); }
+.xf-typing-art { --ink: var(--xf-type-ink, #252525); --white: #fbfaf7; --xf-art-scale: .52; position: relative; display: block; width: 72px; height: 54px; flex: none; overflow: hidden; }
+.xf-typing-art > .xf-art-inner { position: absolute; top: 50%; left: 50%; width: 140px; height: 96px; display: grid; place-items: center; transform: translate(-50%, -50%) scale(var(--xf-art-scale)); transform-origin: center; }
 /* CAT */
     .xf-typing-art .cat {
       width: 86px;
