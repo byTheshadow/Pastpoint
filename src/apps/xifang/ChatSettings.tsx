@@ -1,7 +1,7 @@
 import { RoomAvatarEditor } from "./RoomAvatarEditor";
 import { RoomProfileCard } from "./RoomProfileCard";
 import { DeleteRoomControl } from "./DeleteRoomControl";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AppPane } from "@apps/_shared/AppPane";
 import { combineStoreStatus, StoreGate, useStoreList } from "@apps/_shared/useStore";
@@ -18,6 +18,13 @@ type Panel = "settings" | "mine" | "other";
 
 export default function ChatSettingsPage() {
   const { roomId = "" } = useParams();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const scroller = pageRef.current?.closest<HTMLElement>(".app-body");
+    if (scroller) { scroller.scrollLeft = 0; scroller.scrollTop = 0; }
+    const documentScroller = document.scrollingElement;
+    if (documentScroller) documentScroller.scrollLeft = 0;
+  }, [roomId]);
   const rooms = useStoreList<PlayRoom>("xifang_rooms");
   const skins = useStoreList<Skin>("kernel_skins");
   const [panel, setPanel] = useState<Panel>("settings");
@@ -41,7 +48,7 @@ export default function ChatSettingsPage() {
   ];
   const status = combineStoreStatus(rooms.status, skins.status);
   return <AppPane appId="xifang">
-    <div className="xf-settings-page">
+    <div ref={pageRef} className="xf-settings-page">
       <Link className="xf-settings-back" to={room ? "/xifang/" + encodeURIComponent(room.id) : "/xifang"}>
         <ChevronLeft size={16} /> {room ? "返回本场" : "返回对戏列表"}
       </Link>
@@ -51,8 +58,8 @@ export default function ChatSettingsPage() {
           {panel === "settings" ? <>
             <section className="xf-settings-group"><h2>角色设定</h2>
             <div className="xf-profile-cards">
-              <RoomProfileCard skin={other} side="char" avatar={room.displayAvatars?.char ?? other?.avatar} onClick={() => setPanel("other")} />
-              <RoomProfileCard skin={mine} side="user" avatar={room.displayAvatars?.user ?? mine?.avatar} onClick={() => setPanel("mine")} />
+              <RoomProfileCard compact skin={other} side="char" avatar={room.displayAvatars?.char ?? other?.avatar} onClick={() => setPanel("other")} />
+              <RoomProfileCard compact skin={mine} side="user" avatar={room.displayAvatars?.user ?? mine?.avatar} onClick={() => setPanel("mine")} />
             </div>
             </section><section className="xf-settings-group"><h2>显示偏好</h2>
             <div className="xf-settings-switches">{switches.map(([key, title, desc]) =>

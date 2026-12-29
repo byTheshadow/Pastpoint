@@ -3,12 +3,12 @@ import { Face } from "../../ui/Face";
 import { SEED_IDS } from "@kernel/seed";
 import "./room-profile.css";
 
-export function RoomProfileCard({ skin, side, avatar, onClick }: {
-  skin?: Skin; side: "user" | "char"; avatar?: string; onClick?: () => void;
+export function RoomProfileCard({ skin, side, avatar, onClick, compact = false }: {
+  skin?: Skin; side: "user" | "char"; avatar?: string; onClick?: () => void; compact?: boolean;
 }) {
   const content = <>
     <span className="xf-profile-portrait">
-      <Face writerId={skin?.writerId ?? SEED_IDS.humanWriter} src={avatar} name={skin?.name} size={52} />
+      <Face writerId={skin?.writerId ?? SEED_IDS.humanWriter} src={avatar} name={skin?.name} size={compact ? 34 : 52} />
     </span>
     <span className="xf-profile-card-copy"><small>{side === "user" ? "我的角色" : "对方角色"}</small>
       <strong>{skin?.name ?? "未命名角色"}</strong>
