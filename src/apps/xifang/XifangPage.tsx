@@ -1,3 +1,4 @@
+import "./chat-settings.css";
 import { journalOperation } from "@kernel/eventJournal";
 import { db } from "@kernel/storage";
 import { NewRoom } from "./NewRoom";
@@ -23,7 +24,6 @@ import {
   persistUserLine,
   requestReply,
   rerollLastInCharacter,
-  sendOutOfCharacter,
   type PlayQuote,
 } from "./play";
 import { SEED_IDS } from "@kernel/seed";
@@ -32,7 +32,9 @@ import { Face } from "../../ui/Face";
 import { FramePortal } from "../../ui/FramePortal";
 import { Modal, type ModalSpec } from "../../ui/Modal";
 
+import { formatPlayMessage } from "./messageFormat";
 import { readChatPreferences } from "./chatPreferences";
+import { readTypingStyles, typingStyles, TypingIndicator } from "./typingStyles";
 
 export function XifangPage() {
   const { roomId } = useParams();
@@ -136,6 +138,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
   const [saveStatus, setSaveStatus] = useState("");
   const [dialog, setDialog] = useState<ModalSpec | null>(null);
   const [chatPrefs] = useState(readChatPreferences);
+  const [typingPrefs] = useState(readTypingStyles);
   const [generating, setGenerating] = useState(false);
   const generation = useRef<AbortController | null>(null);
   useEffect(() => () => { generation.current?.abort(); }, [roomId]);
@@ -251,8 +254,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
     setBusy(true);
     setError(null);
     try {
-      if (ooc) await sendOutOfCharacter(room, text, quote ?? undefined);
-      else await persistUserLine(room, text, quote ?? undefined);
+      await persistUserLine(room, ooc ? formatPlayMessage(text, "out-of-character") : text, quote ?? undefined);
       setDraft("");
       setQuote(null);
       await reloadMessages();
@@ -537,10 +539,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
                 <div className="xf-msg-stack">
                   {oocLine ? (
                     <div
-                      className="bubble"
+                      className="bubble xf-ooc-bubble"
                       onClick={() => setOpenActsId((cur) => (cur === msg.id ? null : msg.id))}
                     >
-                      <strong>{mine ? "你（皮下）" : `${speakerName}（皮下）`}：</strong>
                       {msg.body}
                     </div>
                   ) : (
@@ -625,13 +626,9 @@ function RoomScreen({ roomId }: { roomId: string }) {
               </span>
               <div className="xf-msg-stack">
                 <div className="xf-speaker">{otherName}</div>
-                <div className="xf-writing-ind">
+                <div className="xf-writing-ind" role="status">
                   <span>{otherName}正在落笔</span>
-                  <span className="typing xf-dots" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                  </span>
+                  <TypingIndicator style={[...typingStyles, ...typingPrefs.custom].find(s => s.id === typingPrefs.selected) ?? typingStyles[0]} />
                 </div>
               </div>
             </div>
@@ -694,8 +691,8 @@ function RoomScreen({ roomId }: { roomId: string }) {
           <button
             type="button"
             className="trial-ico pri xf-spark"
-            aria-label="请对方回复"
-            disabled={generating || saveBusy || ooc}
+            aria-label={ooc ? "请对方皮下回应" : "请对方回复"}
+            disabled={generating || saveBusy}
             onClick={() => void onSpark()}
           >
             <Sparkles size={16} strokeWidth={1.9} />

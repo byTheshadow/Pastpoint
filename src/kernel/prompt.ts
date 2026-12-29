@@ -257,7 +257,7 @@ export function buildPlayTurns(
     `对方的皮是「${human.name}」。只知其皮上摘要：${composeMirror(human) || human.summary}`,
     `不要把「${other.name}」写作者本人的皮下生活写进戏文。约戏认识的人，本人要在聊天里慢慢被了解，不要一次摊开。`,
     `这一场目前是${room.stage === "try" ? "试戏" : "正式场"}，当场关系：${room.relation}。`,
-    "只输出这一条戏文，不要旁白，不要替对方说话。",
+    "通常续写这一条戏文，不替对方说话。以 [皮下] 开头的消息属于写作者交流。写作者可主动以 [皮下] 开头商量戏路、确认边界，避免频繁打断。皮下知识不得成为角色知识。",
     SPECIAL_MESSAGE_RULES,
     "场景说明只用于定位本场。",
     room.scenes?.length ? "当前幕：" + room.scenes.at(-1)!.title + "\n" + room.scenes.at(-1)!.note : "",

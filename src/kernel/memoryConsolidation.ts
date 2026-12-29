@@ -50,7 +50,7 @@ export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmCon
     ]);
     const prior = { room: roomPrior, writer: writerPrior };
     const prompt = [
-      { role: "system" as const, content: "整理以下戏文。仅根据原文，输出 JSON 对象，字段 event（本场事实摘要），emotion（本场角色情绪及原因），writer（写作者对这段创作的感受，明确区分戏内与皮下），relationship（对象，字段 familiarity、trust、willingness、affinity 为 0 到 100 的估计值，description 为有证据的文字描述，仅在有关系变化证据时填写）。另可填写 preferences 和 boundaries（字符串数组，仅提取用户明确表达且适用于本窗口的偏好与边界，禁止猜测；未明确则为空数组）。另可填写 writerRelationship（本我对用户的关系，结构同 relationship）。参考已有关系状态，缓慢更新，戏内情感可以影响作者感受，须区分来源。无证据的字段用空字符串。不要输出其他内容。" },
+      { role: "system" as const, content: "整理以下戏文。仅根据原文，输出 JSON 对象，字段 event（本场事实摘要），plotPoints（重要剧情节点字符串数组，写明发生的转折与后果），props（重要道具字符串数组，写明道具、归属、状态及变化，仅记录对剧情有影响的物品），emotion（本场角色情绪及原因），writer（写作者对这段创作的感受，明确区分戏内与皮下），relationship（对象，字段 familiarity、trust、willingness、affinity 为 0 到 100 的估计值，description 为有证据的文字描述，仅在有关系变化证据时填写）。另可填写 preferences 和 boundaries（字符串数组，仅提取用户明确表达且适用于本窗口的偏好与边界，禁止猜测；未明确则为空数组）。另可填写 writerRelationship（本我对用户的关系，结构同 relationship）。参考已有关系状态，缓慢更新，戏内情感可以影响作者感受，须区分来源。无证据的字段用空字符串。不要输出其他内容。" },
       { role: "user" as const, content: "已有关系：" + JSON.stringify({ room: prior.room && currentRelationship(prior.room), writer: prior.writer && currentRelationship(prior.writer) }) + "\n本段戏文：\n" + batch.map(m => (m.skinId === skin.id ? "对方皮设" : "用户皮设") + "：" + m.body).join("\n") },
     ];
     const raw = await chatCompletions(config, prompt, "memory");
@@ -58,10 +58,10 @@ export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmCon
     if (typeof parsed.event !== "string" || !parsed.event.trim()) throw new Error("整理缺少事件摘要");
     const source = { roomId: room.id as RoomId, skinId: skin.id, partnerSkinId: room.leftSkinId === skin.id ? room.rightSkinId : room.leftSkinId,
       messageIds: batch.map(m => m.id), from: batch[0].createdAt, to: last.createdAt };
-    const write = async (suffix: string, value: unknown, scope: "room" | "writer", kind: "event" | "emotion" | "reflection" | "preference" | "boundary") => {
+    const write = async (suffix: string, value: unknown, scope: "room" | "writer", kind: "event" | "plot-point" | "prop" | "emotion" | "reflection" | "preference" | "boundary") => {
       if (typeof value !== "string" || !value.trim()) return;
       const note: MemoryNote = { id: (id + suffix) as MemoryNoteId, skinId: skin.id, roomId: scope === "room" ? room.id : null,
-        ownerWriterId: writerId, scope, kind, source, tag: kind === "boundary" ? "明确边界" : kind === "preference" ? "性格偏好" : "关键剧情", content: value.trim().slice(0, 1200),
+        ownerWriterId: writerId, scope, kind, source, tag: kind === "plot-point" ? "重要节点" : kind === "prop" ? "重要道具" : kind === "boundary" ? "明确边界" : kind === "preference" ? "性格偏好" : "关键剧情", content: value.trim().slice(0, 1200),
         pinned: false, createdAt: new Date().toISOString() };
       writes.push({ store: "memory_notes", put: note });
     };
@@ -70,6 +70,11 @@ export async function consolidateRoom(room: PlayRoom, skin: Skin, config: LlmCon
       if (Array.isArray(values)) {
         for (const [index, value] of values.slice(0, 5).entries()) await write("_" + field + "_" + index, value, "room", kind);
       }
+    }
+    for (const [field, kind] of [["plotPoints", "plot-point"], ["props", "prop"]] as const) {
+      const values = parsed[field];
+      if (Array.isArray(values)) for (const [index, value] of values.slice(0, 5).entries())
+        await write("_" + field + "_" + index, value, "room", kind);
     }
     await write("_emotion", parsed.emotion, "room", "emotion");
     await write("_writer", parsed.writer, "writer", "reflection");

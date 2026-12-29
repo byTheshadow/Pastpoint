@@ -1,7 +1,8 @@
 import { journalOperation } from "@kernel/eventJournal";
 import { scheduleRoomMemory } from "@kernel/memorySchedule";
 import { withResourceLock } from "@kernel/resourceLock";
-import { scopedNotes } from "@kernel/memoryAccess";
+import { scopedNotes, readWriterMemories } from "@kernel/memoryAccess";
+import { formatPlayMessage, parsePlayFormat } from "./messageFormat";
 import { recordPromptUsage } from "@kernel/promptUsage";
 import { lastPromptInspection } from "@kernel/promptAssembly";
 import { loadMemorySettings } from "@kernel/memorySettings";
@@ -45,7 +46,7 @@ export async function messagesForRoom(roomId: string) {
 }
 
 export async function sendOutOfCharacter(room: PlayRoom, body: string, quote?: PlayQuote) {
-  const text = body.trim();
+  const text = parsePlayFormat(body).body;
   if (!text) return;
   const note: RoomMessage = {
     id: createId<MessageId>("msg"),
@@ -61,7 +62,9 @@ export async function sendOutOfCharacter(room: PlayRoom, body: string, quote?: P
 }
 
 export async function persistUserLine(room: PlayRoom, body: string, quote?: PlayQuote) {
-  const text = body.trim();
+  const formatted = parsePlayFormat(body);
+  if (formatted.isOoc) return sendOutOfCharacter(room, formatted.body, quote);
+  const text = formatted.body;
   if (!text) return;
   const userMsg: RoomMessage = {
     id: createId<MessageId>("msg"),
@@ -100,12 +103,34 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
     replaced.skinId !== other.id)) throw new Error("只能重写最后一条对方消息。");
   if (replaceId && !replaced) throw new Error("找不到要重写的消息。");
   const history = replaced ? page.slice(0, page.indexOf(replaced)) : page;
-  const notes = await readRoomMemories({ mode: "room", writerId: other.writerId, skinId: other.id, roomId: room.id }, history.slice(-3).map(m => m.body).join(" "));
+  const notes = await readRoomMemories({ mode: "room", writerId: other.writerId, skinId: other.id, roomId: room.id }, history.filter(m => m.layer === "in-character").slice(-3).map(m => m.body).join(" "));
   const snapshotOther = room.skinSnapshots ? (room.skinSnapshots.left.id === other.id ? room.skinSnapshots.left : room.skinSnapshots.right) : other;
   const snapshotHuman = room.skinSnapshots ? (room.skinSnapshots.left.id === human.id ? room.skinSnapshots.left : room.skinSnapshots.right) : human;
   const turns = buildPlayTurns(room, snapshotHuman, snapshotOther, world, history, notes, await loadGuidance());
   const inspection = lastPromptInspection();
-  const reply = await chatCompletions(await loadLlmConfig(), turns, "play", { signal });
+  // Keep writer conversation separate from character knowledge.
+  const writerTalk = history.filter(m => m.layer === "out-of-character").slice(-6)
+    .map(m => ({ speaker: m.writerId === SEED_IDS.humanWriter ? "用户写作者" : "对方写作者", text: formatPlayMessage(m.body, m.layer) }));
+  const lastIsOoc = history.at(-1)?.layer === "out-of-character";
+  const writerNotes = writerTalk.length > 0
+    ? await readWriterMemories(other.writerId, writerTalk.map(m => m.text).join(" ") || history.filter(m => m.layer === "in-character").slice(-3).map(m => m.body).join(" "))
+    : [];
+  const writerContext = writerNotes.map(n => ({ kind: n.kind ?? n.tag, text: n.content }));
+  const reply = await chatCompletions(await loadLlmConfig(), [
+    { role: "system", content: "格式规则：[皮下] 开头表示写作者本人发给另一位写作者的戏外消息。没有此标记的正文表示角色戏文。看到 [皮下] 时，以写作者身份理解和回应，可商量戏路、节奏与边界。你也可以主动输出 [皮下] 加正文进行必要的沟通，避免频繁打断。皮下内容和本我记忆仅供写作者理解与协作，角色不能因此知道戏外信息。只输出消息正文，皮下消息须以 [皮下] 开头，戏文不加标记。" },
+    ...turns,
+    { role: "user", content: "近期写作者交流及本我记忆（仅供写作者参考）：\n" + JSON.stringify({ writerTalk, writerContext }) + (lastIsOoc ? "\n最后一条是皮下消息，请以 [皮下] 开头回应。" : "\n请继续当前场景，必要时可主动皮下沟通。") },
+  ], "play", { signal });
+  const formatted = parsePlayFormat(reply);
+  let body = formatted.body;
+  let layer: RoomMessage["layer"] = formatted.isOoc ? "out-of-character" : "in-character";
+  try {
+    const clean = reply.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+    const parsed = JSON.parse(clean) as { layer?: unknown; body?: unknown };
+    if ((parsed.layer === "in-character" || parsed.layer === "out-of-character") && typeof parsed.body === "string" && parsed.body.trim()) {
+      layer = parsed.layer; body = parsed.body.trim();
+    }
+  } catch { /* compatible models may return plain text */ }
   const current = await xifangData.getRoom(room.id);
   if (!current || current.status !== "open") throw new Error("这一场已结束。");
   const latestPage = await messagesForRoom(room.id);
@@ -113,8 +138,8 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
 
   const replyId = replaced?.id ?? createId<MessageId>("msg");
   const message: RoomMessage = {
-    id: replyId, roomId: room.id, skinId: other.id, writerId: other.writerId,
-    layer: "in-character", body: reply, quote: replaced?.quote,
+    id: replyId, roomId: room.id, skinId: layer === "out-of-character" ? null : other.id, writerId: other.writerId,
+    layer, body, quote: replaced?.quote,
     createdAt: replaced?.createdAt ?? new Date().toISOString(),
   };
   await kernel.bus.publishCommitted("xifang", {

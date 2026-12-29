@@ -1,0 +1,462 @@
+.xf-typing-art { --ink: var(--xf-type-ink, #252525); --white: #fbfaf7; position: relative; display: grid; place-items: center; width: 72px; height: 54px; overflow: hidden; }
+.xf-typing-art > .xf-art-inner { position: absolute; width: 140px; height: 96px; display: grid; place-items: center; transform: scale(.55); }
+/* CAT */
+    .xf-typing-art .cat {
+      width: 86px;
+      height: 72px;
+      position: relative;
+    }
+
+    .xf-typing-art .cat .head {
+      width: 52px;
+      height: 44px;
+      margin: 0 auto;
+      background: var(--ink);
+      border-radius: 46% 46% 40% 40%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .xf-typing-art .ear {
+      position: absolute;
+      top: -9px;
+      width: 0; height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-bottom: 16px solid var(--ink);
+    }
+    .xf-typing-art .ear.l { left: 4px; transform: rotate(-16deg); }
+    .xf-typing-art .ear.r { right: 4px; transform: rotate(16deg); }
+
+    .xf-typing-art .eye {
+      position: absolute;
+      top: 16px;
+      width: 6px;
+      height: 7px;
+      background: var(--white);
+      border-radius: 50%;
+      animation: xf-art-blink 2.8s infinite;
+    }
+    .xf-typing-art .eye.l { left: 12px; }
+    .xf-typing-art .eye.r { right: 12px; }
+
+    .xf-typing-art .paw {
+      position: absolute;
+      width: 18px;
+      height: 13px;
+      background: var(--ink);
+      border-radius: 10px 10px 8px 8px;
+      bottom: 10px;
+      left: 10px;
+      z-index: 3;
+      animation: xf-art-tap .55s ease-in-out infinite;
+    }
+    .xf-typing-art .paw.r { left: auto; right: 10px; animation-delay: .27s; }
+
+    .xf-typing-art .kb {
+      position: absolute;
+      left: 12px; right: 12px; bottom: 2px;
+      height: 12px;
+      background: #d9d5cd;
+      border-radius: 3px;
+    }
+
+    @keyframes xf-art-tap {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      50% { transform: translateY(6px) rotate(-10deg); }
+    }
+
+    @keyframes xf-art-blink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(.12); }
+    }
+
+    /* TAPE */
+    .xf-typing-art .tape-scene {
+      width: 124px;
+      height: 78px;
+      perspective: 220px;
+      display: grid;
+      place-items: center;
+    }
+
+    .xf-typing-art .tape {
+      width: 104px;
+      height: 58px;
+      background: var(--ink);
+      border-radius: 9px;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: xf-art-tapeTilt 2.2s ease-in-out infinite;
+      box-shadow: 8px 10px 0 rgba(0,0,0,.12);
+    }
+
+    .xf-typing-art .reel {
+      position: absolute;
+      top: 14px;
+      width: 26px;
+      height: 26px;
+      border: 3px dotted var(--white);
+      border-radius: 50%;
+      background: #2c2c2c;
+      animation: xf-art-spin 1.15s linear infinite;
+    }
+    .xf-typing-art .reel.l { left: 12px; }
+    .xf-typing-art .reel.r { right: 12px; animation-direction: reverse; }
+
+    .xf-typing-art .win {
+      position: absolute;
+      left: 40px; right: 40px; top: 18px;
+      height: 18px;
+      background: #f4f2ee;
+      border-radius: 3px;
+    }
+
+    @keyframes xf-art-spin { to { transform: rotate(360deg); } }
+
+    @keyframes xf-art-tapeTilt {
+      0% { transform: rotate(-7deg) rotateY(-18deg) rotateX(6deg); }
+      50% { transform: rotate(6deg) rotateY(16deg) rotateX(-4deg); }
+      100% { transform: rotate(-7deg) rotateY(-18deg) rotateX(6deg); }
+    }
+
+    /* BIRD */
+    .xf-typing-art .bird {
+      width: 78px;
+      height: 48px;
+      position: relative;
+    }
+
+    .xf-typing-art .body {
+      width: 42px;
+      height: 28px;
+      background: var(--ink);
+      border-radius: 20px 22px 18px 16px;
+      position: absolute;
+      left: 18px;
+      bottom: 8px;
+    }
+
+    .xf-typing-art .beak {
+      position: absolute;
+      left: 54px;
+      bottom: 20px;
+      width: 0; height: 0;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      border-left: 10px solid var(--ink);
+      transform-origin: left center;
+      animation: xf-art-peck .7s ease-in-out infinite;
+    }
+
+    .xf-typing-art .wing {
+      position: absolute;
+      left: 24px;
+      bottom: 18px;
+      width: 22px;
+      height: 12px;
+      background: #2a2a2a;
+      border-radius: 12px 4px 12px 4px;
+      animation: xf-art-flap .7s ease-in-out infinite;
+    }
+
+    .xf-typing-art .leg {
+      position: absolute;
+      bottom: 0;
+      width: 2px;
+      height: 10px;
+      background: var(--ink);
+    }
+    .xf-typing-art .leg.l { left: 32px; }
+    .xf-typing-art .leg.r { left: 42px; }
+
+    @keyframes xf-art-peck {
+      0%, 100% { transform: rotate(0); }
+      50% { transform: rotate(28deg); }
+    }
+    @keyframes xf-art-flap {
+      0%, 100% { transform: rotate(0); }
+      50% { transform: rotate(-18deg); }
+    }
+
+    /* ENVELOPE */
+    .xf-typing-art .mail-scene {
+      width: 110px;
+      height: 86px;
+      position: relative;
+    }
+
+    .xf-typing-art .mail {
+      width: 64px;
+      height: 42px;
+      background: var(--ink);
+      border-radius: 3px;
+      position: absolute;
+      left: 23px;
+      bottom: 8px;
+      overflow: visible;
+      perspective: 120px;
+    }
+
+    .xf-typing-art .sheet {
+      position: absolute;
+      left: 8px;
+      bottom: 18px;
+      width: 48px;
+      height: 36px;
+      background: var(--white);
+      border: 1.5px solid var(--ink);
+      border-radius: 2px;
+      box-shadow: inset 0 10px 0 0 transparent;
+      animation: xf-art-sheetOut 2.2s ease-in-out infinite;
+      z-index: 1;
+    }
+
+    .xf-typing-art .sheet::before,
+    .xf-typing-art .sheet::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 2px;
+      background: #d4d0c8;
+      border-radius: 1px;
+    }
+    .xf-typing-art .sheet::before { top: 10px; }
+    .xf-typing-art .sheet::after { top: 16px; }
+
+    .xf-typing-art .flap {
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      height: 22px;
+      background: #2e2e2e;
+      clip-path: polygon(0 0, 50% 100%, 100% 0);
+      transform-origin: top center;
+      animation: xf-art-open 2.2s ease-in-out infinite;
+      z-index: 3;
+    }
+
+    .xf-typing-art .mail-body {
+      position: absolute;
+      inset: 0;
+      background: var(--ink);
+      clip-path: polygon(0 12px, 50% 28px, 100% 12px, 100% 100%, 0 100%);
+      z-index: 2;
+    }
+
+    .xf-typing-art .scrap {
+      position: absolute;
+      font-size: 13px;
+      color: var(--ink);
+      opacity: 0;
+      animation: xf-art-scrapFly 2.2s ease-out infinite;
+    }
+    .xf-typing-art .scrap:nth-child(1) { left: 8px; bottom: 40px; animation-delay: .15s; }
+    .xf-typing-art .scrap:nth-child(2) { right: 10px; bottom: 46px; animation-delay: .45s; font-size: 11px; }
+    .xf-typing-art .scrap:nth-child(3) { left: 46px; bottom: 58px; animation-delay: .75s; }
+
+    @keyframes xf-art-sheetOut {
+      0%, 12% { transform: translateY(16px); opacity: .4; }
+      40%, 58% { transform: translateY(-10px); opacity: 1; }
+      100% { transform: translateY(16px); opacity: .35; }
+    }
+    @keyframes xf-art-open {
+      0%, 12% { transform: rotateX(0); }
+      35%, 60% { transform: rotateX(155deg); }
+      100% { transform: rotateX(0); }
+    }
+    @keyframes xf-art-scrapFly {
+      0% { transform: translate(0, 8px) rotate(0) scale(.6); opacity: 0; }
+      25% { opacity: .85; }
+      100% { transform: translate(8px, -28px) rotate(18deg) scale(1); opacity: 0; }
+    }
+
+    /* STEAM CUP */
+    .xf-typing-art .cupwrap {
+      width: 70px;
+      height: 64px;
+      position: relative;
+    }
+
+    .xf-typing-art .cup {
+      position: absolute;
+      bottom: 0;
+      left: 12px;
+      width: 36px;
+      height: 28px;
+      background: var(--ink);
+      border-radius: 0 0 10px 10px;
+    }
+
+    .xf-typing-art .handle {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      width: 12px;
+      height: 14px;
+      border: 3px solid var(--ink);
+      border-left: 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .xf-typing-art .steam span {
+      position: absolute;
+      bottom: 32px;
+      width: 4px;
+      height: 16px;
+      border-radius: 4px;
+      background: rgba(20,20,20,.28);
+      animation: xf-art-steam 1.4s ease-in-out infinite;
+    }
+    .xf-typing-art .steam span:nth-child(1) { left: 22px; }
+    .xf-typing-art .steam span:nth-child(2) { left: 30px; animation-delay: .2s; height: 20px; }
+    .xf-typing-art .steam span:nth-child(3) { left: 38px; animation-delay: .4s; }
+
+    @keyframes xf-art-steam {
+      0% { transform: translateY(6px) scaleX(.8); opacity: 0; }
+      40% { opacity: .55; }
+      100% { transform: translateY(-16px) scaleX(1.2); opacity: 0; }
+    }
+
+    /* GHOST */
+    .xf-typing-art .ghost {
+      width: 40px;
+      height: 50px;
+      background: var(--ink);
+      border-radius: 20px 20px 8px 8px;
+      position: relative;
+      animation: xf-art-float 1.8s ease-in-out infinite;
+    }
+
+    .xf-typing-art .ghost::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      left: 0; right: 0;
+      height: 12px;
+      background:
+        radial-gradient(circle at 8px 0, var(--ink) 8px, transparent 9px),
+        radial-gradient(circle at 20px 0, var(--ink) 8px, transparent 9px),
+        radial-gradient(circle at 32px 0, var(--ink) 8px, transparent 9px);
+    }
+
+    .xf-typing-art .g-eye {
+      position: absolute;
+      top: 16px;
+      width: 6px;
+      height: 7px;
+      background: var(--white);
+      border-radius: 50%;
+      animation: xf-art-blink 3s infinite;
+    }
+    .xf-typing-art .g-eye.l { left: 9px; }
+    .xf-typing-art .g-eye.r { right: 9px; }
+
+    @keyframes xf-art-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* VINYL */
+    .xf-typing-art .vinyl-scene {
+      width: 128px;
+      height: 92px;
+      position: relative;
+    }
+
+    .xf-typing-art .vinyl {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      position: absolute;
+      left: 18px;
+      bottom: 10px;
+      background:
+        radial-gradient(circle at 50% 50%, #f4f2ee 0 7px, var(--ink) 8px 11px, #2a2a2a 12px 16px, var(--ink) 17px);
+      animation: xf-art-spin 2.2s linear infinite;
+      box-shadow: 0 0 0 1px #000 inset;
+    }
+
+    .xf-typing-art .arm {
+      position: absolute;
+      left: 68px;
+      bottom: 38px;
+      width: 36px;
+      height: 4px;
+      background: var(--ink);
+      border-radius: 2px;
+      transform-origin: left center;
+      transform: rotate(-22deg);
+      animation: xf-art-armNod 2.2s ease-in-out infinite;
+    }
+
+    .xf-typing-art .arm::after {
+      content: "";
+      position: absolute;
+      right: -5px;
+      top: -3px;
+      width: 10px;
+      height: 10px;
+      background: var(--ink);
+      border-radius: 2px;
+    }
+
+    .xf-typing-art .note {
+      position: absolute;
+      left: 74px;
+      bottom: 44px;
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1;
+      opacity: 0;
+      animation: xf-art-noteDrift 2.4s ease-out infinite;
+    }
+
+    .xf-typing-art .note:nth-child(3) { animation-delay: 0s; font-size: 15px; }
+    .xf-typing-art .note:nth-child(4) { animation-delay: .55s; font-size: 18px; left: 80px; }
+    .xf-typing-art .note:nth-child(5) { animation-delay: 1.1s; font-size: 13px; left: 70px; }
+    .xf-typing-art .note:nth-child(6) { animation-delay: 1.65s; font-size: 16px; left: 86px; }
+
+    @keyframes xf-art-noteDrift {
+      0% { transform: translate(0, 0) rotate(-8deg) scale(.6); opacity: 0; }
+      12% { opacity: .95; }
+      100% { transform: translate(28px, -46px) rotate(18deg) scale(1.15); opacity: 0; }
+    }
+
+    @keyframes xf-art-armNod {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(-28deg); }
+    }
+
+    /* INK */
+    .xf-typing-art .ink {
+      width: 18px;
+      height: 18px;
+      background: var(--ink);
+      border-radius: 50%;
+      position: relative;
+      animation: xf-art-blob 1.5s ease-in-out infinite;
+    }
+
+    .xf-typing-art .ink::before,
+    .xf-typing-art .ink::after {
+      content: "";
+      position: absolute;
+      background: var(--ink);
+      border-radius: 50%;
+      animation: xf-art-satellite 1.5s ease-in-out infinite;
+    }
+    .xf-typing-art .ink::before { width: 10px; height: 10px; left: -14px; top: 4px; }
+    .xf-typing-art .ink::after { width: 8px; height: 8px; right: -12px; top: 6px; animation-delay: .15s; }
+
+    @keyframes xf-art-blob {
+      0%, 100% { transform: scale(1); border-radius: 50%; }
+      50% { transform: scale(1.18); border-radius: 42% 58% 50% 50%; }
+    }
+    @keyframes xf-art-satellite {
+      0%, 100% { transform: translateX(0); opacity: .9; }
+      50% { transform: translateX(4px); opacity: .5; }
+    }
+
+
+@media (prefers-reduced-motion: reduce) { .xf-typing-art * { animation: none !important; } }

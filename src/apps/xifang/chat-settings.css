@@ -55,3 +55,23 @@
 .xf-settings-page .xf-settings-panel h2 { font-size: 17px; margin: 18px 0 10px; color: var(--deep); }
 .xf-settings-page .xf-settings-panel h2:first-child { margin-top: 0; }
 .xf-settings-page .xf-settings-switches { margin-bottom: 16px; }
+
+.app-frame .xf-chat .m.ooc .bubble.xf-ooc-bubble { background: color-mix(in srgb, var(--accent, #688cff) 8%, #f7f8fc); border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); border-radius: 12px; box-shadow: none; font-size: .92em; }
+.app-frame .xf-chat .m.ooc .bubble.xf-ooc-bubble::before { display: none; }
+.xf-ooc-bubble strong { font-size: .8em; letter-spacing: .06em; opacity: .75; }
+.xf-type-mark { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 22px; color: inherit; }
+.xf-type-mark i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; font-style: normal; }
+.xf-type-mark.type-wave i { width: 3px; height: 13px; border-radius: 3px; }
+.xf-type-mark.type-stars i { background: none; width: auto; height: auto; }
+.xf-type-mark img { width: 30px; height: 30px; object-fit: contain; }
+.xf-type-mark.motion-pulse > *, .xf-type-mark.motion-wave > * { animation: xf-type-pulse 1.2s ease-in-out infinite; }
+.xf-type-mark.motion-wave > * { animation-name: xf-type-wave; }
+.xf-type-mark > :nth-child(2) { animation-delay: .18s; }
+.xf-type-mark > :nth-child(3) { animation-delay: .36s; }
+@keyframes xf-type-pulse { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+@keyframes xf-type-wave { 0%, 100% { transform: translateY(0); opacity: .6; } 50% { transform: translateY(-4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .xf-type-mark > * { animation: none !important; } }
+.xf-type-settings label { display: grid; gap: 5px; margin: 10px 0; }
+.xf-type-options { display: grid; gap: 8px; }
+.xf-type-options > div { display: flex; gap: 6px; }
+.app-frame .xf-type-options button[aria-pressed="true"] { border: 1px solid var(--accent, #688cff); color: var(--accent, #688cff); }

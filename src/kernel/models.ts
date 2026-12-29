@@ -281,7 +281,7 @@ export type KvPair = {
   value: string;
 };
 
-export type MemoryNoteTag = "关键剧情" | "性格偏好" | "重要约定" | "细节习惯" | "明确边界";
+export type MemoryNoteTag = "关键剧情" | "性格偏好" | "重要约定" | "细节习惯" | "明确边界" | "重要节点" | "重要道具";
 
 export type MemoryNote = {
   id: MemoryNoteId;
@@ -294,7 +294,7 @@ export type MemoryNote = {
   /** Ownership and provenance for automatically consolidated memories. */
   ownerWriterId?: WriterId;
   scope?: "writer" | "room";
-  kind?: "event" | "emotion" | "preference" | "boundary" | "reflection" | "relationship";
+  kind?: "event" | "plot-point" | "prop" | "emotion" | "preference" | "boundary" | "reflection" | "relationship";
   relationship?: { familiarity: number; trust: number; willingness: number; affinity: number; description: string };
   source?: {
     roomId?: RoomId;

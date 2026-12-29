@@ -6,6 +6,8 @@ import { Modal } from "../../ui/Modal";
 
 const KIND_LABEL: Record<NonNullable<MemoryNote["kind"]>, string> = {
   event: "事件",
+  "plot-point": "重要节点",
+  prop: "重要道具",
   emotion: "情绪",
   preference: "偏好",
   boundary: "边界",

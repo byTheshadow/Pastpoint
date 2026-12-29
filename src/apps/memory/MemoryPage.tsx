@@ -18,7 +18,7 @@ import "./memory.css";
 import "./memory-polish.css";
 import { Modal } from "../../ui/Modal";
 
-const TAGS: MemoryNoteTag[] = ["关键剧情", "性格偏好", "重要约定", "细节习惯", "明确边界"];
+const TAGS: MemoryNoteTag[] = ["关键剧情", "性格偏好", "重要约定", "细节习惯", "明确边界", "重要节点", "重要道具"];
 const ALL_ROOMS = "__all__";
 const CUSTOM_ROOM = "__custom__";
 

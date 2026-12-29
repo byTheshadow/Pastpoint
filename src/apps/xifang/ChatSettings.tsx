@@ -9,6 +9,7 @@ import { skinBackground, skinHistory, skinExtra } from "@kernel/skin";
 import { ChevronLeft } from "../../ui/icons";
 import { readChatPreferences, saveChatPreferences, type ChatPreferences } from "./chatPreferences";
 import "./chat-settings.css";
+import { TypingStyleSettings } from "./typingStyles";
 
 type Panel = "settings" | "mine" | "other";
 
@@ -57,6 +58,7 @@ export default function ChatSettingsPage() {
                   className={"xf-setting-switch" + (prefs[key] ? " is-on" : "")}
                   onClick={() => { const next = { ...prefs, [key]: !prefs[key] }; setPrefs(next); saveChatPreferences(next); }}><i /></button>
               </div>)}</div>
+            <TypingStyleSettings />
             <details className="xf-settings-help">
               <summary>存档、结戏与删除的区别</summary>
               <p>存档会收藏当前戏文并尝试整理记忆，窗口仍可继续。结戏会保存并关闭这一场，之后可以查看和整理，不能继续发送。删除窗口会移除窗口和消息，已存档的戏文及整理好的记忆仍保留。</p>
