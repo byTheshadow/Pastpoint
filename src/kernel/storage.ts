@@ -215,10 +215,10 @@ export class SandboxDB {
     { store: StoreName; put: { id: string } & Record<string, unknown> } | { store: StoreName; delete: string } | { store: StoreName; clear: true }
   >, lease?: { id: string; token: string }, expected?: { store: StoreName; id: string; value: unknown },
     checks?: { extraLease?: { id: string; token: string }; messagePage?: { roomId: string; messages: unknown[] };
-      messageSnapshot?: { roomId: string; messages: unknown[] };
+      messageSnapshot?: { roomId: string; messages: unknown[] }; phoneSnapshot?: { id: string; value: unknown };
       requireIdle?: boolean; memoryVersion?: number; bumpMemoryVersion?: boolean }) {
     for (const op of operations) this.assertWrite(app, op.store);
-    const stores = [...new Set<StoreName>([...operations.map(op => op.store), ...(lease || checks?.extraLease || checks?.requireIdle || checks?.memoryVersion !== undefined || checks?.bumpMemoryVersion ? ["kernel_meta" as const] : []), ...(expected ? [expected.store] : []), ...(checks?.messagePage || checks?.messageSnapshot ? ["xifang_messages" as const] : [])])];
+    const stores = [...new Set<StoreName>([...operations.map(op => op.store), ...(lease || checks?.extraLease || checks?.requireIdle || checks?.memoryVersion !== undefined || checks?.bumpMemoryVersion ? ["kernel_meta" as const] : []), ...(expected ? [expected.store] : []), ...(checks?.messagePage || checks?.messageSnapshot ? ["xifang_messages" as const] : []), ...(checks?.phoneSnapshot ? ["xifang_phones" as const] : [])])];
     if (!stores.length) return;
     const db = await this.open();
     const tx = db.transaction(stores, "readwrite");
@@ -275,14 +275,24 @@ export class SandboxDB {
           cursor.continue();
         };
       };
+      const checkPhone = () => {
+        if (!checks?.phoneSnapshot) { checkPage(); return; }
+        const snapshot = checks.phoneSnapshot;
+        const req = tx.objectStore("xifang_phones").get(snapshot.id);
+        req.onsuccess = () => {
+          if (JSON.stringify(req.result) !== JSON.stringify(snapshot.value)) {
+            failure = new Error("手机权限已变化，请重新请求。"); tx.abort();
+          } else checkPage();
+        };
+      };
       const checkExpected = () => {
-        if (!expected) { checkPage(); return; }
+        if (!expected) { checkPhone(); return; }
         const req = tx.objectStore(expected.store).get(expected.id);
         req.onsuccess = () => {
           if (JSON.stringify(req.result) !== JSON.stringify(expected.value)) {
             failure = new Error("内容已在其他页面变化，请刷新后重试");
             tx.abort();
-          } else checkPage();
+          } else checkPhone();
         };
       };
       const leases = [lease, checks?.extraLease].filter((item): item is { id: string; token: string } => Boolean(item));

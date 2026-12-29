@@ -10,7 +10,7 @@ new Function("require", "module", "exports", code)(name => {
   if (name === "./storage") return { db: {} };
   throw Error(name);
 }, mod, mod.exports);
-const { phoneId, newPhone, canViewPhone, viewPhonePage, phoneKnowledge } = mod.exports;
+const { phoneId, newPhone, canViewPhone, viewPhonePage, phoneKnowledge, canUnlockPhone, setPhoneAccess } = mod.exports;
 const room = { id: "r1", leftSkinId: "a", rightSkinId: "b" };
 function fixture() {
   const phone = newPhone(room, { id: "a" });
@@ -36,4 +36,21 @@ test("private pages require a grant and discovery is separate", () => {
   const revoked = { ...seen, grants: [] };
   assert.equal(canViewPhone(revoked, "b", "p"), false);
   assert.deepEqual(phoneKnowledge(revoked, "b"), ["标题：内容"]);
+});
+
+test("page sharing does not unlock the device, including legacy phones", () => {
+  const phone = fixture();
+  phone.grants = [{ viewerSkinId: "b", pageIds: ["p"] }];
+  assert.equal(canUnlockPhone(phone, "a"), true);
+  assert.equal(canUnlockPhone(phone, "b"), false);
+  assert.equal(canViewPhone(phone, "b", "p"), true);
+  assert.equal(canUnlockPhone(undefined, "b"), false);
+  const unlocked = setPhoneAccess(phone, "b", true);
+  assert.equal(canUnlockPhone(unlocked, "b"), true);
+  assert.equal(canUnlockPhone(unlocked, "c"), false);
+  assert.equal(canViewPhone(unlocked, "b", "missing"), false);
+  const locked = setPhoneAccess(unlocked, "b", false);
+  assert.equal(canUnlockPhone(locked, "b"), false);
+  assert.equal(canViewPhone(locked, "b", "p"), false);
+  assert.equal(canViewPhone(phone, "b", "p"), true);
 });

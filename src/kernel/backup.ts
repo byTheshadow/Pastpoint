@@ -73,7 +73,8 @@ export function parseDump(raw: unknown): PastpointDump {
           !Array.isArray(pages) || pages.some(p => !p || typeof p.id !== "string" ||
             !["messages", "notes", "photos"].includes(p.app as string) ||
             typeof p.title !== "string" || typeof p.text !== "string" || typeof p.private !== "boolean") ||
-          !Array.isArray(row.grants) || !Array.isArray(row.discoveries))
+          !Array.isArray(row.grants) || !Array.isArray(row.discoveries) ||
+          (row.deviceViewers !== undefined && (!Array.isArray(row.deviceViewers) || row.deviceViewers.some(id => typeof id !== "string"))))
           throw new Error("备份手机数据无效：" + row.id);
       }
       for (const key of ["createdAt", "startedAt", "endsAt", "formedAt", "occurredAt"] as const) {

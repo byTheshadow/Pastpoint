@@ -14,11 +14,26 @@ export type RoomPhone = {
   roomId: string;
   ownerSkinId: string;
   pages: PhonePage[];
+  /** Explicit device access. Page grants alone never unlock the device. */
+  deviceViewers?: string[];
   grants: Array<{ viewerSkinId: string; pageIds: string[] }>;
   discoveries: Array<{ viewerSkinId: string; pageId: string; text: string; seenAt: string }>;
 };
 export const phoneId = (roomId: string, skinId: string) => "phone:" + JSON.stringify([roomId, skinId]);
 export function roomParticipants(room: PlayRoom) { return [room.leftSkinId, room.rightSkinId]; }
+export function canUnlockPhone(phone: RoomPhone | undefined, viewer: string) {
+  return !!phone && (phone.ownerSkinId === viewer || (phone.deviceViewers ?? []).includes(viewer));
+}
+/** Device permission and page permission are independent. Locking revokes all access. */
+export function setPhoneAccess(phone: RoomPhone, viewer: string, allowed: boolean): RoomPhone {
+  if (viewer === phone.ownerSkinId) return phone;
+  const deviceViewers = (phone.deviceViewers ?? []).filter(id => id !== viewer);
+  return {
+    ...phone,
+    deviceViewers: allowed ? [...deviceViewers, viewer] : deviceViewers,
+    grants: allowed ? phone.grants : phone.grants.filter(g => g.viewerSkinId !== viewer),
+  };
+}
 export function canViewPhone(phone: RoomPhone, viewer: string, pageId: string) {
   return phone.pages.some(p => p.id === pageId) && (viewer === phone.ownerSkinId ||
     phone.grants.some(g => g.viewerSkinId === viewer && g.pageIds.includes(pageId)));

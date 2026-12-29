@@ -1,22 +1,25 @@
 import { useEffect, useState } from "react";
 import type { PlayRoom, Skin } from "@kernel/models";
-import { canViewPhone, loadPhone, newPhone, savePhone, viewPhonePage, type PhoneApp, type PhonePage, type RoomPhone } from "@kernel/phone";
+import { canViewPhone, canUnlockPhone, setPhoneAccess, loadPhone, newPhone, savePhone, viewPhonePage, type PhoneApp, type PhonePage, type RoomPhone } from "@kernel/phone";
 import { chatCompletions } from "@kernel/llm";
 import { loadLlmConfig } from "@apps/settings/config";
 import { createId } from "@kernel/ids";
 import { SelectControl } from "../../ui/SelectControl";
 import { FramePortal } from "../../ui/FramePortal";
+import { PhonePageVisual, PhoneStatus } from "./PhoneVisual";
 import "./phone.css";
 
-const apps: { id: PhoneApp; name: string; symbol: string }[] = [
-  { id: "messages", name: "信息", symbol: "●" },
-  { id: "notes", name: "备忘录", symbol: "≡" },
-  { id: "photos", name: "照片", symbol: "▧" },
-];
+const apps: { id: PhoneApp; name: string }[] = [{ id: "messages", name: "信息" }, { id: "notes", name: "备忘录" }, { id: "photos", name: "照片" }];
+function PhoneIcon({ app }: { app: PhoneApp }) {
+  if (app === "notes") return <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#fffdf5"/><path d="M0 11Q0 0 11 0h26q11 0 11 11v3H0z" fill="#f5c847"/><path d="M11 23h26M11 30h26M11 37h18" stroke="#b8b9b5" strokeWidth="1.8" strokeLinecap="round"/></svg>;
+  if (app === "messages") return <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#26c75b"/><path d="M37 22c0 7.2-6.1 12.4-13.4 12.4-1.8 0-3.4-.3-5-.9l-7.2 3 2.2-6.1C11.5 28.1 10 25.3 10 22c0-7 6-12.6 13.5-12.6S37 15 37 22z" fill="white"/></svg>;
+  return <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#fff"/>{["#ec6471","#f18a44","#edbd38","#a7c64a","#4ebc82","#44b9c2","#568cde","#8569cd","#bc68b6","#e76b93"].map((color, i) => <ellipse key={color} cx="24" cy="15" rx="4.6" ry="9" fill={color} opacity=".86" transform={"rotate(" + i * 36 + " 24 24)"}/>)}</svg>;
+}
+function LockIcon() { return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>; }
 
-export function PhonePanel({ room, mine, other, onClose, onShare, initialShare }: {
+export function PhonePanel({ room, mine, other, onClose, onShare, onRequestUnlock, initialShare }: {
   room: PlayRoom; mine: Skin; other: Skin; onClose: () => void;
-  onShare: (owner: string, pageId?: string) => Promise<void>; initialShare?: { ownerSkinId: string; pageId?: string };
+  onShare: (owner: string, pageId?: string) => Promise<void>; onRequestUnlock: () => Promise<void>; initialShare?: { ownerSkinId: string; pageId?: string };
 }) {
   const [owner, setOwner] = useState<Skin>(initialShare?.ownerSkinId === other.id ? other : mine);
   const [phone, setPhone] = useState<RoomPhone>();
@@ -32,10 +35,11 @@ export function PhonePanel({ room, mine, other, onClose, onShare, initialShare }
   const [pending, setPending] = useState<string>();
   const [viewed, setViewed] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [manageAccess, setManageAccess] = useState(false);
   useEffect(() => {
     let active = true;
     setLoaded(false); setPhone(undefined); setApp(undefined); setPageId(undefined);
-    setEditing(false); setPending(undefined); setViewed(false); setShowShare(false);
+    setEditing(false); setPending(undefined); setViewed(false); setShowShare(false); setManageAccess(false); setError("");
     void loadPhone(room, owner.id).then(p => { if (active) { setPhone(p); setLoaded(true); if (initialShare && p) { const target = p.pages.find(x => x.id === initialShare.pageId); if (target && canViewPhone(p, mine.id, target.id)) { setApp(target.app); setPageId(target.id); if (p.ownerSkinId !== mine.id) { void savePhone(room, viewPhonePage(p, mine.id, target.id), p).then(() => { if (active) { setPhone(viewPhonePage(p, mine.id, target.id)); setViewed(true); } }).catch(e => { if (active) setError(String(e)); }); } } } } })
       .catch(e => { if (active) { setError(String(e)); setLoaded(true); } });
     return () => { active = false; };
@@ -109,23 +113,23 @@ export function PhonePanel({ room, mine, other, onClose, onShare, initialShare }
     const grants = phone.grants.filter(g => g.viewerSkinId !== mine.id);
     const ids = phone.grants.find(g => g.viewerSkinId === mine.id)?.pageIds ?? [];
     await commit({ ...phone, grants: [...grants, { viewerSkinId: mine.id, pageIds: [...new Set([...ids, pending])] }] });
-    setPending(undefined); setError(data.reason || "对方同意展示这一页。请点击页面查看。");
+    setPending(undefined); setError(data.reason || "对方已同意查看。");
   }
   const viewer = own ? other.id : mine.id;
   return <FramePortal><div className="phone-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
     <section className="phone-panel" role="dialog" aria-modal="true" aria-label="虚拟手机">
       <header className="phone-toolbar">
         <SelectControl aria-label="选择手机持有者" value={owner.id} disabled={busy} onChange={e => setOwner(e.target.value === mine.id ? mine : other)}>
-          <option value={mine.id}>{mine.name}的手机</option><option value={other.id}>{other.name}的手机</option>
+          <option value={mine.id}>我的手机</option><option value={other.id}>对方的手机</option>
         </SelectControl>
-        <button onClick={onClose} disabled={busy}>关闭</button>
+        <button className="phone-close" onClick={onClose} disabled={busy} aria-label="关闭虚拟手机"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </header>
       <div className="phone-device"><div className="phone-screen">
-        <div className="phone-status"><span>{new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })}</span><i /><span>● ▰</span></div>
-        {!loaded ? <p>正在打开…</p> : page && app ? <>
+        <PhoneStatus/>
+        <div className="phone-content">{!loaded ? <p>正在打开…</p> : page && app ? <>
           <button className="phone-back" onClick={() => { setPageId(undefined); setShowShare(false); }}>‹ 返回列表</button>
           {canViewPhone(phone!, viewer, page.id) || own ? <>
-            <article className={"phone-detail phone-" + app}><small>{apps.find(a => a.id === app)?.name}</small><h3>{page.title}</h3><p>{page.text}</p></article>
+            <PhonePageVisual page={page}/>
             {own ? <button onClick={() => setShowShare(!showShare)}>展示与授权</button> :
               <><button disabled={busy || viewed} onClick={() => void run(recordView)}>{viewed ? "已记录查看" : "查看并记录"}</button>
               <button disabled={busy || room.status !== "open"} onClick={() => void run(async () => {
@@ -151,7 +155,12 @@ export function PhonePanel({ room, mine, other, onClose, onShare, initialShare }
               <button disabled={busy} onClick={() => void run(recordView)}>记录对方已查看</button>
             </div> : null}
           </> : <p>这一页尚未授权。</p>}
-        </> : app ? <>
+        </> : !own && !canUnlockPhone(phone, mine.id) ? <div className="phone-lock"><LockIcon/><div className="phone-lock-time">{new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })}</div><div className="phone-lock-date">{new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" })}</div><p className="phone-lock-hint">等待持有人同意查看</p><button disabled={busy || room.status !== "open"} onClick={() => void run(async () => {
+          await onRequestUnlock();
+          const updated = await loadPhone(room, owner.id);
+          setPhone(updated);
+          if (!canUnlockPhone(updated, mine.id)) setError("对方暂未同意查看手机。");
+        })}>请求查看手机</button></div> : app ? <>
           <button className="phone-back" onClick={() => { setApp(undefined); setEditing(false); }}>‹ 主屏幕</button>
           <h2>{apps.find(a => a.id === app)?.name}</h2>
           {phone?.pages.filter(p => p.app === app).map(p => <button className="phone-row" key={p.id} onClick={() => {
@@ -166,10 +175,7 @@ export function PhonePanel({ room, mine, other, onClose, onShare, initialShare }
             {own ? <button disabled={room.status !== "open"} onClick={() => setEditing(true)}>添加页面</button> :
               <button disabled={busy || room.status !== "open"} onClick={() => void run(generate)}>生成并保存一页</button>}
           </>}
-        </> : <div className="phone-home"><h2>{owner.name}的手机</h2><div className="phone-grid">
-          {own && phone ? <button disabled={busy || room.status !== "open"} onClick={() => void run(async () => { await onShare(owner.id); onClose(); })}>递出手机</button> : null}
-          {apps.map(a => <button key={a.id} onClick={() => setApp(a.id)}><i className={"phone-icon " + a.id}>{a.symbol}</i>{a.name}</button>)}
-        </div></div>}
+        </> : <div className="phone-home"><div className="phone-grid">{apps.map(a => <button key={a.id} onClick={() => setApp(a.id)}><span className="phone-icon"><PhoneIcon app={a.id}/></span>{a.name}</button>)}</div>{own ? <div className="phone-home-actions"><button disabled={busy || room.status !== "open"} onClick={() => void run(async () => { const base = phone ?? newPhone(room, owner); await commit(setPhoneAccess(base, other.id, true)); await onShare(owner.id); onClose(); })}>递出手机</button><button onClick={() => setManageAccess(!manageAccess)}>管理查看权限</button>{manageAccess ? <button disabled={busy || room.status !== "open"} onClick={() => void run(async () => { const base = phone ?? newPhone(room, owner); await commit(setPhoneAccess(base, other.id, !canUnlockPhone(base, other.id))); })}>{canUnlockPhone(phone, other.id) ? "收回手机解锁权限" : "允许对方解锁手机"}</button> : null}</div> : null}</div>}</div>
         <div className="phone-homebar" />
       </div></div>
       {pending ? <div className="phone-consent" role="alertdialog" aria-label="查看权限">

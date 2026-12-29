@@ -690,6 +690,12 @@ function RoomScreen({ roomId }: { roomId: string }) {
       </form> : <p>这一场已结束</p>}
       {phoneOpen && mineSkin && otherSkin ? <PhonePanel room={room} mine={mineSkin} other={otherSkin}
         initialShare={phoneShare} onClose={() => setPhoneOpen(false)}
+        onRequestUnlock={async () => {
+          if (busy || generating || saveBusy) throw new Error("这一场正在处理，请稍后重试。");
+          setGenerating(true);
+          try { await requestReply(room, undefined, undefined, true); }
+          finally { try { await reloadMessages(); } finally { setGenerating(false); } }
+        }}
         onShare={async (owner, pageId) => { await sendPhoneShare(room, owner, pageId); await reloadMessages(); }} /> : null}
       {dialog ? <Modal spec={dialog} onClose={() => setDialog(null)} /> : null}
       {sceneOpen ? (

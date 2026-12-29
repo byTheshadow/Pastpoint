@@ -1,4 +1,4 @@
-import { loadPhone, phoneId } from "@kernel/phone";
+import { canUnlockPhone, canViewPhone, loadPhone, newPhone, setPhoneAccess, phoneId } from "@kernel/phone";
 import { journalOperation } from "@kernel/eventJournal";
 import { scheduleRoomMemory } from "@kernel/memorySchedule";
 import { withResourceLock } from "@kernel/resourceLock";
@@ -52,10 +52,19 @@ export async function sendPhoneShare(room: PlayRoom, owner: string, pageId?: str
   if (owner !== mine && owner !== other) throw new Error("手机不属于这一场。");
   const phone = await loadPhone(room, owner);
   if (!phone || (pageId && !phone.pages.some(p => p.id === pageId))) throw new Error("找不到手机页面。");
-  if (owner === other && (!pageId || !phone.grants.some(g => g.viewerSkinId === mine && g.pageIds.includes(pageId))))
-    throw new Error("对方尚未同意展示这一页。");
-  const ids = pageId ? [pageId] : phone.grants.find(g => g.viewerSkinId === other)?.pageIds ?? [];
-  const next = owner === mine ? { ...phone, grants: [...phone.grants.filter(g => g.viewerSkinId !== other), { viewerSkinId: other, pageIds: [...new Set([...(phone.grants.find(g => g.viewerSkinId === other)?.pageIds ?? []), ...ids])] }] } : phone;
+  const viewer = owner === mine ? other : mine;
+  if (pageId && !canViewPhone(phone, viewer, pageId)) {
+    // The owner may explicitly share a page in the message below.
+    if (owner !== mine) throw new Error("对方尚未同意展示这一页。");
+  }
+  if (!pageId && !canUnlockPhone(phone, viewer)) throw new Error("请先明确同意对方查看手机。");
+  const next = owner === mine && pageId ? {
+    ...phone,
+    grants: [...phone.grants.filter(g => g.viewerSkinId !== other), {
+      viewerSkinId: other,
+      pageIds: [...new Set([...(phone.grants.find(g => g.viewerSkinId === other)?.pageIds ?? []), pageId])],
+    }],
+  } : phone;
   const current = await xifangData.getRoom(room.id);
   if (!current || current.status !== "open") throw new Error("这一场已结束。");
   const speaker = owner === mine ? SEED_IDS.humanWriter : (await skinForRoom(room, other))?.writerId;
@@ -110,10 +119,11 @@ export async function persistUserLine(room: PlayRoom, body: string, quote?: Play
   void scheduleRoomMemory(room.id).catch(error => console.warn("[memory] 整理调度失败", error));
 }
 
-export function requestReply(room: PlayRoom, replaceId?: string, signal?: AbortSignal) {
-  return withResourceLock("generate_room_" + room.id, lease => generateReply(room, replaceId, lease, signal));
+export function requestReply(room: PlayRoom, replaceId?: string, signal?: AbortSignal, phoneConsent = false) {
+  return withResourceLock("generate_room_" + room.id, lease => generateReply(room, replaceId, lease, signal, phoneConsent));
 }
-async function generateReply(room: PlayRoom, replaceId: string | undefined, lease: import("@kernel/resourceLock").Lease, signal?: AbortSignal) {
+async function generateReply(room: PlayRoom, replaceId: string | undefined, lease: import("@kernel/resourceLock").Lease, signal?: AbortSignal, phoneConsent = false) {
+  if (phoneConsent && replaceId) throw new Error("重写时不能请求手机权限。");
   if (room.status === "archived") throw new Error("这一场已经结束。");
   const humanSkinId = userSkinForRoom(room);
   const otherSkinId = room.leftSkinId === humanSkinId ? room.rightSkinId : room.leftSkinId;
@@ -148,6 +158,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   const writerContext = writerNotes.map(n => ({ kind: n.kind ?? n.tag, text: n.content }));
   const reply = await chatCompletions(await loadLlmConfig(), [
     { role: "system", content: "格式规则：[皮下] 开头表示写作者本人发给另一位写作者的戏外消息。没有此标记的正文表示角色戏文。看到 [皮下] 时，以写作者身份理解和回应，可商量戏路、节奏与边界。你也可以主动输出 [皮下] 加正文进行必要的沟通，避免频繁打断。皮下内容和本我记忆仅供写作者理解与协作，角色不能因此知道戏外信息。只输出消息正文。皮下消息以 [皮下] 开头。普通戏文不加标记。" },
+    ...(phoneConsent ? [{ role: "system" as const, content: "对方请求查看你的手机。根据角色性格、关系和隐私边界自行决定。只有明确同意对方解锁手机时，在戏文第一行单独输出 [同意查看手机]，然后写正常戏文。拒绝或犹豫时不要输出该标记。" }] : []),
     ...turns,
     { role: "user", content: "短信属于戏内消息，可在戏文中用 [短信]短信正文[/短信] 标记短信片段，普通戏文可写在片段前后。也可单独输出短信，发送者为当前角色，接收者为对方角色。普通戏文不加标记。" },
     { role: "user", content: "近期写作者交流及本我记忆（仅供写作者参考）：\n" + JSON.stringify({ writerTalk, writerContext }) + (lastIsOoc ? "\n最后一条是皮下消息，请以 [皮下] 开头回应。" : "\n请继续当前场景，必要时可主动皮下沟通。") },
@@ -162,6 +173,11 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
       layer = parsed.layer; body = parsed.body.trim();
     }
   } catch { /* compatible models may return plain text */ }
+  const consentMarker = /^\[同意查看手机\]\s*/;
+  const agreed = phoneConsent && layer === "in-character" && consentMarker.test(body) && !!body.replace(consentMarker, "").trim();
+  if (agreed) body = body.replace(consentMarker, "").trim();
+  const previousPhone = agreed ? await loadPhone(room, other.id) : undefined;
+  const unlockedPhone = agreed ? setPhoneAccess(previousPhone ?? newPhone(room, other), human.id, true) : undefined;
   const current = await xifangData.getRoom(room.id);
   if (!current || current.status !== "open") throw new Error("这一场已结束。");
   const latestPage = await messagesForRoom(room.id);
@@ -179,8 +195,12 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
     const changes = [{ store: "xifang_messages" as const, put: message }, journalOperation(entry)];
     if (replaceId) await invalidateRoomMemories(room, other, changes,
       { store: "xifang_rooms", id: room.id, value: current }, { extraLease: lease, messagePage: { roomId: room.id, messages: page } });
-    else await db.atomic("kernel", changes, lease, { store: "xifang_rooms", id: room.id, value: current },
-      { messagePage: { roomId: room.id, messages: page } });
+    else {
+      const operations = unlockedPhone ? [...changes, { store: "xifang_phones" as const, put: unlockedPhone }] : changes;
+      await db.atomic("kernel", operations, lease, { store: "xifang_rooms", id: room.id, value: current },
+        { messagePage: { roomId: room.id, messages: page },
+          phoneSnapshot: unlockedPhone ? { id: unlockedPhone.id, value: previousPhone } : undefined });
+    }
   });
   if (inspection) await recordPromptUsage(replyId, inspection.scene, inspection.worldIds, inspection.memoryIds);
 
