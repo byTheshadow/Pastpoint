@@ -3,6 +3,7 @@ import type { PlayRoom, Skin, RoomMessage } from "@kernel/models";
 import { canViewPhone, canUnlockPhone, setPhoneAccess, loadPhone, newPhone, savePhone, viewPhonePage, type PhoneApp, type PhonePage, type RoomPhone } from "@kernel/phone";
 import { chatCompletions } from "@kernel/llm";
 import { loadLlmConfig } from "@apps/settings/config";
+import { characterPhoneContext } from "./play";
 import { createId } from "@kernel/ids";
 import { SelectControl } from "../../ui/SelectControl";
 import { FramePortal } from "../../ui/FramePortal";
@@ -87,9 +88,10 @@ export function PhonePanel({ room, mine, other, onClose, onShare, onRequestUnloc
     setEditing(false); setTitle(""); setBody(""); setPageId(editId ?? p.id); setEditId(undefined);
   }
   async function generate() {
+    const context = await characterPhoneContext(room);
     const raw = await chatCompletions(await loadLlmConfig(), [
-      { role: "system", content: "为虚构角色生成一条手机页面。仅输出 JSON 对象，字段 title、text、private（布尔值）。根据角色背景写简短内容，私人内容标记 private。不要编造对方已经知道的信息。" },
-      { role: "user", content: JSON.stringify({ app, name: owner.name, background: owner.background ?? owner.summary, history: owner.history, extra: owner.extra }) },
+      ...context,
+      { role: "user", content: "为你扮演的角色新增一条手机页面。依据完整人设、适用世界书、当前幕和本场记忆，保持剧情连续。仅输出 JSON 对象，字段 title、text、private（布尔值）。私人内容标记 private。不要把皮下信息写进页面，也不要编造对方已知的信息。\n" + JSON.stringify({ app, existingPages: phone?.pages ?? [] }) },
     ], "phone");
     const data = JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")) as Record<string, unknown>;
     if (typeof data.title !== "string" || !data.title.trim() || typeof data.text !== "string" || !data.text.trim())

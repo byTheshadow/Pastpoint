@@ -1,5 +1,6 @@
 import type { PlayRoom, Skin } from "./models";
 import { db } from "./storage";
+import { createId } from "./ids";
 
 export type PhoneApp = "messages" | "notes" | "photos";
 export type PhonePage = {
@@ -73,4 +74,31 @@ export async function knownPhoneFacts(room: PlayRoom, viewer: string) {
   if (!roomParticipants(room).includes(viewer as PlayRoom["leftSkinId"])) return [];
   const phones = await Promise.all(roomParticipants(room).map(id => loadPhone(room, id)));
   return phones.flatMap(p => p ? phoneKnowledge(p, viewer) : []);
+}
+
+/** Apply only explicit, validated changes to the character's own phone. */
+export function applyCharacterPhoneUpdates(room: PlayRoom, owner: Skin, previous: RoomPhone | undefined, input: unknown) {
+  if (!Array.isArray(input) || !input.length) return undefined;
+  const base = previous ?? newPhone(room, owner);
+  if (base.ownerSkinId !== owner.id || base.roomId !== room.id) throw new Error("手机归属无效。");
+  let next = base;
+  const updates: Array<{ action: "add" | "edit"; app: PhoneApp }> = [];
+  for (const raw of input.slice(0, 3)) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Record<string, unknown>;
+    if (item.action !== "add" && item.action !== "edit") continue;
+    const existing = item.action === "edit" ? next.pages.find(p => p.id === item.pageId) : undefined;
+    if (item.action === "edit" && !existing) continue;
+    const app = existing?.app ?? item.app;
+    if (app !== "messages" && app !== "notes" && app !== "photos") continue;
+    const title = typeof item.title === "string" ? item.title.trim().slice(0, 80) : existing?.title;
+    const text = typeof item.text === "string" ? item.text.trim().slice(0, 1500) : existing?.text;
+    if (!title || !text || (existing && title === existing.title && text === existing.text)) continue;
+    const page: PhonePage = { id: existing?.id ?? createId("page"), app, title, text,
+      private: typeof item.private === "boolean" ? item.private : existing?.private ?? true };
+    next = { ...next, pages: existing ? next.pages.map(p => p.id === existing.id ? page : p) : [...next.pages, page],
+      grants: existing ? next.grants.map(g => ({ ...g, pageIds: g.pageIds.filter(id => id !== existing.id) })) : next.grants };
+    updates.push({ action: item.action, app });
+  }
+  return updates.length ? { next, updates } : undefined;
 }

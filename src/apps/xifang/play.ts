@@ -1,4 +1,4 @@
-import { canUnlockPhone, canViewPhone, loadPhone, newPhone, setPhoneAccess, phoneId, knownPhoneFacts, viewPhonePage } from "@kernel/phone";
+import { canUnlockPhone, canViewPhone, loadPhone, newPhone, setPhoneAccess, phoneId, knownPhoneFacts, viewPhonePage, applyCharacterPhoneUpdates } from "@kernel/phone";
 import { journalOperation } from "@kernel/eventJournal";
 import { scheduleRoomMemory } from "@kernel/memorySchedule";
 import { withResourceLock } from "@kernel/resourceLock";
@@ -171,6 +171,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   if (replaceId && (page.at(-1)?.id !== replaceId || replaced?.layer !== "in-character" ||
     replaced.skinId !== other.id)) throw new Error("只能重写最后一条对方消息。");
   if (replaceId && !replaced) throw new Error("找不到要重写的消息。");
+  if (replaced?.phoneUpdates?.length) throw new Error("这条戏文已更新手机内容，不能直接重写。");
   const history = replaced ? page.slice(0, page.indexOf(replaced)) : page;
   const notes = await readRoomMemories({ mode: "room", writerId: other.writerId, skinId: other.id, roomId: room.id }, history.filter(m => m.layer === "in-character").slice(-3).map(m => m.body).join(" "));
   const snapshotOther = room.skinSnapshots ? (room.skinSnapshots.left.id === other.id ? room.skinSnapshots.left : room.skinSnapshots.right) : other;
@@ -178,6 +179,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   const turns = buildPlayTurns(room, snapshotHuman, snapshotOther, world, history, notes, await loadGuidance());
   const inspection = lastPromptInspection();
   const phoneFacts = await knownPhoneFacts(room, other.id);
+  const characterPhone = !replaceId && !phoneConsent ? await loadPhone(room, other.id) : undefined;
   // Keep writer conversation separate from character knowledge.
   const writerTalk = history.filter(m => m.layer === "out-of-character").slice(-6)
     .map(m => ({ speaker: m.writerId === SEED_IDS.humanWriter ? "用户写作者" : "对方写作者", text: formatPlayMessage(m.body, m.layer) }));
@@ -190,6 +192,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
     { role: "system", content: "格式规则：[皮下] 开头表示写作者本人发给另一位写作者的戏外消息。没有此标记的正文表示角色戏文。看到 [皮下] 时，以写作者身份理解和回应，可商量戏路、节奏与边界。你也可以主动输出 [皮下] 加正文进行必要的沟通，避免频繁打断。皮下内容和本我记忆仅供写作者理解与协作，角色不能因此知道戏外信息。只输出消息正文。皮下消息以 [皮下] 开头。普通戏文不加标记。" },
     ...(phoneConsent ? [{ role: "system" as const, content: "对方请求查看你的手机。根据角色性格、关系和隐私边界自行决定。只有明确同意对方解锁手机时，在戏文第一行单独输出 [同意查看手机]，然后写正常戏文。拒绝或犹豫时不要输出该标记。" }] : []),
     ...turns,
+    ...(!replaceId && !phoneConsent ? [{ role: "system" as const, content: "你的角色可以根据当前剧情新增或修改自己的手机内容。仅在剧情中确实发生此操作时，输出 JSON 对象 {layer:'in-character',body:'正常戏文',phoneActions:[{action:'add',app:'messages'|'notes'|'photos',title:'标题',text:'内容',private:true} 或 {action:'edit',pageId:'已有页面ID',title:'标题',text:'新内容'}]}。无操作时可输出普通戏文。最多三项操作。仅操作自己的手机，不能修改对方手机。私密内容不会自动授权对方。戏外交流时不要执行操作。你的手机现有页面：" + JSON.stringify(characterPhone?.pages ?? []) }] : []),
     ...(phoneFacts.length ? [{ role: "system" as const, content: "本角色在本场已实际查看的手机内容，仅作为已知事实，不包含其他未查看页面：\n" + JSON.stringify(phoneFacts) }] : []),
     { role: "user", content: "短信属于戏内消息，可在戏文中用 [短信]短信正文[/短信] 标记短信片段，普通戏文可写在片段前后。也可单独输出短信，发送者为当前角色，接收者为对方角色。普通戏文不加标记。" },
     { role: "user", content: "近期写作者交流及本我记忆（仅供写作者参考）：\n" + JSON.stringify({ writerTalk, writerContext }) + (lastIsOoc ? "\n最后一条是皮下消息，请以 [皮下] 开头回应。" : "\n请继续当前场景，必要时可主动皮下沟通。") },
@@ -197,11 +200,13 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   const formatted = parsePlayFormat(reply);
   let body = formatted.body;
   let layer: RoomMessage["layer"] = formatted.isOoc ? "out-of-character" : "in-character";
+  let phoneActions: unknown;
   try {
     const clean = reply.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
     const parsed = JSON.parse(clean) as { layer?: unknown; body?: unknown };
     if ((parsed.layer === "in-character" || parsed.layer === "out-of-character") && typeof parsed.body === "string" && parsed.body.trim()) {
       layer = parsed.layer; body = parsed.body.trim();
+      phoneActions = (parsed as { phoneActions?: unknown }).phoneActions;
     }
   } catch { /* compatible models may return plain text */ }
   const consentMarker = /^\[同意查看手机\]\s*/;
@@ -216,9 +221,12 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   if (JSON.stringify(latestPage) !== JSON.stringify(page)) throw new Error("对话已变化，请重新请求回复。");
 
   const replyId = replaced?.id ?? createId<MessageId>("msg");
+  const phoneChange = !replaceId && !phoneConsent && layer === "in-character"
+    ? applyCharacterPhoneUpdates(room, other, characterPhone, phoneActions) : undefined;
   const message: RoomMessage = {
     id: replyId, roomId: room.id, skinId: layer === "out-of-character" ? null : other.id, writerId: other.writerId,
     layer, body, parts: layer === "in-character" ? messageParts(body, room, other.id) : undefined, quote: replaced?.quote,
+    phoneUpdates: phoneChange?.updates,
     createdAt: replaced?.createdAt ?? new Date().toISOString(),
   };
   await kernel.bus.publishCommitted("xifang", {
@@ -228,10 +236,11 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
     if (replaceId) await invalidateRoomMemories(room, other, changes,
       { store: "xifang_rooms", id: room.id, value: current }, { extraLease: lease, messagePage: { roomId: room.id, messages: page } });
     else {
-      const operations = unlockedPhone ? [...changes, { store: "xifang_phones" as const, put: unlockedPhone }] : changes;
+      const updatedPhone = unlockedPhone ?? phoneChange?.next;
+      const operations = updatedPhone ? [...changes, { store: "xifang_phones" as const, put: updatedPhone }] : changes;
       await db.atomic("kernel", operations, lease, { store: "xifang_rooms", id: room.id, value: current },
         { messagePage: { roomId: room.id, messages: page },
-          phoneSnapshot: unlockedPhone ? { id: unlockedPhone.id, value: previousPhone } : undefined });
+          phoneSnapshot: updatedPhone ? { id: updatedPhone.id, value: unlockedPhone ? previousPhone : characterPhone } : undefined });
     }
   });
   if (inspection) await recordPromptUsage(replyId, inspection.scene, inspection.worldIds, inspection.memoryIds);
@@ -401,4 +410,21 @@ export function markImportantMessage(room: PlayRoom, message: RoomMessage) {
       { store: "memory_notes", put: note },
     ], lease, { store: "xifang_messages", id: current.id, value: current }, { bumpMemoryVersion: true });
   });
+}
+
+/** Build the same scoped in-character context for explicit phone generation. */
+export async function characterPhoneContext(room: PlayRoom) {
+  const mineId = userSkinForRoom(room);
+  const otherId = room.leftSkinId === mineId ? room.rightSkinId : room.leftSkinId;
+  const [mine, other, world, history, guidance] = await Promise.all([
+    skinForRoom(room, mineId), skinForRoom(room, otherId), loadWorldbook(),
+    messagesForRoom(room.id), loadGuidance(),
+  ]);
+  if (!mine || !other) throw new Error("这场的皮找不到了。");
+  const query = history.filter(m => m.layer === "in-character").slice(-3).map(m => m.body).join(" ");
+  const notes = await readRoomMemories({ mode: "room", writerId: other.writerId, skinId: other.id, roomId: room.id }, query);
+  const snapshot = room.skinSnapshots;
+  const human = snapshot ? (snapshot.left.id === mine.id ? snapshot.left : snapshot.right) : mine;
+  const character = snapshot ? (snapshot.left.id === other.id ? snapshot.left : snapshot.right) : other;
+  return buildPlayTurns(room, human, character, world, history, notes, guidance);
 }

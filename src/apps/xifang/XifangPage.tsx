@@ -549,6 +549,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
                       </div>
                     </>
                   )}
+                  {msg.phoneUpdates?.map((update, index) => <span key={index} className="phone-update-notice">对方{update.action === "add" ? "新增了" : "修改了"}{update.app === "messages" ? "短信" : update.app === "notes" ? "备忘录" : "照片"}内容</span>)}
                   {msg.important ? <span className="xf-important-label">重要节点</span> : null}
                   {room.status === "open" ? <div className="trial-msg-acts">
                     <button
@@ -566,7 +567,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
                     >
                       <Quote size={14} strokeWidth={1.8} />
                     </button>
-                    {otherPlay && messages.at(-1)?.id === msg.id ? (
+                    {otherPlay && !msg.phoneUpdates?.length && messages.at(-1)?.id === msg.id ? (
                       <button
                         type="button"
                         className="trial-ico"

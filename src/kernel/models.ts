@@ -239,6 +239,7 @@ export type RoomMessage = {
   layer: RoomMessageLayer;
   important?: boolean;
   phoneShare?: { ownerSkinId: string; pageId?: string };
+  phoneUpdates?: Array<{ action: "add" | "edit"; app: "messages" | "notes" | "photos" }>;
   parts?: PlayMessagePart[];
   body: string;
   createdAt: string;
