@@ -1,4 +1,4 @@
-import { canUnlockPhone, canViewPhone, loadPhone, newPhone, setPhoneAccess, phoneId } from "@kernel/phone";
+import { canUnlockPhone, canViewPhone, loadPhone, newPhone, setPhoneAccess, phoneId, knownPhoneFacts, viewPhonePage } from "@kernel/phone";
 import { journalOperation } from "@kernel/eventJournal";
 import { scheduleRoomMemory } from "@kernel/memorySchedule";
 import { withResourceLock } from "@kernel/resourceLock";
@@ -46,6 +46,34 @@ export async function messagesForRoom(roomId: string) {
   return (await roomMessagePage(roomId, 60)).reverse();
 }
 
+/** Explicitly ask the character to handle the offered phone. Only granted pages enter the prompt. */
+export function operateOfferedPhone(room: PlayRoom) {
+  return withResourceLock("generate_room_" + room.id, async lease => {
+    const mine = userSkinForRoom(room);
+    const otherId = room.leftSkinId === mine ? room.rightSkinId : room.leftSkinId;
+    const [phone, other, history] = await Promise.all([loadPhone(room, mine), skinForRoom(room, otherId), messagesForRoom(room.id)]);
+    if (!phone || !other || !canUnlockPhone(phone, otherId)) throw new Error("对方尚未获得手机解锁权限。");
+    const pages = phone.pages.filter(p => canViewPhone(phone, otherId, p.id));
+    const raw = await chatCompletions(await loadLlmConfig(), [
+      { role: "system", content: "你扮演对方角色，刚收到用户递来的手机。依据性格和场景自主决定查看已授权的一页、请求查看更多或归还手机。只可查看提供的授权页。输出 JSON {action:'read'|'request'|'return',pageId?:string,body:string}。read 必须使用提供的页面 ID，body 是简短的第三人称戏文，不描述未查看内容。request 不得声称已看未授权内容。" },
+      { role: "user", content: JSON.stringify({ character: other, relation: room.relation, recentScene: history.filter(m => m.layer === "in-character").slice(-12).map(m => ({ speaker: m.skinId, text: m.body })), allowedPages: pages }) },
+    ], "phone-operation");
+    const fence = String.fromCharCode(96).repeat(3);
+    const clean = raw.trim().replace(new RegExp("^" + fence + "(?:json)?\\s*|\\s*" + fence + "$", "g"), "");
+    const result = JSON.parse(clean) as { action?: string; pageId?: string; body?: string };
+    if (!["read", "request", "return"].includes(result.action ?? "") || !result.body?.trim()) throw new Error("角色操作结果无效，请重试。");
+    if (result.action === "read" && (!result.pageId || !canViewPhone(phone, otherId, result.pageId))) throw new Error("角色尝试查看未授权页面。");
+    const next = result.action === "read" ? viewPhonePage(phone, otherId, result.pageId!) :
+      result.action === "return" ? setPhoneAccess(phone, otherId, false) : phone;
+    const current = await xifangData.getRoom(room.id);
+    if (!current || current.status !== "open" || JSON.stringify(current.scenes ?? []) !== JSON.stringify(room.scenes ?? [])) throw new Error("场次已变化。");
+    const message: RoomMessage = { id: createId<MessageId>("msg"), roomId: room.id, skinId: other.id, writerId: other.writerId,
+      layer: "in-character", body: result.body.trim(), createdAt: new Date().toISOString() };
+    await db.atomic("xifang", [{ store: "xifang_phones", put: next }, { store: "xifang_messages", put: message }], lease,
+      { store: "xifang_rooms", id: room.id, value: current }, { phoneSnapshot: { id: phone.id, value: phone }, messagePage: { roomId: room.id, messages: history } });
+  });
+}
+
 export async function sendPhoneShare(room: PlayRoom, owner: string, pageId?: string) {
   const mine = userSkinForRoom(room);
   const other = room.leftSkinId === mine ? room.rightSkinId : room.leftSkinId;
@@ -58,22 +86,23 @@ export async function sendPhoneShare(room: PlayRoom, owner: string, pageId?: str
     if (owner !== mine) throw new Error("对方尚未同意展示这一页。");
   }
   if (!pageId && !canUnlockPhone(phone, viewer)) throw new Error("请先明确同意对方查看手机。");
-  const next = owner === mine && pageId ? {
+  let next = owner === mine && pageId ? {
     ...phone,
     grants: [...phone.grants.filter(g => g.viewerSkinId !== other), {
       viewerSkinId: other,
       pageIds: [...new Set([...(phone.grants.find(g => g.viewerSkinId === other)?.pageIds ?? []), pageId])],
     }],
   } : phone;
+  if (owner === mine && pageId) next = viewPhonePage(next, other, pageId);
   const current = await xifangData.getRoom(room.id);
-  if (!current || current.status !== "open") throw new Error("这一场已结束。");
+  if (!current || current.status !== "open" || JSON.stringify(current.scenes ?? []) !== JSON.stringify(room.scenes ?? [])) throw new Error("场次已变化。");
   const speaker = owner === mine ? SEED_IDS.humanWriter : (await skinForRoom(room, other))?.writerId;
   if (!speaker) throw new Error("找不到角色。");
   const message: RoomMessage = { id: createId<MessageId>("msg"), roomId: room.id, skinId: owner as PlayRoom["leftSkinId"],
     writerId: speaker, layer: "in-character", body: pageId ? "展示手机页面" : "递出手机",
     phoneShare: { ownerSkinId: owner, pageId }, createdAt: new Date().toISOString() };
   await db.atomic("xifang", [{ store: "xifang_phones", put: next }, { store: "xifang_messages", put: message }], undefined,
-    { store: "xifang_phones", id: phone.id, value: phone });
+    { store: "xifang_rooms", id: room.id, value: current }, { phoneSnapshot: { id: phone.id, value: phone } });
 }
 
 export async function sendOutOfCharacter(room: PlayRoom, body: string, quote?: PlayQuote) {
@@ -148,6 +177,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   const snapshotHuman = room.skinSnapshots ? (room.skinSnapshots.left.id === human.id ? room.skinSnapshots.left : room.skinSnapshots.right) : human;
   const turns = buildPlayTurns(room, snapshotHuman, snapshotOther, world, history, notes, await loadGuidance());
   const inspection = lastPromptInspection();
+  const phoneFacts = await knownPhoneFacts(room, other.id);
   // Keep writer conversation separate from character knowledge.
   const writerTalk = history.filter(m => m.layer === "out-of-character").slice(-6)
     .map(m => ({ speaker: m.writerId === SEED_IDS.humanWriter ? "用户写作者" : "对方写作者", text: formatPlayMessage(m.body, m.layer) }));
@@ -160,6 +190,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
     { role: "system", content: "格式规则：[皮下] 开头表示写作者本人发给另一位写作者的戏外消息。没有此标记的正文表示角色戏文。看到 [皮下] 时，以写作者身份理解和回应，可商量戏路、节奏与边界。你也可以主动输出 [皮下] 加正文进行必要的沟通，避免频繁打断。皮下内容和本我记忆仅供写作者理解与协作，角色不能因此知道戏外信息。只输出消息正文。皮下消息以 [皮下] 开头。普通戏文不加标记。" },
     ...(phoneConsent ? [{ role: "system" as const, content: "对方请求查看你的手机。根据角色性格、关系和隐私边界自行决定。只有明确同意对方解锁手机时，在戏文第一行单独输出 [同意查看手机]，然后写正常戏文。拒绝或犹豫时不要输出该标记。" }] : []),
     ...turns,
+    ...(phoneFacts.length ? [{ role: "system" as const, content: "本角色在本场已实际查看的手机内容，仅作为已知事实，不包含其他未查看页面：\n" + JSON.stringify(phoneFacts) }] : []),
     { role: "user", content: "短信属于戏内消息，可在戏文中用 [短信]短信正文[/短信] 标记短信片段，普通戏文可写在片段前后。也可单独输出短信，发送者为当前角色，接收者为对方角色。普通戏文不加标记。" },
     { role: "user", content: "近期写作者交流及本我记忆（仅供写作者参考）：\n" + JSON.stringify({ writerTalk, writerContext }) + (lastIsOoc ? "\n最后一条是皮下消息，请以 [皮下] 开头回应。" : "\n请继续当前场景，必要时可主动皮下沟通。") },
   ], "play", { signal });
@@ -180,6 +211,7 @@ async function generateReply(room: PlayRoom, replaceId: string | undefined, leas
   const unlockedPhone = agreed ? setPhoneAccess(previousPhone ?? newPhone(room, other), human.id, true) : undefined;
   const current = await xifangData.getRoom(room.id);
   if (!current || current.status !== "open") throw new Error("这一场已结束。");
+  if (phoneConsent && JSON.stringify(current.scenes ?? []) !== JSON.stringify(room.scenes ?? [])) throw new Error("场次已变化，请重新请求。");
   const latestPage = await messagesForRoom(room.id);
   if (JSON.stringify(latestPage) !== JSON.stringify(page)) throw new Error("对话已变化，请重新请求回复。");
 
@@ -224,8 +256,11 @@ export async function appendScene(room: PlayRoom, title: string, note: string): 
     ...current,
     scenes: [...(current.scenes ?? []), scene],
   };
-  await db.atomic("xifang", [{ store: "xifang_rooms", put: next }], undefined,
-    { store: "xifang_rooms", id: room.id, value: current });
+  const snapshots = await Promise.all([current.leftSkinId, current.rightSkinId].map(id => loadPhone(current, id)));
+  const phones = snapshots.filter(p => p !== undefined);
+  const revoked = phones.map(p => ({ ...p, deviceViewers: [], grants: [] }));
+  await db.atomic("xifang", [{ store: "xifang_rooms", put: next }, ...revoked.map(p => ({ store: "xifang_phones" as const, put: p }))], undefined,
+    { store: "xifang_rooms", id: room.id, value: current }, { phoneSnapshots: [current.leftSkinId, current.rightSkinId].map((id, i) => ({ id: phoneId(current.id, id), value: snapshots[i] })) });
   void (async () => {
     const settings = await loadMemorySettings();
     if (!settings.enabled || !settings.onSceneEnd) return;

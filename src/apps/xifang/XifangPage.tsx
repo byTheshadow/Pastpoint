@@ -20,6 +20,7 @@ import { xifangData } from "./data";
 import {
   appendScene,
   sendPhoneShare,
+  operateOfferedPhone,
   userSkinForRoom,
   saveRoom,
   removeRoomMessage,
@@ -541,7 +542,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
                         ) : null}
                         {msg.phoneShare ? <button type="button" className="phone-message-card" onClick={e => {
                           e.stopPropagation(); setPhoneShare(msg.phoneShare); setPhoneOpen(true);
-                        }}>{msg.phoneShare.pageId ? "查看展示页面" : "打开递出的手机"}</button> :
+                        }}><svg viewBox="0 0 36 44" width="30" height="37" fill="none" aria-hidden="true"><rect x="6" y="2" width="24" height="40" rx="6" stroke="currentColor" strokeWidth="2"/><path d="M13 6h10M15 37h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path d="M11 13h14v17H11z" fill="currentColor" opacity=".12"/><path d="M14 18h8m-8 5h6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg><span><strong>{msg.phoneShare.pageId ? "展示的手机页面" : "递出的手机"}</strong><small>{msg.phoneShare.pageId ? "打开页面" : "打开手机"}</small></span></button> :
                           (msg.parts ?? playParts(msg.body)).map((part, index) => part.type === "sms" ?
                             <span key={index} className="phone-sms"><small>短信 · {speakerName} 发给 {mine ? otherName : mineName}</small><span>{part.text}</span></span> :
                             <span key={index}>{part.text}</span> )}
@@ -659,15 +660,15 @@ function RoomScreen({ roomId }: { roomId: string }) {
           <button
             type="button"
             className={ooc ? "xf-ooc on" : "xf-ooc"}
-            aria-pressed={ooc}
+            aria-pressed={ooc} aria-label="皮下交流" title="皮下交流"
             disabled={playParts(draft).some(p => p.type === "sms")}
             onClick={() => setOoc(value => !value)}
           >
-            皮下
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>
           </button>
-          <button type="button" className="xf-ooc" disabled={ooc} title="在光标处插入短信片段"
+          <button type="button" className="xf-ooc" disabled={ooc} aria-label="插入短信" title="在光标处插入短信片段"
             onMouseDown={event => event.preventDefault()}
-            onClick={() => draftRef.current?.insertSms()}>插入短信</button>
+            onClick={() => draftRef.current?.insertSms()}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="3"/><path d="m5 8 7 5 7-5"/></svg></button>
           <button
             type="submit"
             className="trial-ico pri xf-send"
@@ -688,7 +689,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           </button>
         </div>
       </form> : <p>这一场已结束</p>}
-      {phoneOpen && mineSkin && otherSkin ? <PhonePanel room={room} mine={mineSkin} other={otherSkin}
+      {phoneOpen && mineSkin && otherSkin ? <PhonePanel room={room} messages={messages} mine={mineSkin} other={otherSkin}
         initialShare={phoneShare} onClose={() => setPhoneOpen(false)}
         onRequestUnlock={async () => {
           if (busy || generating || saveBusy) throw new Error("这一场正在处理，请稍后重试。");
@@ -696,6 +697,7 @@ function RoomScreen({ roomId }: { roomId: string }) {
           try { await requestReply(room, undefined, undefined, true); }
           finally { try { await reloadMessages(); } finally { setGenerating(false); } }
         }}
+        onOperate={async () => { if (busy || generating || saveBusy) throw new Error("这一场正在处理，请稍后重试。"); setGenerating(true); try { await operateOfferedPhone(room); } finally { try { await reloadMessages(); } finally { setGenerating(false); } } }}
         onShare={async (owner, pageId) => { await sendPhoneShare(room, owner, pageId); await reloadMessages(); }} /> : null}
       {dialog ? <Modal spec={dialog} onClose={() => setDialog(null)} /> : null}
       {sceneOpen ? (

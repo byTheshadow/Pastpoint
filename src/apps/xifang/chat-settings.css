@@ -149,3 +149,11 @@
 .xf-settings-page .xf-profile-card-copy { flex: 1; min-width: 0; }
 .xf-settings-page .xf-profile-arrow { flex: none; }
 .xf-settings-page .xf-type-picker label { min-width: 0; }
+
+/* The settings route has its own groups. Keep the route and profile container unpainted. */
+.app-frame .xf-settings-page .xf-settings-panel,
+.app-frame .xf-settings-page .xf-profile-detail-head {
+  background: transparent; border: 0; box-shadow: none; border-radius: 0;
+}
+.app-frame .xf-settings-page .xf-settings-panel { padding: 0; }
+.app-frame .xf-settings-page .xf-profile-detail-head { padding: 0; }

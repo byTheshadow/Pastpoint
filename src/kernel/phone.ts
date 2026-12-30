@@ -56,15 +56,17 @@ export async function savePhone(room: PlayRoom, next: RoomPhone, previous?: Room
     next.id !== phoneId(room.id, next.ownerSkinId)) throw new Error("手机归属无效或这一场已结束。");
   const current = await db.get<PlayRoom>("xifang_rooms", room.id);
   if (!current || current.status !== "open") throw new Error("这一场已结束。");
+  if (JSON.stringify(current.scenes ?? []) !== JSON.stringify(room.scenes ?? [])) throw new Error("场次已切换，请重新打开手机。");
   await db.atomic("xifang", [{ store: "xifang_phones", put: next }], undefined,
-    { store: "xifang_phones", id: next.id, value: previous });
+    { store: "xifang_rooms", id: room.id, value: current }, { phoneSnapshot: { id: next.id, value: previous } });
 }
 export function viewPhonePage(phone: RoomPhone, viewer: string, pageId: string): RoomPhone {
   if (!canViewPhone(phone, viewer, pageId)) throw new Error("尚未获得查看权限。");
   const page = phone.pages.find(p => p.id === pageId)!;
-  if (phone.discoveries.some(d => d.viewerSkinId === viewer && d.pageId === pageId)) return phone;
+  const text = page.title + "：" + page.text;
+  if (phone.discoveries.some(d => d.viewerSkinId === viewer && d.pageId === pageId && d.text === text)) return phone;
   return { ...phone, discoveries: [...phone.discoveries, {
-    viewerSkinId: viewer, pageId, text: page.title + "：" + page.text, seenAt: new Date().toISOString(),
+    viewerSkinId: viewer, pageId, text, seenAt: new Date().toISOString(),
   }] };
 }
 export async function knownPhoneFacts(room: PlayRoom, viewer: string) {

@@ -53,4 +53,15 @@ test("page sharing does not unlock the device, including legacy phones", () => {
   assert.equal(canUnlockPhone(locked, "b"), false);
   assert.equal(canViewPhone(locked, "b", "p"), false);
   assert.equal(canViewPhone(phone, "b", "p"), true);
+});test("editing a viewed page preserves past knowledge and records the revised content only after viewing", () => {
+  const phone = fixture();
+  phone.grants = [{ viewerSkinId: "b", pageIds: ["p"] }];
+  const seen = viewPhonePage(phone, "b", "p");
+  const edited = { ...seen, pages: [{ ...seen.pages[0], text: "新内容" }], grants: [] };
+  assert.deepEqual(phoneKnowledge(edited, "b"), ["标题：内容"]);
+  assert.throws(() => viewPhonePage(edited, "b", "p"));
+  const granted = { ...edited, grants: [{ viewerSkinId: "b", pageIds: ["p"] }] };
+  const reread = viewPhonePage(granted, "b", "p");
+  assert.deepEqual(phoneKnowledge(reread, "b"), ["标题：内容", "标题：新内容"]);
+  assert.equal(viewPhonePage(reread, "b", "p").discoveries.length, 2);
 });

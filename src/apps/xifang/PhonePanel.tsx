@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { PlayRoom, Skin } from "@kernel/models";
+import type { PlayRoom, Skin, RoomMessage } from "@kernel/models";
 import { canViewPhone, canUnlockPhone, setPhoneAccess, loadPhone, newPhone, savePhone, viewPhonePage, type PhoneApp, type PhonePage, type RoomPhone } from "@kernel/phone";
 import { chatCompletions } from "@kernel/llm";
 import { loadLlmConfig } from "@apps/settings/config";
@@ -17,9 +17,9 @@ function PhoneIcon({ app }: { app: PhoneApp }) {
 }
 function LockIcon() { return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>; }
 
-export function PhonePanel({ room, mine, other, onClose, onShare, onRequestUnlock, initialShare }: {
-  room: PlayRoom; mine: Skin; other: Skin; onClose: () => void;
-  onShare: (owner: string, pageId?: string) => Promise<void>; onRequestUnlock: () => Promise<void>; initialShare?: { ownerSkinId: string; pageId?: string };
+export function PhonePanel({ room, mine, other, onClose, onShare, onRequestUnlock, initialShare, messages, onOperate }: {
+  room: PlayRoom; mine: Skin; other: Skin; messages: RoomMessage[]; onClose: () => void;
+  onOperate: () => Promise<void>; onShare: (owner: string, pageId?: string) => Promise<void>; onRequestUnlock: () => Promise<void>; initialShare?: { ownerSkinId: string; pageId?: string };
 }) {
   const [owner, setOwner] = useState<Skin>(initialShare?.ownerSkinId === other.id ? other : mine);
   const [phone, setPhone] = useState<RoomPhone>();
@@ -36,10 +36,20 @@ export function PhonePanel({ room, mine, other, onClose, onShare, onRequestUnloc
   const [viewed, setViewed] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [manageAccess, setManageAccess] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const [editId, setEditId] = useState<string>();
+  useEffect(() => {
+    if (owner.id !== mine.id) return;
+    try { if (!localStorage.getItem("phone-guide-v1")) setGuide(true); } catch { setGuide(true); }
+  }, [owner.id, mine.id]);
+  function dismissGuide() {
+    setGuide(false);
+    try { localStorage.setItem("phone-guide-v1", "1"); } catch { /* storage unavailable */ }
+  }
   useEffect(() => {
     let active = true;
     setLoaded(false); setPhone(undefined); setApp(undefined); setPageId(undefined);
-    setEditing(false); setPending(undefined); setViewed(false); setShowShare(false); setManageAccess(false); setError("");
+    setEditing(false); setEditId(undefined); setPending(undefined); setViewed(false); setShowShare(false); setManageAccess(false); setError("");
     void loadPhone(room, owner.id).then(p => { if (active) { setPhone(p); setLoaded(true); if (initialShare && p) { const target = p.pages.find(x => x.id === initialShare.pageId); if (target && canViewPhone(p, mine.id, target.id)) { setApp(target.app); setPageId(target.id); if (p.ownerSkinId !== mine.id) { void savePhone(room, viewPhonePage(p, mine.id, target.id), p).then(() => { if (active) { setPhone(viewPhonePage(p, mine.id, target.id)); setViewed(true); } }).catch(e => { if (active) setError(String(e)); }); } } } } })
       .catch(e => { if (active) { setError(String(e)); setLoaded(true); } });
     return () => { active = false; };
@@ -71,8 +81,10 @@ export function PhonePanel({ room, mine, other, onClose, onShare, onRequestUnloc
     if (!title.trim() || !body.trim() || !app) return;
     const base = phone ?? newPhone(room, owner);
     const p: PhonePage = { id: createId("page"), app, title: title.trim(), text: body.trim(), private: privatePage };
-    await commit({ ...base, pages: [...base.pages, p] });
-    setEditing(false); setTitle(""); setBody(""); setPageId(p.id);
+    const pages = editId ? base.pages.map(row => row.id === editId ? { ...p, id: editId } : row) : [...base.pages, p];
+    const grants = editId ? base.grants.map(g => ({ ...g, pageIds: g.pageIds.filter(id => id !== editId) })) : base.grants;
+    await commit({ ...base, pages, grants });
+    setEditing(false); setTitle(""); setBody(""); setPageId(editId ?? p.id); setEditId(undefined);
   }
   async function generate() {
     const raw = await chatCompletions(await loadLlmConfig(), [
@@ -104,9 +116,11 @@ export function PhonePanel({ room, mine, other, onClose, onShare, onRequestUnloc
   }
   async function requestOther() {
     if (!phone || !pending) return;
+    const requestedPage = phone.pages.find(p => p.id === pending);
+    if (!requestedPage) throw new Error("页面不存在。");
     const raw = await chatCompletions(await loadLlmConfig(), [
       { role: "system", content: "你为虚构角色判断是否同意对方查看指定手机页面。依据角色性格、当前关系和隐私边界自主决定。仅输出 JSON {\"consent\":true或false,\"reason\":\"简短的戏内理由\"}。未明确同意时拒绝。" },
-      { role: "user", content: JSON.stringify({ name: owner.name, background: owner.background ?? owner.summary, history: owner.history, extra: owner.extra, relation: room.relation }) },
+      { role: "user", content: JSON.stringify({ name: owner.name, background: owner.background ?? owner.summary, history: owner.history, extra: owner.extra, relation: room.relation, requester: mine.name, requestedPage, recentScene: messages.filter(m => m.roomId === room.id && m.layer === "in-character").slice(-12).map(m => ({ speaker: m.skinId, text: m.body })) }) },
     ], "phone-consent");
     const data = JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")) as { consent?: boolean; reason?: string };
     if (data.consent !== true) { setPending(undefined); setError(data.reason || "对方暂未同意展示。"); return; }
@@ -130,6 +144,14 @@ export function PhonePanel({ room, mine, other, onClose, onShare, onRequestUnloc
           <button className="phone-back" onClick={() => { setPageId(undefined); setShowShare(false); }}>‹ 返回列表</button>
           {canViewPhone(phone!, viewer, page.id) || own ? <>
             <PhonePageVisual page={page}/>
+            {own && room.status === "open" ? <div className="phone-page-controls">
+              <button onClick={() => { setEditId(page.id); setTitle(page.title); setBody(page.text); setPrivatePage(page.private); setPageId(undefined); setEditing(true); }}>编辑此页</button>
+              <button onClick={() => void run(async () => {
+                if (!window.confirm("删除此页并收回查看权限？")) return;
+                await commit({ ...phone!, pages: phone!.pages.filter(p => p.id !== page.id), grants: phone!.grants.map(g => ({ ...g, pageIds: g.pageIds.filter(id => id !== page.id) })) });
+                setPageId(undefined); setShowShare(false);
+              })}>删除此页</button>
+            </div> : null}
             {own ? <button onClick={() => setShowShare(!showShare)}>展示与授权</button> :
               <><button disabled={busy || viewed} onClick={() => void run(recordView)}>{viewed ? "已记录查看" : "查看并记录"}</button>
               <button disabled={busy || room.status !== "open"} onClick={() => void run(async () => {
@@ -171,13 +193,20 @@ export function PhonePanel({ room, mine, other, onClose, onShare, onRequestUnloc
             <textarea placeholder="文字内容或照片描述" value={body} onChange={e => setBody(e.target.value)} />
             <label><input type="checkbox" checked={privatePage} onChange={e => setPrivatePage(e.target.checked)} /> 私人内容</label>
             <button disabled={busy || !title.trim() || !body.trim()}>保存</button>
+            <button type="button" onClick={() => { setEditing(false); setEditId(undefined); setTitle(""); setBody(""); }}>取消</button>
           </form> : <>
-            {own ? <button disabled={room.status !== "open"} onClick={() => setEditing(true)}>添加页面</button> :
+            {own ? <button disabled={room.status !== "open"} onClick={() => { setEditId(undefined); setTitle(""); setBody(""); setPrivatePage(true); setEditing(true); }}>添加页面</button> :
               <button disabled={busy || room.status !== "open"} onClick={() => void run(generate)}>生成并保存一页</button>}
           </>}
-        </> : <div className="phone-home"><div className="phone-grid">{apps.map(a => <button key={a.id} onClick={() => setApp(a.id)}><span className="phone-icon"><PhoneIcon app={a.id}/></span>{a.name}</button>)}</div>{own ? <div className="phone-home-actions"><button disabled={busy || room.status !== "open"} onClick={() => void run(async () => { const base = phone ?? newPhone(room, owner); await commit(setPhoneAccess(base, other.id, true)); await onShare(owner.id); onClose(); })}>递出手机</button><button onClick={() => setManageAccess(!manageAccess)}>管理查看权限</button>{manageAccess ? <button disabled={busy || room.status !== "open"} onClick={() => void run(async () => { const base = phone ?? newPhone(room, owner); await commit(setPhoneAccess(base, other.id, !canUnlockPhone(base, other.id))); })}>{canUnlockPhone(phone, other.id) ? "收回手机解锁权限" : "允许对方解锁手机"}</button> : null}</div> : null}</div>}</div>
+        </> : <div className="phone-home"><div className="phone-grid">{apps.map(a => <button key={a.id} onClick={() => setApp(a.id)}><span className="phone-icon"><PhoneIcon app={a.id}/></span>{a.name}</button>)}</div>{own ? <div className="phone-home-actions"><button disabled={busy || room.status !== "open"} onClick={() => void run(async () => { const base = phone ?? newPhone(room, owner); await commit(setPhoneAccess(base, other.id, true)); await onShare(owner.id); onClose(); })}>递出手机</button>{canUnlockPhone(phone, other.id) ? <button disabled={busy || room.status !== "open"} onClick={() => void run(async () => { await onOperate(); onClose(); })}>请对方操作手机</button> : null}<button onClick={() => setManageAccess(!manageAccess)}>管理查看权限</button>{manageAccess ? <button disabled={busy || room.status !== "open"} onClick={() => void run(async () => { const base = phone ?? newPhone(room, owner); await commit(setPhoneAccess(base, other.id, !canUnlockPhone(base, other.id))); })}>{canUnlockPhone(phone, other.id) ? "收回手机解锁权限" : "允许对方解锁手机"}</button> : null}</div> : null}</div>}</div>
         <div className="phone-homebar" />
       </div></div>
+      {guide ? <div className="phone-consent" role="alertdialog" aria-label="手机使用提示">
+        <strong>你的角色手机</strong>
+        <p>打开信息、备忘录或照片，可添加、编辑和删除页面。递出手机只允许对方解锁，展示内容前可单独授权页面。你可随时收回权限，开启新一幕时权限自动收回。</p>
+        <p>递出后可请对方操作手机，角色会自行选择查看授权页、请求查看或归还。</p>
+        <button onClick={dismissGuide}>知道了</button>
+      </div> : null}
       {pending ? <div className="phone-consent" role="alertdialog" aria-label="查看权限">
         <p>{own ? "是否同意对方查看这一页？" : "请求角色同意查看这一页？"}</p>
         <button disabled={busy} onClick={() => setPending(undefined)}>取消</button>

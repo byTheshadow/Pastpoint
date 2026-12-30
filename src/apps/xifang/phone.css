@@ -51,3 +51,10 @@
 .phone-photo-view h3,.phone-photo-view p{margin:9px 11px 0}
 .phone-photo-preview,.phone-photo-placeholder{display:block;width:100%;aspect-ratio:10 / 7}
 .phone-photo-placeholder{display:grid;place-items:center;background:linear-gradient(145deg,#c8d2df,#a5b4c8);color:#f4f7fb}
+.phone-message-card { display:flex; align-items:center; gap:10px; min-width:150px; text-align:left; background:linear-gradient(135deg,#e7efff,#f3f6ff); border:1px solid #a9bee7; border-radius:15px; padding:10px 13px; color:#294775; }
+.phone-message-card svg { flex:none; }
+.phone-message-card span { display:grid; gap:2px; }
+.phone-message-card small { font-size:11px; color:#526e96; }
+.phone-page-controls { display:flex; flex-wrap:wrap; gap:5px; margin:7px 0; }
+.phone-consent[role="alertdialog"] { position:fixed; z-index:102; top:50%; left:50%; transform:translate(-50%,-50%); width:min(320px,calc(100vw - 36px)); box-sizing:border-box; padding:18px; box-shadow:0 0 0 100vmax #17233866,0 12px 32px #17233855; }
+.phone-consent p { font-size:13px; line-height:1.6; }

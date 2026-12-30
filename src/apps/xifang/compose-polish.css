@@ -53,3 +53,6 @@
 .app-pane[data-app="xifang"] .xf-compose .xf-capsule > button:nth-of-type(2) { grid-column: 3; }
 .app-pane[data-app="xifang"] .xf-compose .xf-capsule > button.xf-send { grid-column: 4; }
 .app-pane[data-app="xifang"] .xf-compose .xf-capsule > button.xf-spark { grid-column: 5; }
+.app-frame .xf-compose .xf-capsule button.xf-ooc {
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+}
